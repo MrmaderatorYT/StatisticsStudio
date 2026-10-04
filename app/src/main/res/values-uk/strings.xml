@@ -1,0 +1,283 @@
+<resources>
+    <string name="app_name">Statistics Studio</string>
+    <string name="terminal_output_header">ТЕРМІНАЛ ВИВОДУ</string>
+    <string name="btn_copy">КОПІЮВАТИ</string>
+    <string name="hint_type_command">Введіть команду (напр. regress price mpg)</string>
+    <string name="desc_btn_run">Виконати команду</string>
+    <string name="desc_btn_history">Історія команд</string>
+    <string name="desc_btn_variables">Змінні</string>
+    <string name="desc_btn_browser">Браузер даних</string>
+    <string name="desc_btn_dofile">Редактор Do-файлів</string>
+    <string name="desc_btn_import_csv">Імпорт CSV</string>
+    <string name="desc_btn_themes">Теми оформлення</string>
+    <string name="desc_btn_help">Довідка</string>
+    <string name="desc_btn_back">Назад</string>
+    <string name="msg_no_dataset">Датасет не завантажено (введіть sysuse auto)</string>
+    <string name="title_theme_sheet">Теми оформлення</string>
+    <string name="subtitle_theme_sheet">Оберіть візуальну палітру Statistics Studio</string>
+    <string name="theme_active_badge">Активна</string>
+    <string name="theme_dark_title">Темна M3 Studio</string>
+    <string name="theme_dark_desc">Сучасна темна тема Material You (#111318)</string>
+    <string name="theme_light_title">Світла M3</string>
+    <string name="theme_light_desc">Чистий світлий денний інтерфейс (#FFFFFF)</string>
+    <string name="theme_amoled_title">Super AMOLED Black</string>
+    <string name="theme_amoled_desc">Глибокий чорний #000000 для OLED дисплеїв</string>
+    <string name="theme_classic_title">Класична десктопна</string>
+    <string name="theme_classic_desc">Десктопний аналітичний стиль з синьо-сірою палітрою</string>
+    <string name="theme_system_title">Системна тема</string>
+    <string name="theme_system_desc">Слідувати за налаштуваннями пристрою</string>
+    <string name="title_projects_sheet">Проекти</string>
+    <string name="subtitle_projects_sheet">Керування та перемикання проектів</string>
+    <string name="btn_new_project">+ Новий проект</string>
+    <string name="project_active_badge">Активний</string>
+    <string name="title_data_browser">Браузер даних</string>
+    <string name="btn_add_row">+ Рядок</string>
+    <string name="btn_export">Експорт</string>
+    <string name="hint_search_column">Пошук у будь-якій колонці…</string>
+    <string name="title_dofile_editor">Редактор Do-файлів</string>
+    <string name="btn_run_script">Виконати</string>
+    <string name="btn_save_script">Зберегти</string>
+    <string name="hint_script_editor">Введіть команди скрипта (.do) тут…</string>
+    <string name="title_command_history">Історія команд (Перегляд)</string>
+    <string name="msg_terminal_copied">Вивід терміналу скопійовано</string>
+    <string name="msg_history_empty">Історія команд порожня</string>
+    <string name="btn_cancel">Скасувати</string>
+
+    <!-- Welcome Activity Strings (JavaDroid Style) -->
+    <string name="welcome_title">Statistics Studio</string>
+    <string name="welcome_ndk_badge">NDK Активний</string>
+    <string name="nav_projects">Проєкти</string>
+    <string name="nav_sample_datasets">Зразки даних</string>
+    <string name="nav_documentation">Документація</string>
+    <string name="hint_search_projects">Пошук проєктів</string>
+    <string name="btn_new_project_welcome">Новий проєкт</string>
+    <string name="btn_open_welcome">Відкрити</string>
+    <string name="btn_vcs_import_welcome">Отримати з VCS / CSV</string>
+    <string name="empty_projects_title">Проєктів не знайдено</string>
+    <string name="empty_projects_subtitle">Створіть новий проєкт або змініть пошуковий запит</string>
+    <string name="menu_project_open">Відкрити проєкт</string>
+    <string name="menu_project_rename">Перейменувати</string>
+    <string name="menu_project_duplicate">Дублювати</string>
+    <string name="menu_project_delete">Видалити</string>
+    <string name="dialog_new_project_title">Новий проєкт</string>
+    <string name="dialog_new_project_hint">Назва проєкту</string>
+    <string name="dialog_new_project_check_sample">Додати демонстраційний датасет 1978 Auto (auto.csv)</string>
+    <string name="dialog_rename_title">Перейменувати проєкт</string>
+    <string name="dialog_rename_hint">Нова назва проєкту</string>
+    <string name="dialog_delete_title">Видалити проєкт</string>
+    <string name="dialog_delete_message">Ви впевнені, що хочете видалити проєкт "%1$s"? Усі файли в цій папці будуть безповоротно стерті.</string>
+    <string name="btn_create">Створити</string>
+    <string name="btn_rename">Перейменувати</string>
+    <string name="btn_delete">Видалити</string>
+    <string name="msg_project_created">Проєкт "%1$s" створено</string>
+    <string name="msg_project_deleted">Проєкт "%1$s" видалено</string>
+    <string name="msg_project_renamed">Проєкт перейменовано на "%1$s"</string>
+    <string name="desc_app_logo">Логотип програми</string>
+    <string name="desc_settings_themes">Налаштування та теми</string>
+    <string name="desc_project_options">Опції проєкту</string>
+    <string name="desc_welcome_action">Стартовий екран</string>
+
+    <!-- Keyboard & Mouse Adaptation Strings -->
+    <string name="title_shortcuts_dialog">Комбінації клавіш та миша</string>
+    <string name="shortcuts_category_general">Загальні та навігація</string>
+    <string name="shortcuts_category_terminal">Термінал та виконання</string>
+    <string name="shortcuts_category_mouse">Миша та тачпад</string>
+    <string name="shortcuts_enter_desc">Виконати команду</string>
+    <string name="shortcuts_ctrl_l_desc">Очистити вивід терміналу (cls)</string>
+    <string name="shortcuts_ctrl_b_desc">Відкрити Браузер даних</string>
+    <string name="shortcuts_ctrl_d_desc">Відкрити / Виконати Do-файл</string>
+    <string name="shortcuts_ctrl_p_desc">Перемкнути активний проєкт</string>
+    <string name="shortcuts_ctrl_o_desc">Імпортувати CSV датасет</string>
+    <string name="shortcuts_ctrl_s_desc">Зберегти датасет або скрипт</string>
+    <string name="shortcuts_ctrl_t_desc">Вибрати тему оформлення</string>
+    <string name="shortcuts_ctrl_h_desc">Історія команд (Review)</string>
+    <string name="shortcuts_ctrl_k_desc">Довідник гарячих клавіш</string>
+    <string name="shortcuts_ctrl_zoom_desc">Збільшити / зменшити шрифт</string>
+    <string name="shortcuts_ctrl_zero_desc">Скинути масштаб шрифту</string>
+    <string name="shortcuts_history_nav_desc">Навігація історією команд (Вгору / Вниз)</string>
+    <string name="shortcuts_tab_desc">Автодоповнення команд та колонок</string>
+    <string name="shortcuts_mouse_wheel_desc">Плавний вертикальний та горизонтальний скрол</string>
+    <string name="shortcuts_mouse_zoom_desc">Ctrl + Коліщатко: Зум шрифту</string>
+    <string name="shortcuts_mouse_right_click_desc">Права кнопка миші: Контекстне меню дій</string>
+    <string name="shortcuts_btn_close">Закрити</string>
+
+    <string name="menu_copy_output">Копіювати вивід терміналу</string>
+    <string name="menu_clear_terminal">Очистити термінал (Ctrl+L)</string>
+    <string name="menu_reset_zoom">Скинути масштаб (Ctrl+0)</string>
+    <string name="menu_zoom_in">Збільшити шрифт (Ctrl++)</string>
+    <string name="menu_zoom_out">Зменшити шрифт (Ctrl+-)</string>
+    <string name="menu_paste">Вставити</string>
+    <string name="menu_shortcuts_sheet">Гарячі клавіші (Ctrl+K)</string>
+    <string name="msg_zoom_level">Масштаб шрифту: %1$dsp</string>
+    <string name="msg_autocomplete_hint">Автодоповнення: %1$s</string>
+    <string name="menu_edit_cell">Редагувати значення клітинки</string>
+    <string name="menu_copy_cell">Копіювати значення</string>
+    <string name="menu_delete_row">Видалити рядок</string>
+    <string name="dialog_edit_cell_title">Редагування: %1$s (Рядок %2$d)</string>
+    <string name="btn_save">Зберегти</string>
+
+    <!-- Studio IDE layout (tablet, Chromebook, DeX) -->
+    <string name="ide_review_title">Огляд</string>
+    <string name="ide_review_subtitle">Історія команд</string>
+    <string name="ide_review_hint">Клік — вставити · подвійний клік — виконати</string>
+    <string name="ide_review_empty">Команд ще немає</string>
+    <string name="ide_variables_title">Змінні</string>
+    <string name="ide_variables_empty">Датасет не завантажено</string>
+    <string name="ide_properties_title">Властивості</string>
+    <string name="hint_filter_variables">Фільтр змінних</string>
+    <string name="ide_prop_name">Назва</string>
+    <string name="ide_prop_label">Мітка</string>
+    <string name="ide_prop_type">Тип збереження</string>
+    <string name="ide_prop_format">Формат виводу</string>
+    <string name="ide_prop_values">Мітка значень</string>
+    <string name="ide_prop_none">(немає)</string>
+    <string name="ide_prop_empty">Оберіть змінну, щоб побачити властивості</string>
+    <string name="msg_command_inserted">Команду вставлено в рядок вводу</string>
+    <string name="desc_review_panel">Панель історії команд</string>
+    <string name="desc_variables_panel">Панель змінних та властивостей</string>
+
+    <!-- Multi-layer graph viewer -->
+    <string name="title_graph_layers">Графік</string>
+    <string name="subtitle_graph_layers">Шарів: %1$d · щипок — масштаб, перетягування — зсув</string>
+    <string name="btn_export_svg">SVG</string>
+    <string name="btn_reset_zoom">Скинути</string>
+    <string name="msg_svg_exported">Векторний графік збережено: %1$s</string>
+    <string name="msg_svg_export_failed">Не вдалося експортувати SVG: %1$s</string>
+
+    <!-- Data browser editing -->
+    <string name="btn_undo">Скасувати</string>
+    <string name="btn_redo">Повторити</string>
+    <string name="msg_nothing_to_undo">Немає що скасовувати</string>
+    <string name="msg_nothing_to_redo">Немає що повторювати</string>
+    <string name="msg_undone">Скасовано: %1$s[%2$d]</string>
+    <string name="msg_redone">Повторено: %1$s[%2$d]</string>
+    <string name="hint_cell_value">Значення (введіть . для пропуску)</string>
+    <string name="shortcuts_category_browser">Браузер даних</string>
+    <string name="shortcuts_ctrl_z_desc">Скасувати останню зміну клітинки</string>
+    <string name="shortcuts_ctrl_y_desc">Повторити скасовану зміну клітинки</string>
+    <string name="shortcuts_ctrl_f_desc">Перейти до пошуку по даних</string>
+    <string name="shortcuts_ctrl_n_desc">Додати нове спостереження</string>
+
+    <!-- Рядки, винесені з розмітки згідно зі стандартом нульового хардкоду -->
+    <string name="header_app_title">Statistics Studio</string>
+    <string name="terminal_copy_short">КОПІЮВАТИ</string>
+    <string name="desc_search">Пошук</string>
+    <string name="desc_delete_project">Видалити проєкт</string>
+    <string name="dialog_new_project_location">Розташування: Documents/Statistics Studio/</string>
+    <string name="title_graph_viewer">Перегляд графіків</string>
+    <string name="btn_share">Поділитися</string>
+    <string name="btn_close">Закрити</string>
+
+    <string name="btn_open">Відкрити</string>
+    <string name="btn_run">Запустити</string>
+    <string name="hint_script_placeholder">// Пишіть команди послідовно. Натисніть «Виконати все», щоб запустити в головній консолі.</string>
+    <string name="hint_search_data">Пошук у будь-якому стовпці…</string>
+
+    <!-- Список результатів -->
+    <string name="desc_rerun_command">Виконати команду ще раз</string>
+    <string name="stat_obs">Спостережень</string>
+    <string name="stat_r2">R²</string>
+    <string name="stat_pseudo_r2">Псевдо R²</string>
+    <string name="stat_chi2">chi2</string>
+    <string name="stat_prob">Prob</string>
+    <string name="col_variable">Змінна</string>
+    <string name="col_coefficient">Коеф.</string>
+    <string name="col_std_err">Ст. пох.</string>
+    <string name="col_p_t">P&gt;|t|</string>
+    <string name="col_p_z">P&gt;|z|</string>
+    <string name="coef_base_level">(база)</string>
+    <string name="action_show_stat_text">Текст виводу</string>
+    <string name="action_show_table">Таблиця</string>
+    <string name="suggestions_label">Далі:</string>
+    <string name="desc_command_builder">Зібрати команду</string>
+
+    <!-- Навігація -->
+    <string name="nav_console">Консоль</string>
+    <string name="nav_data">Дані</string>
+    <string name="nav_variables">Змінні</string>
+    <string name="nav_script">Скрипт</string>
+    <string name="nav_more">Ще</string>
+
+    <!-- Конструктор команд -->
+    <string name="builder_category">Аналіз · Оцінювання</string>
+    <string name="builder_title">Зібрати команду</string>
+    <string name="builder_model">Команда</string>
+    <string name="builder_dependent">Залежна змінна</string>
+    <string name="builder_independent">Незалежні змінні</string>
+    <string name="builder_std_errors">Стандартні похибки</string>
+    <string name="builder_vce_plain">Звичайні</string>
+    <string name="builder_vce_robust">Robust</string>
+    <string name="builder_command">Команда</string>
+    <string name="builder_insert">Вставити</string>
+    <string name="builder_run">Виконати</string>
+    <string name="builder_add">Додати</string>
+    <string name="builder_pick">Оберіть змінну</string>
+    <string name="builder_no_variables">Немає числових змінних</string>
+
+    <string name="menu_analysis">Аналіз</string>
+
+    <string name="shortcuts_page_scroll_desc">Гортати результати</string>
+    <string name="shortcuts_mouse_wheel_label">Коліщатко миші</string>
+    <string name="shortcuts_mouse_right_label">Права кнопка</string>
+
+    <string name="status_obs_vars">%1$d спост., %2$d змінних</string>
+    <string name="status_obs_filtered">%1$d/%2$d спост.</string>
+    <string name="msg_history_empty_toast">Історія команд порожня</string>
+    <string name="msg_no_dataset_to_browse">Немає даних для перегляду</string>
+    <string name="variables_count_hint">Змінних: %1$d · торкніться, щоб вставити</string>
+
+    <string name="msg_command_busy">Команда ще виконується</string>
+    <string name="desc_btn_stop">Зупинити виконання</string>
+    <string name="status_dataset_line">%1$s · %2$d спост., %3$d змінних · %4$s</string>
+
+    <!-- Перегляд графіків -->
+    <string name="msg_share_failed">Не вдалося поділитися зображенням: %1$s</string>
+    <string name="graph_title_scatter">Діаграма розсіювання: %1$s та %2$s</string>
+    <string name="graph_sub_fit">Лінія МНК: %1$s = %2$s * %3$s + %4$s</string>
+    <string name="graph_title_histogram">Гістограма: %1$s</string>
+    <string name="graph_sub_histogram">Розподіл із частотами по інтервалах</string>
+    <string name="graph_title_line">Лінія: %1$s за %2$s</string>
+    <string name="graph_sub_line">Послідовний лінійний графік</string>
+    <string name="graph_title_box">Коробковий графік: %1$s</string>
+    <string name="graph_sub_box">Медіана, квартилі (IQR), вуса та викиди</string>
+
+    <!-- Файли та проєкти -->
+    <string name="msg_import_error">Не вдалося імпортувати: %1$s</string>
+    <string name="msg_rename_failed">Не вдалося перейменувати проєкт</string>
+    <string name="msg_file_loaded">Відкрито %1$s</string>
+    <string name="msg_file_read_error">Не вдалося прочитати файл: %1$s</string>
+    <string name="msg_no_scripts">У проєкті «%1$s» немає .do-скриптів</string>
+    <string name="title_open_script">Відкрити скрипт із %1$s</string>
+    <string name="hint_script_name">Назва скрипта, наприклад analysis.do</string>
+    <string name="title_save_script">Зберегти скрипт у проєкт</string>
+    <string name="msg_file_saved">Збережено %1$s</string>
+    <string name="msg_file_save_error">Не вдалося зберегти: %1$s</string>
+    <string name="msg_cannot_delete_only">Останній проєкт видалити не можна</string>
+
+    <!-- Браузер даних -->
+    <string name="msg_row_added">Додано спостереження %1$d</string>
+    <string name="msg_saved_to_project">Збережено в проєкт: %1$s</string>
+    <string name="msg_cell_copied">Скопійовано: %1$s</string>
+    <string name="msg_row_deleted">Видалено спостереження %1$d</string>
+    <string name="hint_cell_missing">Пропуск (.)</string>
+    <string name="hint_cell_string">Текстове значення</string>
+    <string name="msg_invalid_number">Не число: %1$s</string>
+    <string name="msg_cell_updated">%1$s[%2$d] оновлено</string>
+    <string name="btn_set_missing">Зробити пропуском (.)</string>
+
+    <!-- Project safety and publication readiness -->
+    <string name="menu_privacy_policy">Політика конфіденційності</string>
+    <string name="msg_privacy_browser_unavailable">Браузер недоступний. Політику конфіденційності можна прочитати за адресою:\n%1$s</string>
+    <string name="msg_project_name_exists">Проєкт із такою назвою вже існує. Оберіть іншу назву.</string>
+    <string name="msg_project_name_invalid">Введіть назву проєкту, яка не починається з крапки й не містить роздільників шляху або спеціальних символів.</string>
+    <string name="msg_project_storage_error">Не вдалося створити або перейменувати проєкт. Перевірте вільне місце та спробуйте ще раз.</string>
+    <string name="sample_auto_title">Автомобілі 1978 року (auto.csv)</string>
+    <string name="sample_census_title">Дані перепису США (census.csv)</string>
+    <string name="project_imported_name">Імпортований датасет</string>
+    <string name="project_default_name">Проєкт %1$d</string>
+    <string name="project_files_meta">Файлів: %1$d · %2$s</string>
+    <string name="browser_column_header">%1$s%2$s\n%3$s</string>
+    <string name="title_export_csv">Експортувати датасет як CSV</string>
+    <string name="dialog_cell_title">%1$s (Рядок %2$d)</string>
+    <string name="clipboard_cell_value">Значення клітинки</string>
+</resources>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Material Design 3 Light Theme Palette (Default for Day mode) -->
+    <color name="md_theme_primary">#0B57D0</color>
+    <color name="md_theme_onPrimary">#FFFFFF</color>
+    <color name="md_theme_primaryContainer">#D3E3FD</color>
+    <color name="md_theme_onPrimaryContainer">#041E49</color>
+
+    <color name="md_theme_secondary">#00639B</color>
+    <color name="md_theme_onSecondary">#FFFFFF</color>
+    <color name="md_theme_secondaryContainer">#C2E7FF</color>
+    <color name="md_theme_onSecondaryContainer">#001D32</color>
+
+    <color name="md_theme_tertiary">#146C2E</color>
+    <color name="md_theme_onTertiary">#FFFFFF</color>
+    <color name="md_theme_tertiaryContainer">#C4EED0</color>
+    <color name="md_theme_onTertiaryContainer">#072711</color>
+
+    <!-- M3 Light Surface Containers -->
+    <color name="md_theme_surface">#F8F9FA</color>
+    <color name="md_theme_onSurface">#1F1F1F</color>
+    <color name="md_theme_surfaceVariant">#E1E3E1</color>
+    <color name="md_theme_onSurfaceVariant">#444746</color>
+
+    <color name="md_theme_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_theme_surfaceContainerLow">#F0F4F9</color>
+    <color name="md_theme_surfaceContainer">#E9EEF6</color>
+    <color name="md_theme_surfaceContainerHigh">#E1E7EE</color>
+    <color name="md_theme_surfaceContainerHighest">#D7DFE9</color>
+
+    <color name="md_theme_outline">#747775</color>
+    <color name="md_theme_outlineVariant">#C4C7C5</color>
+
+    <color name="md_theme_error">#BA1A1A</color>
+    <color name="md_theme_onError">#FFFFFF</color>
+    <color name="md_theme_errorContainer">#FFDAD6</color>
+    <color name="md_theme_onErrorContainer">#410002</color>
+
+    <!-- Terminal syntax highlighting (Light mode) -->
+    <color name="terminal_cmd">#146C2E</color>
+    <color name="terminal_text">#1F1F1F</color>
+    <color name="terminal_dim">#747775</color>
+    <color name="terminal_blue">#0B57D0</color>
+    <color name="terminal_yellow">#B26B00</color>
+    <color name="terminal_purple">#6750A4</color>
+    <color name="terminal_error">#BA1A1A</color>
+
+    <!-- AMOLED Palette Specific -->
+    <color name="amoled_surface">#000000</color>
+    <color name="amoled_card">#070707</color>
+    <color name="amoled_dock">#101010</color>
+    <color name="amoled_divider">#222222</color>
+
+    <!-- Classic Desktop Palette Specific -->
+    <color name="classic_primary">#1B365D</color>
+    <color name="classic_toolbar">#E2E8F0</color>
+    <color name="classic_surface">#F1F5F9</color>
+    <color name="classic_terminal_bg">#FFFFFF</color>
+    <color name="classic_cmd">#000080</color>
+    <color name="classic_error">#D00000</color>
+    <color name="classic_dim">#64748B</color>
+
+    <!-- Project avatar: a saturated tint chosen per project, always with white text -->
+    <color name="avatar_foreground">#FFFFFF</color>
+    <color name="avatar_blue">#2563EB</color>
+    <color name="avatar_amber">#D97706</color>
+    <color name="avatar_red">#DC2626</color>
+    <color name="avatar_gold">#CA8A04</color>
+    <color name="avatar_purple">#9333EA</color>
+    <color name="avatar_teal">#059669</color>
+    <color name="avatar_rose">#E11D48</color>
+    <color name="avatar_orange">#EA580C</color>
+
+    <!-- Classic Desktop surfaces, previously written inline in themes.xml -->
+    <color name="classic_primary_container">#DCE6F1</color>
+    <color name="classic_container_low">#E2E8F0</color>
+    <color name="classic_container">#CBD5E1</color>
+    <color name="classic_container_highest">#94A3B8</color>
+</resources>

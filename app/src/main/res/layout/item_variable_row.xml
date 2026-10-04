@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of the Variables panel in the Studio tablet layout. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:minHeight="38dp"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="5dp"
+    android:background="@drawable/bg_review_row">
+
+    <TextView
+        android:id="@+id/tvVariableName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:fontFamily="monospace"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/tvVariableLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="10sp"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+</LinearLayout>

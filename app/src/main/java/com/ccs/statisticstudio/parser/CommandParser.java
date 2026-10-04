@@ -1,0 +1,478 @@
+package com.ccs.statisticstudio.parser;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class CommandParser {
+
+    public static ParsedCommand parse(String line) {
+        if (line == null) return null;
+        String trimmed = line.trim();
+        if (trimmed.isEmpty() || trimmed.startsWith("*") || trimmed.startsWith("//")) {
+            return null;
+        }
+
+        // Remove leading period if copied from Stata log
+        if (trimmed.startsWith(".")) {
+            trimmed = trimmed.substring(1).trim();
+        }
+
+        String rawCommand = trimmed;
+
+        // Extract options after top-level comma
+        List<String> options = new ArrayList<>();
+        int commaIdx = findTopLevelComma(trimmed);
+        if (commaIdx >= 0) {
+            String optString = trimmed.substring(commaIdx + 1).trim();
+            trimmed = trimmed.substring(0, commaIdx).trim();
+            options = parseOptionTokens(optString);
+        }
+
+        // Extract if condition
+        String ifCondition = null;
+        Pattern ifPattern = Pattern.compile("\\bif\\b\\s+(.*)", Pattern.CASE_INSENSITIVE);
+        Matcher ifMatcher = ifPattern.matcher(trimmed);
+        if (ifMatcher.find()) {
+            ifCondition = ifMatcher.group(1).trim();
+            trimmed = trimmed.substring(0, ifMatcher.start()).trim();
+        }
+
+        // Extract in range
+        String inRange = null;
+        Pattern inPattern = Pattern.compile("\\bin\\b\\s+(\\d+/\\d+|\\d+)", Pattern.CASE_INSENSITIVE);
+        Matcher inMatcher = inPattern.matcher(trimmed);
+        if (inMatcher.find()) {
+            inRange = inMatcher.group(1).trim();
+            trimmed = trimmed.substring(0, inMatcher.start()).trim() + " " + trimmed.substring(inMatcher.end()).trim();
+            trimmed = trimmed.trim();
+        }
+
+        // Extract command name and remaining arguments
+        String[] tokens = trimmed.split("\\s+", 2);
+        String rawCmd = tokens[0].toLowerCase(Locale.ROOT);
+        // "notes: text" attaches the colon to the command word. The prefix forms that
+        // also use a colon (by:, quietly:, capture:) are intercepted before parsing, so
+        // anything still carrying one here is a command name.
+        if (rawCmd.endsWith(":") && rawCmd.length() > 1) {
+            rawCmd = rawCmd.substring(0, rawCmd.length() - 1);
+        }
+        String canonicalCmd = canonicalizeCommand(rawCmd);
+
+        String rest = (tokens.length > 1) ? tokens[1].trim() : "";
+
+        String assignVar = null;
+        String assignExp = null;
+
+        if (canonicalCmd.equals("generate") || canonicalCmd.equals("replace")
+                || canonicalCmd.equals("egen")) {
+            int eqIdx = rest.indexOf('=');
+            if (eqIdx >= 0) {
+                String lhs = rest.substring(0, eqIdx).trim();
+                assignExp = rest.substring(eqIdx + 1).trim();
+                String[] lhsTokens = lhs.split("\\s+");
+                assignVar = lhsTokens[lhsTokens.length - 1];
+            }
+        }
+
+        List<String> varList = new ArrayList<>();
+        if (assignVar == null && !rest.isEmpty()) {
+            varList = parseTokensRespectingQuotes(rest);
+        }
+
+        return new ParsedCommand(rawCommand, canonicalCmd, varList, ifCondition, inRange, options, assignVar, assignExp);
+    }
+
+    private static int findTopLevelComma(String s) {
+        int depth = 0;
+        boolean inQuote = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\"') inQuote = !inQuote;
+            else if (!inQuote) {
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                else if (c == ',' && depth == 0) return i;
+            }
+        }
+        return -1;
+    }
+
+    private static List<String> parseOptionTokens(String s) {
+        List<String> list = new ArrayList<>();
+        int depth = 0;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+
+            if (depth == 0 && (Character.isWhitespace(c) || c == ',')) {
+                if (sb.length() > 0) {
+                    list.add(sb.toString().trim());
+                    sb.setLength(0);
+                }
+            } else {
+                sb.append(c);
+            }
+        }
+        if (sb.length() > 0) {
+            list.add(sb.toString().trim());
+        }
+        return list;
+    }
+
+    public static String canonicalizeCommand(String cmd) {
+        String c = cmd.toLowerCase(Locale.ROOT);
+        if (c.equals("reg") || c.equals("regress") || c.equals("regre") || c.equals("regres")) {
+            return "regress";
+        }
+        if (c.equals("sum") || c.equals("summ") || c.equals("summar") || c.equals("summarize") || c.equals("su")) {
+            return "summarize";
+        }
+        if (c.equals("corr") || c.equals("corre") || c.equals("correlate") || c.equals("cor")) {
+            return "correlate";
+        }
+        if (c.equals("tab") || c.equals("tabu") || c.equals("tabul") || c.equals("tabulate") || c.equals("ta")) {
+            return "tabulate";
+        }
+        if (c.equals("des") || c.equals("desc") || c.equals("describe") || c.equals("d")) {
+            return "describe";
+        }
+        if (c.equals("l") || c.equals("li") || c.equals("list")) {
+            return "list";
+        }
+        if (c.equals("g") || c.equals("gen") || c.equals("generate")) {
+            return "generate";
+        }
+        if (c.equals("rep") || c.equals("replace")) {
+            return "replace";
+        }
+        if (c.equals("drop")) {
+            return "drop";
+        }
+        if (c.equals("keep")) {
+            return "keep";
+        }
+        if (c.equals("sort")) {
+            return "sort";
+        }
+        if (c.equals("clear")) {
+            return "clear";
+        }
+        if (c.equals("sysuse")) {
+            return "sysuse";
+        }
+        if (c.equals("use")) {
+            return "use";
+        }
+        if (c.equals("import")) {
+            return "import";
+        }
+        if (c.equals("export")) {
+            return "export";
+        }
+        if (c.equals("scatter") || c.equals("scat")) {
+            return "scatter";
+        }
+        if (c.equals("histogram") || c.equals("hist")) {
+            return "histogram";
+        }
+        if (c.equals("line")) {
+            return "line";
+        }
+        if (c.equals("box")) {
+            return "box";
+        }
+        if (c.equals("ttest") || c.equals("tt")) {
+            return "ttest";
+        }
+        if (c.equals("predict")) {
+            return "predict";
+        }
+        if (c.equals("test")) {
+            return "test";
+        }
+        if (c.equals("encode")) {
+            return "encode";
+        }
+        if (c.equals("label") || c.equals("la")) {
+            return "label";
+        }
+        if (c.equals("browse") || c.equals("br") || c.equals("edit")) {
+            return "browse";
+        }
+        if (c.equals("do") || c.equals("run")) {
+            return "do";
+        }
+        if (c.equals("help") || c.equals("h")) {
+            return "help";
+        }
+        if (c.equals("cls") || c.equals("reset")) {
+            return "cls";
+        }
+        if (c.equals("save") || c.equals("sa")) {
+            return "save";
+        }
+        if (c.equals("pwd")) {
+            return "pwd";
+        }
+        if (c.equals("cd")) {
+            return "cd";
+        }
+        if (c.equals("dir") || c.equals("ls")) {
+            return "dir";
+        }
+        if (c.equals("project") || c.equals("proj")) {
+            return "project";
+        }
+        if (c.equals("mkdir")) {
+            return "mkdir";
+        }
+        if (c.equals("theme") || c.equals("themes") || c.equals("scheme") || c.equals("schemes")) {
+            return "theme";
+        }
+        if (c.equals("welcome") || c.equals("home") || c.equals("start")) {
+            return "welcome";
+        }
+        // ---- Panel data ----
+        if (c.equals("xtset")) {
+            return "xtset";
+        }
+        if (c.equals("tsset")) {
+            // Not folded into xtset: tsset names a time variable and no panel, and
+            // treating its single argument as a panel identifier would declare every
+            // observation its own group.
+            return "tsset";
+        }
+        if (c.equals("xtreg") || c.equals("xtregress")) {
+            return "xtreg";
+        }
+        if (c.equals("xtdes") || c.equals("xtdescribe")) {
+            return "xtdescribe";
+        }
+        if (c.equals("hausman")) {
+            return "hausman";
+        }
+
+        // ---- Binary choice models ----
+        if (c.equals("logit") || c.equals("logistic")) {
+            return "logit";
+        }
+        if (c.equals("probit")) {
+            return "probit";
+        }
+        if (c.equals("margins") || c.equals("mfx")) {
+            return "margins";
+        }
+
+        // ---- Dataset transformation ----
+        if (c.equals("merge")) {
+            return "merge";
+        }
+        if (c.equals("append")) {
+            return "append";
+        }
+        if (c.equals("reshape")) {
+            return "reshape";
+        }
+        if (c.equals("collapse")) {
+            return "collapse";
+        }
+
+        // ---- Stored estimates and publication tables ----
+        if (c.equals("est") || c.equals("ests") || c.equals("estimates")) {
+            return "estimates";
+        }
+        if (c.equals("esttab") || c.equals("estout")) {
+            return "esttab";
+        }
+        if (c.equals("outreg2") || c.equals("outreg")) {
+            return "outreg2";
+        }
+
+        // ---- Multi-layer graphics ----
+        if (c.equals("twoway") || c.equals("tw")) {
+            return "twoway";
+        }
+        if (c.equals("lfit")) {
+            return "lfit";
+        }
+        if (c.equals("qfit")) {
+            return "qfit";
+        }
+        if (c.equals("lfitci")) {
+            return "lfitci";
+        }
+        if (c.equals("qfitci")) {
+            return "qfitci";
+        }
+        if (c.equals("graph") || c.equals("gr")) {
+            return "graph";
+        }
+
+        // ---- Macro language and stored results ----
+        if (c.equals("di") || c.equals("dis") || c.equals("disp") || c.equals("display")) {
+            return "display";
+        }
+        if (c.equals("return")) {
+            return "return";
+        }
+        if (c.equals("ereturn")) {
+            return "ereturn";
+        }
+        // ---- Postestimation ----
+        if (c.equals("estat") || c.equals("est_at")) {
+            return "estat";
+        }
+        if (c.equals("lincom")) {
+            return "lincom";
+        }
+        if (c.equals("nlcom")) {
+            return "nlcom";
+        }
+
+        // ---- Extended generation and data management ----
+        if (c.equals("egen")) {
+            return "egen";
+        }
+        if (c.equals("ren") || c.equals("rena") || c.equals("renam") || c.equals("rename")) {
+            return "rename";
+        }
+        if (c.equals("order")) {
+            return "order";
+        }
+        if (c.equals("count") || c.equals("cou") || c.equals("coun")) {
+            return "count";
+        }
+        if (c.equals("recode")) {
+            return "recode";
+        }
+        if (c.equals("destring")) {
+            return "destring";
+        }
+        if (c.equals("tostring")) {
+            return "tostring";
+        }
+        if (c.equals("duplicates") || c.equals("dups")) {
+            return "duplicates";
+        }
+        if (c.equals("gsort")) {
+            return "gsort";
+        }
+        if (c.equals("format") || c.equals("fo") || c.equals("form") || c.equals("forma")) {
+            return "format";
+        }
+        if (c.equals("codebook") || c.equals("cb")) {
+            return "codebook";
+        }
+        if (c.equals("inspect")) {
+            return "inspect";
+        }
+        if (c.equals("notes") || c.equals("note")) {
+            return "notes";
+        }
+        if (c.equals("assert")) {
+            return "assert";
+        }
+        if (c.equals("preserve")) {
+            return "preserve";
+        }
+        if (c.equals("restore")) {
+            return "restore";
+        }
+
+        // ---- Session infrastructure ----
+        if (c.equals("log")) {
+            return "log";
+        }
+        if (c.equals("cmdlog")) {
+            return "cmdlog";
+        }
+        if (c.equals("program") || c.equals("prog")) {
+            return "program";
+        }
+        if (c.equals("matrix") || c.equals("mat")) {
+            return "matrix";
+        }
+        if (c.equals("tempfile")) {
+            return "tempfile";
+        }
+        if (c.equals("tempvar")) {
+            return "tempvar";
+        }
+        if (c.equals("set")) {
+            return "set";
+        }
+
+        // ---- Additional estimators ----
+        if (c.equals("anova") || c.equals("an") || c.equals("ano")) {
+            return "anova";
+        }
+        if (c.equals("oneway")) {
+            return "oneway";
+        }
+        if (c.equals("poisson") || c.equals("pois")) {
+            return "poisson";
+        }
+        if (c.equals("nbreg")) {
+            return "nbreg";
+        }
+        if (c.equals("mlogit") || c.equals("mlog")) {
+            return "mlogit";
+        }
+        if (c.equals("ologit")) {
+            return "ologit";
+        }
+        if (c.equals("oprobit")) {
+            return "oprobit";
+        }
+        if (c.equals("tobit")) {
+            return "tobit";
+        }
+        if (c.equals("ivregress") || c.equals("ivreg") || c.equals("ivreg2")) {
+            return "ivregress";
+        }
+        if (c.equals("areg")) {
+            return "areg";
+        }
+
+        if (c.equals("local")) {
+            return "local";
+        }
+        if (c.equals("global")) {
+            return "global";
+        }
+        if (c.equals("macro")) {
+            return "macro";
+        }
+
+        return c;
+    }
+
+    public static List<String> parseTokensRespectingQuotes(String s) {
+        List<String> tokens = new ArrayList<>();
+        boolean inQuotes = false;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\"') {
+                inQuotes = !inQuotes;
+            } else if ((Character.isWhitespace(c) || c == ',') && !inQuotes) {
+                if (sb.length() > 0) {
+                    tokens.add(sb.toString().trim());
+                    sb.setLength(0);
+                }
+            } else {
+                sb.append(c);
+            }
+        }
+        if (sb.length() > 0) {
+            tokens.add(sb.toString().trim());
+        }
+        return tokens;
+    }
+}

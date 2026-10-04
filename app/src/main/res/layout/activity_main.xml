@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface">
+
+    <!--
+      Dataset identity. What replaced a 64dp bar of eight unlabelled icons: the one
+      thing that is always worth screen space is which data you are working on.
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/bar_dataset_height"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="?attr/colorSurfaceContainerLow"
+        android:paddingStart="@dimen/space_4"
+        android:paddingEnd="@dimen/space_1">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvProjectName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="@dimen/text_body"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="?attr/colorOnSurface"
+                android:maxLines="1"
+                android:ellipsize="end"
+                tools:text="auto.dta" />
+
+            <TextView
+                android:id="@+id/tvDatasetStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+                android:maxLines="1"
+                android:ellipsize="end"
+                tools:text="75 observations · 12 variables" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnDatasetMenu"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_more_vert_24"
+            app:tint="?attr/colorOnSurfaceVariant"
+            android:contentDescription="@string/desc_settings_themes" />
+    </LinearLayout>
+
+    <!-- Results: one card per command, replacing a single scrolling TextView. -->
+    <!-- Visible only while a command runs, so a long import shows progress. -->
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progressRunning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:indeterminate="true"
+        app:trackThickness="3dp" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvConsole"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/space_3"
+        android:paddingEnd="@dimen/space_3"
+        android:paddingTop="@dimen/space_3"
+        android:scrollbars="vertical" />
+
+    <!--
+      Two or three suggestions that follow the last command, filled in code.
+      The strip of thirty-three fixed chips it replaces was unreachable past the
+      seventh, and every command added made it worse.
+    -->
+    <HorizontalScrollView
+        android:id="@+id/scrollSuggestions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:scrollbars="none"
+        android:paddingStart="@dimen/space_3"
+        android:paddingEnd="@dimen/space_3"
+        android:paddingTop="@dimen/space_1">
+
+        <LinearLayout
+            android:id="@+id/rowSuggestions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical" />
+    </HorizontalScrollView>
+
+    <!-- Command bar. The builder button means nothing has to be typed from memory. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/space_3"
+        android:paddingEnd="@dimen/space_3"
+        android:paddingTop="@dimen/space_2"
+        android:paddingBottom="@dimen/space_2">
+
+        <ImageButton
+            android:id="@+id/btnCommandBuilder"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:background="@drawable/bg_nav_pill"
+            android:src="@drawable/ic_add_24"
+            app:tint="?attr/colorOnSecondaryContainer"
+            android:contentDescription="@string/desc_command_builder" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="@dimen/touch_target"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/space_2"
+            android:layout_marginEnd="@dimen/space_2"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_command_field"
+            android:paddingStart="@dimen/space_3"
+            android:paddingEnd="@dimen/space_3">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/command_prompt"
+                android:fontFamily="monospace"
+                android:textSize="@dimen/text_control"
+                android:textColor="?attr/colorTertiary" />
+
+            <EditText
+                android:id="@+id/etCommandInput"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="@dimen/space_2"
+                android:background="@null"
+                android:fontFamily="monospace"
+                android:textSize="@dimen/text_control"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:hint="@string/hint_type_command"
+                android:imeOptions="actionGo"
+                android:inputType="text"
+                android:maxLines="1"
+                android:importantForAutofill="no" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnRunCommand"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:background="@drawable/bg_run_button"
+            android:src="@drawable/ic_send_24"
+            app:tint="?attr/colorOnPrimary"
+            android:contentDescription="@string/desc_btn_run" />
+    </LinearLayout>
+
+    <include layout="@layout/view_bottom_nav" />
+
+</LinearLayout>

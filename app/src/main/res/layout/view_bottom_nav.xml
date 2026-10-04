@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Labelled navigation, included by every top-level screen. The selected pill and label
+  weight are set by NavigationBar in code, so one layout serves all destinations.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/bottomNav"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="?attr/colorSurfaceContainerLow"
+    android:paddingTop="@dimen/space_1"
+    android:paddingBottom="@dimen/space_2">
+
+    <LinearLayout android:id="@+id/navConsole" style="@style/Widget.StatisticStudio.NavItem">
+        <FrameLayout android:id="@+id/pillConsole"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_4" android:paddingEnd="@dimen/space_4"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:id="@+id/iconConsole"
+                android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_terminal_24"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/labelConsole"
+            style="@style/Widget.StatisticStudio.NavLabel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/nav_console"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/navData" style="@style/Widget.StatisticStudio.NavItem">
+        <FrameLayout android:id="@+id/pillData"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_4" android:paddingEnd="@dimen/space_4"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:id="@+id/iconData"
+                android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_table_chart_24"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/labelData"
+            style="@style/Widget.StatisticStudio.NavLabel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/nav_data"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/navVariables" style="@style/Widget.StatisticStudio.NavItem">
+        <FrameLayout android:id="@+id/pillVariables"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_4" android:paddingEnd="@dimen/space_4"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:id="@+id/iconVariables"
+                android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_variables_24"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/labelVariables"
+            style="@style/Widget.StatisticStudio.NavLabel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/nav_variables"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/navScript" style="@style/Widget.StatisticStudio.NavItem">
+        <FrameLayout android:id="@+id/pillScript"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_4" android:paddingEnd="@dimen/space_4"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:id="@+id/iconScript"
+                android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_code_24"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/labelScript"
+            style="@style/Widget.StatisticStudio.NavLabel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/nav_script"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/navMore" style="@style/Widget.StatisticStudio.NavItem">
+        <FrameLayout android:id="@+id/pillMore"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_4" android:paddingEnd="@dimen/space_4"
+            android:paddingTop="2dp" android:paddingBottom="2dp">
+            <ImageView android:id="@+id/iconMore"
+                android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_more_horiz_24"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/labelMore"
+            style="@style/Widget.StatisticStudio.NavLabel"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/nav_more"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+</LinearLayout>

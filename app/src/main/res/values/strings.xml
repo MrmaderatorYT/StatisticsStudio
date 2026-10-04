@@ -1,0 +1,330 @@
+<resources>
+    <string name="app_name">Statistics Studio</string>
+    <string name="terminal_output_header">OUTPUT TERMINAL</string>
+    <string name="btn_copy">COPY</string>
+    <string name="hint_type_command">Type command (e.g. regress price mpg)</string>
+    <string name="desc_btn_run">Run Command</string>
+    <string name="desc_btn_history">Command History</string>
+    <string name="desc_btn_variables">Variables</string>
+    <string name="desc_btn_browser">Data Browser</string>
+    <string name="desc_btn_dofile">Do-File Editor</string>
+    <string name="desc_btn_import_csv">Import CSV</string>
+    <string name="desc_btn_themes">Themes</string>
+    <string name="desc_btn_help">Help</string>
+    <string name="desc_btn_back">Back</string>
+    <string name="msg_no_dataset">No dataset loaded (type sysuse auto)</string>
+    <string name="title_theme_sheet">Themes</string>
+    <string name="subtitle_theme_sheet">Choose visual palette for Statistics Studio</string>
+    <string name="theme_active_badge">Active</string>
+    <string name="theme_dark_title">Dark M3 Studio</string>
+    <string name="theme_dark_desc">Modern Material You dark theme (#111318)</string>
+    <string name="theme_light_title">Light M3 Studio</string>
+    <string name="theme_light_desc">Clean daylight Material 3 interface (#FFFFFF)</string>
+    <string name="theme_amoled_title">Super AMOLED Black</string>
+    <string name="theme_amoled_desc">Pitch black #000000 for OLED battery saving</string>
+    <string name="theme_classic_title">Classic Desktop</string>
+    <string name="theme_classic_desc">Desktop analytics style with slate &amp; navy palette</string>
+    <string name="theme_system_title">System Theme</string>
+    <string name="theme_system_desc">Follow device system appearance</string>
+    <string name="title_projects_sheet">Projects</string>
+    <string name="subtitle_projects_sheet">Manage and switch your active projects</string>
+    <string name="btn_new_project">+ New Project</string>
+    <string name="project_active_badge">Active</string>
+    <string name="title_data_browser">Data Browser</string>
+    <string name="btn_add_row">+ Row</string>
+    <string name="btn_export">Export</string>
+    <string name="hint_search_column">Search data in any column…</string>
+    <string name="title_dofile_editor">Do-File Editor</string>
+    <string name="btn_run_script">Run</string>
+    <string name="btn_save_script">Save</string>
+    <string name="hint_script_editor">Write script (.do) commands here…</string>
+    <string name="title_command_history">Command History (Review)</string>
+    <string name="msg_terminal_copied">Terminal output copied</string>
+    <string name="msg_history_empty">Command history is empty</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <!-- Welcome Activity Strings (JavaDroid Style) -->
+    <string name="welcome_title">Statistics Studio</string>
+    <string name="welcome_ndk_badge">NDK Active</string>
+    <string name="nav_projects">Projects</string>
+    <string name="nav_sample_datasets">Sample Datasets</string>
+    <string name="nav_documentation">Documentation</string>
+    <string name="hint_search_projects">Search projects</string>
+    <string name="btn_new_project_welcome">New project</string>
+    <string name="btn_open_welcome">Open</string>
+    <string name="btn_vcs_import_welcome">Get from VCS / CSV</string>
+    <string name="empty_projects_title">No projects found</string>
+    <string name="empty_projects_subtitle">Create a new project or adjust your search filter</string>
+    <string name="menu_project_open">Open Project</string>
+    <string name="menu_project_rename">Rename</string>
+    <string name="menu_project_duplicate">Duplicate</string>
+    <string name="menu_project_delete">Delete</string>
+    <string name="dialog_new_project_title">New Project</string>
+    <string name="dialog_new_project_hint">Project Name</string>
+    <string name="dialog_new_project_check_sample">Include 1978 Automobile dataset (auto.csv)</string>
+    <string name="dialog_rename_title">Rename Project</string>
+    <string name="dialog_rename_hint">New Project Name</string>
+    <string name="dialog_delete_title">Delete Project</string>
+    <string name="dialog_delete_message">Are you sure you want to delete "%1$s"? All files inside this project folder will be permanently deleted.</string>
+    <string name="btn_create">Create</string>
+    <string name="btn_rename">Rename</string>
+    <string name="btn_delete">Delete</string>
+    <string name="msg_project_created">Project "%1$s" created</string>
+    <string name="msg_project_deleted">Project "%1$s" deleted</string>
+    <string name="msg_project_renamed">Project renamed to "%1$s"</string>
+    <string name="desc_app_logo">Application Logo</string>
+    <string name="desc_settings_themes">Settings &amp; Themes</string>
+    <string name="desc_project_options">Project Options</string>
+    <string name="desc_welcome_action">Welcome Screen</string>
+
+    <!-- Keyboard & Mouse Adaptation Strings -->
+    <string name="title_shortcuts_dialog">Keyboard &amp; Mouse Shortcuts</string>
+    <string name="shortcuts_category_general">General &amp; Navigation</string>
+    <string name="shortcuts_category_terminal">Terminal &amp; Execution</string>
+    <string name="shortcuts_category_mouse">Mouse &amp; Trackpad</string>
+    <string name="shortcuts_enter_desc">Execute command</string>
+    <string name="shortcuts_ctrl_l_desc">Clear terminal output (cls)</string>
+    <string name="shortcuts_ctrl_b_desc">Open Data Browser</string>
+    <string name="shortcuts_ctrl_d_desc">Open / Run Do-File script</string>
+    <string name="shortcuts_ctrl_p_desc">Switch active project</string>
+    <string name="shortcuts_ctrl_o_desc">Import CSV dataset</string>
+    <string name="shortcuts_ctrl_s_desc">Save active dataset or script</string>
+    <string name="shortcuts_ctrl_t_desc">Open Themes selector</string>
+    <string name="shortcuts_ctrl_h_desc">Command history (Review)</string>
+    <string name="shortcuts_ctrl_k_desc">Show Shortcuts cheat sheet</string>
+    <string name="shortcuts_ctrl_zoom_desc">Zoom in / Zoom out font size</string>
+    <string name="shortcuts_ctrl_zero_desc">Reset font size (default)</string>
+    <string name="shortcuts_history_nav_desc">Browse command history (Up / Down)</string>
+    <string name="shortcuts_tab_desc">Autocomplete command or variable</string>
+    <string name="shortcuts_mouse_wheel_desc">Smooth vertical / horizontal scroll</string>
+    <string name="shortcuts_mouse_zoom_desc">Ctrl + Wheel: Zoom font size</string>
+    <string name="shortcuts_mouse_right_click_desc">Right-click: Context actions menu</string>
+    <string name="shortcuts_btn_close">Close</string>
+
+    <string name="menu_copy_output">Copy Terminal Output</string>
+    <string name="menu_clear_terminal">Clear Terminal (Ctrl+L)</string>
+    <string name="menu_reset_zoom">Reset Zoom (Ctrl+0)</string>
+    <string name="menu_zoom_in">Zoom In (Ctrl++)</string>
+    <string name="menu_zoom_out">Zoom Out (Ctrl+-)</string>
+    <string name="menu_paste">Paste</string>
+    <string name="menu_shortcuts_sheet">Shortcuts Guide (Ctrl+K)</string>
+    <string name="msg_zoom_level">Terminal zoom: %1$dsp</string>
+    <string name="msg_autocomplete_hint">Autocomplete: %1$s</string>
+    <string name="menu_edit_cell">Edit Cell Value</string>
+    <string name="menu_copy_cell">Copy Value</string>
+    <string name="menu_delete_row">Delete Row</string>
+    <string name="dialog_edit_cell_title">Edit Cell: %1$s (Row %2$d)</string>
+    <string name="btn_save">Save</string>
+
+    <!-- Studio IDE layout (tablet, Chromebook, DeX) -->
+    <string name="ide_review_title">Review</string>
+    <string name="ide_review_subtitle">Command history</string>
+    <string name="ide_review_hint">Click to insert · double-click to run</string>
+    <string name="ide_review_empty">No commands yet</string>
+    <string name="ide_variables_title">Variables</string>
+    <string name="ide_variables_empty">No dataset loaded</string>
+    <string name="ide_properties_title">Properties</string>
+    <string name="hint_filter_variables">Filter variables</string>
+    <string name="ide_prop_name">Name</string>
+    <string name="ide_prop_label">Label</string>
+    <string name="ide_prop_type">Storage type</string>
+    <string name="ide_prop_format">Display format</string>
+    <string name="ide_prop_values">Value label</string>
+    <string name="ide_prop_none">(none)</string>
+    <string name="ide_prop_empty">Select a variable to inspect it</string>
+    <string name="msg_command_inserted">Command inserted into the input line</string>
+    <string name="desc_review_panel">Command history panel</string>
+    <string name="desc_variables_panel">Variables and properties panel</string>
+
+    <!-- Multi-layer graph viewer -->
+    <string name="title_graph_layers">Graph</string>
+    <string name="subtitle_graph_layers">%1$d layer(s) · pinch to zoom, drag to pan</string>
+    <string name="btn_export_svg">SVG</string>
+    <string name="btn_reset_zoom">Reset</string>
+    <string name="msg_svg_exported">Vector graphic saved: %1$s</string>
+    <string name="msg_svg_export_failed">Could not export SVG: %1$s</string>
+
+    <!-- Data browser editing -->
+    <string name="btn_undo">Undo</string>
+    <string name="btn_redo">Redo</string>
+    <string name="msg_nothing_to_undo">Nothing to undo</string>
+    <string name="msg_nothing_to_redo">Nothing to redo</string>
+    <string name="msg_undone">Undone: %1$s[%2$d]</string>
+    <string name="msg_redone">Redone: %1$s[%2$d]</string>
+    <string name="hint_cell_value">Value (enter . for missing)</string>
+    <string name="shortcuts_category_browser">Data Browser</string>
+    <string name="shortcuts_ctrl_z_desc">Undo the last cell edit</string>
+    <string name="shortcuts_ctrl_y_desc">Redo the last undone cell edit</string>
+    <string name="shortcuts_ctrl_f_desc">Focus the data search box</string>
+    <string name="shortcuts_ctrl_n_desc">Append a new observation</string>
+
+    <!-- Quick-command chip labels. CLI syntax, identical in every locale. -->
+    <string name="chip_cmd_dir" translatable="false">dir</string>
+    <string name="chip_cmd_pwd" translatable="false">pwd</string>
+    <string name="chip_cmd_sysuse" translatable="false">sysuse auto</string>
+    <string name="chip_cmd_summarize" translatable="false">summarize</string>
+    <string name="chip_cmd_describe" translatable="false">describe</string>
+    <string name="chip_cmd_regress" translatable="false">regress</string>
+    <string name="chip_cmd_robust" translatable="false">regress, robust</string>
+    <string name="chip_cmd_logit" translatable="false">logit</string>
+    <string name="chip_cmd_margins" translatable="false">margins</string>
+    <string name="chip_cmd_factor" translatable="false">i.rep78</string>
+    <string name="chip_cmd_twoway" translatable="false">twoway</string>
+    <string name="chip_cmd_esttab" translatable="false">esttab</string>
+    <string name="chip_cmd_ttest" translatable="false">ttest</string>
+    <string name="chip_cmd_correlate" translatable="false">correlate</string>
+    <string name="chip_cmd_tabulate" translatable="false">tabulate</string>
+    <string name="chip_cmd_scatter" translatable="false">scatter</string>
+    <string name="chip_cmd_histogram" translatable="false">histogram</string>
+    <string name="chip_cmd_box" translatable="false">box</string>
+    <string name="chip_cmd_gen_log" translatable="false">gen log</string>
+    <string name="chip_cmd_test" translatable="false">test</string>
+    <string name="chip_cmd_browse" translatable="false">browse</string>
+    <string name="chip_cmd_cls" translatable="false">cls</string>
+
+    <!-- Strings extracted from layouts to satisfy the zero-hardcode standard -->
+    <string name="header_app_title">Statistics Studio</string>
+    <string name="terminal_copy_short">COPY</string>
+    <string name="project_chip_arrow" translatable="false"> \u25be</string>
+    <string name="command_prompt" translatable="false">.</string>
+    <string name="desc_search">Search</string>
+    <string name="desc_delete_project">Delete project</string>
+    <string name="dialog_new_project_location">Location: Documents/Statistics Studio/</string>
+    <string name="title_graph_viewer">Graph Viewer</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_close">Close</string>
+    <string name="chip_cmd_egen" translatable="false">egen mean, by()</string>
+    <string name="chip_cmd_bysort" translatable="false">bysort foreign:</string>
+    <string name="chip_cmd_cluster" translatable="false">vce(cluster)</string>
+    <string name="chip_cmd_poisson" translatable="false">poisson</string>
+    <string name="chip_cmd_ologit" translatable="false">ologit</string>
+    <string name="chip_cmd_ivregress" translatable="false">ivregress 2sls</string>
+    <string name="chip_cmd_areg" translatable="false">areg, absorb()</string>
+    <string name="chip_cmd_oneway" translatable="false">oneway</string>
+    <string name="chip_cmd_recode" translatable="false">recode</string>
+    <string name="chip_cmd_duplicates" translatable="false">duplicates report</string>
+    <string name="chip_cmd_codebook" translatable="false">codebook</string>
+    <string name="chip_cmd_count" translatable="false">count if</string>
+
+    <string name="btn_open">Open</string>
+    <string name="btn_run">Run</string>
+    <string name="hint_script_placeholder">// Write script commands sequentially. Tap \'Execute All\' to run in the main console.</string>
+    <string name="hint_search_data">Search data in any column…</string>
+    <string name="project_chip_placeholder" translatable="false">\u2014</string>
+
+    <string name="chip_cmd_predict" translatable="false">predict yhat</string>
+    <string name="chip_cmd_margins_at" translatable="false">margins, atmeans</string>
+    <string name="chip_cmd_lincom" translatable="false">lincom</string>
+    <string name="chip_cmd_estat_ic" translatable="false">estat ic</string>
+
+    <!-- Results list -->
+    <string name="desc_rerun_command">Run this command again</string>
+    <string name="stat_obs">Observations</string>
+    <string name="stat_r2">R-squared</string>
+    <string name="stat_pseudo_r2">Pseudo R2</string>
+    <string name="stat_chi2">chi2</string>
+    <string name="stat_prob">Prob</string>
+    <string name="col_variable">Variable</string>
+    <string name="col_coefficient">Coef.</string>
+    <string name="col_std_err">Std. err.</string>
+    <string name="col_p_t">P&gt;|t|</string>
+    <string name="col_p_z">P&gt;|z|</string>
+    <string name="coef_base_level">(base)</string>
+    <string name="action_show_stat_text">Output text</string>
+    <string name="action_show_table">Table</string>
+    <string name="suggestions_label">Next:</string>
+    <string name="desc_command_builder">Build a command</string>
+
+    <!-- Navigation -->
+    <string name="nav_console">Console</string>
+    <string name="nav_data">Data</string>
+    <string name="nav_variables">Variables</string>
+    <string name="nav_script">Script</string>
+    <string name="nav_more">More</string>
+
+    <!-- Command builder -->
+    <string name="builder_category">Analysis · Estimation</string>
+    <string name="builder_title">Build a command</string>
+    <string name="builder_model">Command</string>
+    <string name="builder_dependent">Dependent variable</string>
+    <string name="builder_independent">Independent variables</string>
+    <string name="builder_std_errors">Standard errors</string>
+    <string name="builder_vce_plain">Conventional</string>
+    <string name="builder_vce_robust">Robust</string>
+    <string name="builder_command">Command</string>
+    <string name="builder_insert">Insert</string>
+    <string name="builder_run">Run</string>
+    <string name="builder_add">Add</string>
+    <string name="builder_pick">Choose a variable</string>
+    <string name="builder_no_variables">No numeric variables available</string>
+
+    <string name="menu_analysis">Analysis</string>
+
+    <string name="shortcuts_page_scroll_desc">Scroll the results</string>
+    <string name="shortcuts_mouse_wheel_label">Mouse wheel</string>
+    <string name="shortcuts_mouse_right_label">Right click</string>
+
+    <string name="status_obs_vars">%1$d obs, %2$d vars</string>
+    <string name="status_obs_filtered">%1$d/%2$d obs</string>
+    <string name="msg_history_empty_toast">Command history is empty</string>
+    <string name="msg_no_dataset_to_browse">No dataset in memory to browse</string>
+    <string name="variables_count_hint">Variables: %1$d · tap to insert</string>
+
+    <string name="msg_command_busy">A command is still running</string>
+    <string name="desc_btn_stop">Stop the running command</string>
+    <string name="engine_ndk" translatable="false">NDK</string>
+    <string name="engine_java" translatable="false">Java</string>
+    <string name="status_dataset_line">%1$s · %2$d obs, %3$d vars · %4$s</string>
+
+    <!-- Graph viewer -->
+    <string name="msg_share_failed">Could not share the image: %1$s</string>
+    <string name="graph_title_scatter">Scatter: %1$s vs %2$s</string>
+    <string name="graph_sub_fit">Fitted OLS line: %1$s = %2$s * %3$s + %4$s</string>
+    <string name="graph_title_histogram">Histogram: %1$s</string>
+    <string name="graph_sub_histogram">Distribution with frequency bin counts</string>
+    <string name="graph_title_line">Line: %1$s over %2$s</string>
+    <string name="graph_sub_line">Sequential line plot</string>
+    <string name="graph_title_box">Box plot: %1$s</string>
+    <string name="graph_sub_box">Median, quartiles (IQR), whiskers and outliers</string>
+
+    <!-- Files and projects -->
+    <string name="msg_import_error">Import failed: %1$s</string>
+    <string name="msg_rename_failed">Could not rename the project</string>
+    <string name="msg_file_loaded">Opened %1$s</string>
+    <string name="msg_file_read_error">Could not read the file: %1$s</string>
+    <string name="msg_no_scripts">No .do scripts in project "%1$s"</string>
+    <string name="title_open_script">Open a script from %1$s</string>
+    <string name="hint_script_name">Script name, for example analysis.do</string>
+    <string name="title_save_script">Save the script to the project</string>
+    <string name="msg_file_saved">Saved %1$s</string>
+    <string name="msg_file_save_error">Could not save: %1$s</string>
+    <string name="msg_cannot_delete_only">The last project cannot be deleted</string>
+    <string name="path_documents" translatable="false">Documents/%1$s</string>
+
+    <!-- Data browser -->
+    <string name="msg_row_added">Observation %1$d added</string>
+    <string name="msg_saved_to_project">Saved to the project: %1$s</string>
+    <string name="msg_cell_copied">Copied: %1$s</string>
+    <string name="msg_row_deleted">Observation %1$d deleted</string>
+    <string name="hint_cell_missing">Missing (.)</string>
+    <string name="hint_cell_string">Text value</string>
+    <string name="msg_invalid_number">Not a number: %1$s</string>
+    <string name="msg_cell_updated">%1$s[%2$d] updated</string>
+    <string name="btn_set_missing">Set missing (.)</string>
+
+    <!-- Project safety and publication readiness -->
+    <string name="menu_privacy_policy">Privacy policy</string>
+    <string name="msg_privacy_browser_unavailable">No browser is available. You can read the privacy policy at:\n%1$s</string>
+    <string name="msg_project_name_exists">A project with this name already exists. Choose another name.</string>
+    <string name="msg_project_name_invalid">Enter a project name that does not start with a dot or contain path separators or special characters.</string>
+    <string name="msg_project_storage_error">Could not create or rename the project. Check available storage and try again.</string>
+    <string name="sample_auto_title">1978 Automobile data (auto.csv)</string>
+    <string name="sample_census_title">US Census data (census.csv)</string>
+    <string name="project_imported_name">Imported dataset</string>
+    <string name="project_default_name">Project %1$d</string>
+    <string name="project_files_meta">%1$d files · %2$s</string>
+    <string name="browser_column_header">%1$s%2$s\n%3$s</string>
+    <string name="title_export_csv">Export dataset as CSV</string>
+    <string name="dialog_cell_title">%1$s (Row %2$d)</string>
+    <string name="clipboard_cell_value">Cell value</string>
+</resources>

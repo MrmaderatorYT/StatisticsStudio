@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Design tokens for Statistic Studio.
+
+      The type scale has a floor of 12sp, and 12sp is reserved for genuinely
+      secondary text; the old interface ran at 11-12sp almost everywhere, which is
+      why nothing in it read comfortably on either a phone or a tablet.
+    -->
+
+    <!-- Type scale -->
+    <dimen name="text_screen_title">24sp</dimen>
+    <dimen name="text_dialog_title">20sp</dimen>
+    <dimen name="text_section">16sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_control">14sp</dimen>
+    <dimen name="text_mono">13sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+    <!-- Column headers and navigation labels only. -->
+    <dimen name="text_micro">11sp</dimen>
+
+    <!-- Spacing scale -->
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_6">24dp</dimen>
+    <dimen name="space_8">32dp</dimen>
+
+    <!-- Component metrics -->
+    <dimen name="touch_target">44dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_control">20dp</dimen>
+    <dimen name="radius_sheet">28dp</dimen>
+    <dimen name="radius_small">12dp</dimen>
+    <dimen name="hairline">1dp</dimen>
+
+    <dimen name="bar_dataset_height">56dp</dimen>
+    <dimen name="bar_command_height">44dp</dimen>
+    <dimen name="nav_item_height">48dp</dimen>
+    <dimen name="data_row_height">44dp</dimen>
+    <dimen name="data_header_height">40dp</dimen>
+    <dimen name="data_frozen_column">118dp</dimen>
+
+    <!-- Tablet panes -->
+    <dimen name="pane_rail_width">236dp</dimen>
+    <dimen name="pane_data_width">320dp</dimen>
+    <dimen name="menu_bar_height">48dp</dimen>
+
+</resources>

@@ -1,0 +1,44 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Release signing credentials — never commit these.
+app/keystore.properties
+*.jks
+*.keystore
+
+# Local review artifacts.
+.bug-hunter/
+
+# IDE state and local design experiments.
+/.idea/
+/design/
+
+# Exported Android binaries and signing material.
+/app/release/
+*.apk
+*.aab
+
+# Logo exploration and generated delivery previews (keep vector masters).
+/store/logo-concepts/
+/store/*.zip
+/store/logo-kit/exports/
+/store/logo-kit/*.png
+/store/logo-kit/HANDOVER.md
+/store/logo-kit/presentation*
+/store/logo-kit/mockups*
+/store/logo-kit/overview*
+/store/logo-kit/icon-preview*
+/store/feature-graphic-blue.*

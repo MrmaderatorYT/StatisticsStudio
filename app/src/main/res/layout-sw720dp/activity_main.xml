@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Desktop-class layout for a tablet or Chromebook.
+
+  The variables and the session history are always on screen rather than behind a sheet:
+  on a wide display the expensive resource is attention, not pixels, and hiding the two
+  things a user checks constantly was the phone layout's compromise, not a design choice.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface">
+
+    <!-- Menu bar: with a keyboard and a wide screen, the command vocabulary belongs
+         in named menus rather than in a strip of chips. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/menu_bar_height"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="?attr/colorSurfaceContainerLow"
+        android:paddingStart="@dimen/space_3"
+        android:paddingEnd="@dimen/space_3">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_4"
+            android:text="@string/header_app_title"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="@dimen/text_control"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMenuAnalysis"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/menu_analysis"
+            android:textSize="@dimen/text_control" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMenuData"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/nav_data"
+            android:textSize="@dimen/text_control" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMenuScript"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/nav_script"
+            android:textSize="@dimen/text_control" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvProjectName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_3"
+            android:fontFamily="monospace"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+            tools:text="auto.dta" />
+
+        <TextView
+            android:id="@+id/tvDatasetStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_2"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+            tools:text="75 obs · 12 vars" />
+
+        <ImageButton
+            android:id="@+id/btnDatasetMenu"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_more_vert_24"
+            app:tint="?attr/colorOnSurfaceVariant"
+            android:contentDescription="@string/desc_settings_themes" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- Left rail: variables, their properties, and the session so far. -->
+        <LinearLayout
+            android:layout_width="@dimen/pane_rail_width"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:background="?attr/colorSurfaceContainerLow">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/space_3"
+                android:text="@string/ide_variables_title"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.ColumnHeader" />
+
+            <EditText
+                android:id="@+id/etVariableFilter"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginStart="@dimen/space_2"
+                android:layout_marginEnd="@dimen/space_2"
+                android:background="@drawable/bg_command_field"
+                android:paddingStart="@dimen/space_3"
+                android:paddingEnd="@dimen/space_3"
+                android:hint="@string/hint_filter_variables"
+                android:textSize="@dimen/text_control"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:inputType="text"
+                android:maxLines="1"
+                android:importantForAutofill="no" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <ListView
+                    android:id="@+id/listVariables"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:divider="@null"
+                    android:paddingTop="@dimen/space_1" />
+
+                <TextView
+                    android:id="@+id/tvVariablesEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:padding="@dimen/space_4"
+                    android:text="@string/ide_variables_empty"
+                    android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvVariableProperties"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/colorSurfaceContainer"
+                android:padding="@dimen/space_3"
+                android:fontFamily="monospace"
+                android:textSize="@dimen/text_caption"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:text="@string/ide_prop_empty" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/space_3"
+                android:text="@string/ide_review_title"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.ColumnHeader" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <ListView
+                    android:id="@+id/listReview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:divider="@null" />
+
+                <TextView
+                    android:id="@+id/tvReviewEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:padding="@dimen/space_4"
+                    android:text="@string/ide_review_empty"
+                    android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="@dimen/hairline"
+            android:layout_height="match_parent"
+            android:background="?attr/colorOutlineVariant" />
+
+        <!-- Centre: the same result cards as the phone, with room for the full table. -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- Visible only while a command runs, so a long import shows progress. -->
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressRunning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:indeterminate="true"
+                app:trackThickness="3dp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvConsole"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/space_4"
+                android:paddingEnd="@dimen/space_4"
+                android:paddingTop="@dimen/space_4"
+                android:scrollbars="vertical" />
+
+            <HorizontalScrollView
+                android:id="@+id/scrollSuggestions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:scrollbars="none"
+                android:paddingStart="@dimen/space_4"
+                android:paddingEnd="@dimen/space_4">
+
+                <LinearLayout
+                    android:id="@+id/rowSuggestions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical" />
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="?attr/colorSurfaceContainerLow"
+                android:padding="@dimen/space_3">
+
+                <ImageButton
+                    android:id="@+id/btnCommandBuilder"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
+                    android:background="@drawable/bg_nav_pill"
+                    android:src="@drawable/ic_add_24"
+                    app:tint="?attr/colorOnSecondaryContainer"
+                    android:contentDescription="@string/desc_command_builder" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/touch_target"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/space_2"
+                    android:layout_marginEnd="@dimen/space_2"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/bg_command_field"
+                    android:paddingStart="@dimen/space_3"
+                    android:paddingEnd="@dimen/space_3">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/command_prompt"
+                        android:fontFamily="monospace"
+                        android:textSize="@dimen/text_control"
+                        android:textColor="?attr/colorTertiary" />
+
+                    <EditText
+                        android:id="@+id/etCommandInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="@dimen/space_2"
+                        android:background="@null"
+                        android:fontFamily="monospace"
+                        android:textSize="@dimen/text_control"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="?attr/colorOnSurfaceVariant"
+                        android:hint="@string/hint_type_command"
+                        android:imeOptions="actionGo"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:importantForAutofill="no" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnRunCommand"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
+                    android:background="@drawable/bg_run_button"
+                    android:src="@drawable/ic_send_24"
+                    app:tint="?attr/colorOnPrimary"
+                    android:contentDescription="@string/desc_btn_run" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

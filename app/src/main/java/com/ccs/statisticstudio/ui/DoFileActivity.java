@@ -1,0 +1,292 @@
+package com.ccs.statisticstudio.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.ccs.statisticstudio.R;
+import com.ccs.statisticstudio.project.Project;
+import com.ccs.statisticstudio.project.ProjectManager;
+import com.ccs.statisticstudio.theme.ThemeManager;
+import com.ccs.statisticstudio.ui.editor.CodeEditorView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FileReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+public class DoFileActivity extends AppCompatActivity {
+    public static final String EXTRA_DO_SCRIPT = "extra_do_script";
+    public static final int RESULT_RUN_SCRIPT = 101;
+
+    private static final float MIN_FONT_SIZE = 8.0f;
+    private static final float MAX_FONT_SIZE = 32.0f;
+
+    private CodeEditorView etDoScript;
+    private TextView tvDoProjectSubtitle;
+    private Project currentProject;
+    private String currentFileName = "analysis.do";
+    private float scriptFontSize = 13.0f;
+    private ThemeManager.OnThemeChangeListener themeListener;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        ThemeManager.applyTheme(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_do_file);
+        InputUtils.applySystemBarInsets(findViewById(R.id.doFileRoot));
+
+        etDoScript = findViewById(R.id.etDoScript);
+        tvDoProjectSubtitle = findViewById(R.id.tvDoProjectSubtitle);
+        ImageButton btnBack = findViewById(R.id.btnBackDo);
+        Button btnRun = findViewById(R.id.btnRunDoFile);
+        Button btnOpen = findViewById(R.id.btnOpenDo);
+        Button btnSave = findViewById(R.id.btnSaveDo);
+
+        // Interactive cursor pointer
+        InputUtils.applyHandPointer(btnBack, btnRun, btnOpen, btnSave);
+
+        // Ctrl + Mouse Wheel font zoom on script editor
+        etDoScript.setOnGenericMotionListener((v, event) -> {
+            if ((event.getSource() & InputDevice.SOURCE_CLASS_POINTER) != 0) {
+                if (event.getAction() == MotionEvent.ACTION_SCROLL) {
+                    if (InputUtils.isCtrlPressed(event)) {
+                        float vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+                        if (vScroll > 0) {
+                            adjustScriptFontSize(1.0f);
+                            return true;
+                        } else if (vScroll < 0) {
+                            adjustScriptFontSize(-1.0f);
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        });
+
+        currentProject = ProjectManager.getActiveProject(this);
+        if (currentProject != null) {
+            tvDoProjectSubtitle.setText(currentProject.getName() + " / " + currentFileName);
+            loadInitialScript();
+        }
+
+        btnBack.setOnClickListener(v -> finish());
+
+        btnOpen.setOnClickListener(v -> showOpenScriptDialog());
+
+        btnSave.setOnClickListener(v -> showSaveScriptDialog());
+
+        btnRun.setOnClickListener(v -> executeScript());
+
+        themeListener = newTheme -> {
+            if (etDoScript != null) etDoScript.refreshSyntaxHighlighting();
+        };
+        ThemeManager.addListener(themeListener);
+
+        NavigationBar.attach(this, NavigationBar.Destination.SCRIPT);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (themeListener != null) {
+            ThemeManager.removeListener(themeListener);
+        }
+    }
+
+    private void executeScript() {
+        int start = etDoScript.getSelectionStart();
+        int end = etDoScript.getSelectionEnd();
+        String scriptToRun;
+        if (start >= 0 && end > start) {
+            scriptToRun = etDoScript.getText().subSequence(start, end).toString();
+        } else {
+            scriptToRun = etDoScript.getText().toString();
+        }
+        Intent result = new Intent();
+        result.putExtra(EXTRA_DO_SCRIPT, scriptToRun);
+        setResult(RESULT_RUN_SCRIPT, result);
+        finish();
+    }
+
+    private void adjustScriptFontSize(float delta) {
+        scriptFontSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, scriptFontSize + delta));
+        etDoScript.setTextSize(scriptFontSize);
+        Toast.makeText(this, getString(R.string.msg_zoom_level, (int) scriptFontSize), Toast.LENGTH_SHORT).show();
+    }
+
+    private void resetScriptFontSize() {
+        scriptFontSize = 13.0f;
+        etDoScript.setTextSize(scriptFontSize);
+        Toast.makeText(this, getString(R.string.msg_zoom_level, (int) scriptFontSize), Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            boolean ctrl = event.isCtrlPressed();
+            int code = event.getKeyCode();
+
+            if (ctrl) {
+                switch (code) {
+                    case KeyEvent.KEYCODE_D:
+                    case KeyEvent.KEYCODE_ENTER:
+                    case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                        executeScript();
+                        return true;
+                    case KeyEvent.KEYCODE_S:
+                        showSaveScriptDialog();
+                        return true;
+                    case KeyEvent.KEYCODE_O:
+                        showOpenScriptDialog();
+                        return true;
+                    case KeyEvent.KEYCODE_K:
+                        InputUtils.showShortcutsDialog(this);
+                        return true;
+                    case KeyEvent.KEYCODE_PLUS:
+                    case KeyEvent.KEYCODE_EQUALS:
+                    case KeyEvent.KEYCODE_NUMPAD_ADD:
+                        adjustScriptFontSize(1.0f);
+                        return true;
+                    case KeyEvent.KEYCODE_MINUS:
+                    case KeyEvent.KEYCODE_NUMPAD_SUBTRACT:
+                        adjustScriptFontSize(-1.0f);
+                        return true;
+                    case KeyEvent.KEYCODE_0:
+                    case KeyEvent.KEYCODE_NUMPAD_0:
+                        resetScriptFontSize();
+                        return true;
+                }
+            } else {
+                if (code == KeyEvent.KEYCODE_F1) {
+                    InputUtils.showShortcutsDialog(this);
+                    return true;
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private void loadInitialScript() {
+        if (currentProject == null) return;
+        File scriptFile = new File(currentProject.getProjectDir(), currentFileName);
+        if (scriptFile.exists()) {
+            loadScriptFromFile(scriptFile);
+        } else {
+            String demo = "// ========================================================\n" +
+                    "// Econometric Analysis Script: " + currentProject.getName() + "\n" +
+                    "// ========================================================\n" +
+                    "\n" +
+                    "* 1. Load sample dataset\n" +
+                    "sysuse auto\n" +
+                    "describe\n" +
+                    "\n" +
+                    "* 2. Summary statistics\n" +
+                    "summarize price mpg weight, detail\n" +
+                    "tabulate foreign\n" +
+                    "\n" +
+                    "* 3. Feature engineering & macros\n" +
+                    "local controls \"mpg weight\"\n" +
+                    "generate log_price = ln(price)\n" +
+                    "generate id = _n\n" +
+                    "\n" +
+                    "/* 4. Estimation models */\n" +
+                    "correlate price `controls'\n" +
+                    "regress price `controls', robust\n" +
+                    "test mpg = 0\n" +
+                    "predict yhat, xb\n" +
+                    "\n" +
+                    "* 5. Visual analysis\n" +
+                    "scatter price weight\n";
+            etDoScript.setText(demo);
+        }
+    }
+
+    private void loadScriptFromFile(File file) {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line).append("\n");
+            }
+            etDoScript.setText(sb.toString());
+            currentFileName = file.getName();
+            tvDoProjectSubtitle.setText(currentProject.getName() + " / " + currentFileName);
+            Toast.makeText(this, getString(R.string.msg_file_loaded, file.getName()), Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.msg_file_read_error,
+                    String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showOpenScriptDialog() {
+        if (currentProject == null) return;
+        List<File> doFiles = currentProject.getDoFiles();
+        if (doFiles.isEmpty()) {
+            Toast.makeText(this, getString(R.string.msg_no_scripts, currentProject.getName()), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String[] names = new String[doFiles.size()];
+        for (int i = 0; i < doFiles.size(); i++) {
+            names[i] = doFiles.get(i).getName();
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.title_open_script, currentProject.getName()))
+                .setItems(names, (dialog, which) -> {
+                    File selected = doFiles.get(which);
+                    loadScriptFromFile(selected);
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    private void showSaveScriptDialog() {
+        if (currentProject == null) return;
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_new_project, null, false);
+        EditText etName = dialogView.findViewById(R.id.etNewProjectName);
+        View cbSample = dialogView.findViewById(R.id.cbIncludeSampleData);
+        if (cbSample != null) cbSample.setVisibility(View.GONE);
+
+        etName.setHint(R.string.hint_script_name);
+        etName.setText(currentFileName);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_save_script)
+                .setView(dialogView)
+                .setPositiveButton(R.string.btn_save, (dialog, which) -> {
+                    String name = etName.getText().toString().trim();
+                    if (name.isEmpty()) name = "script.do";
+                    if (!name.toLowerCase().endsWith(".do")) name += ".do";
+
+                    File target = new File(currentProject.getProjectDir(), name);
+                    try (FileOutputStream fos = new FileOutputStream(target)) {
+                        fos.write(etDoScript.getText().toString().getBytes(StandardCharsets.UTF_8));
+                        currentFileName = name;
+                        tvDoProjectSubtitle.setText(currentProject.getName() + " / " + currentFileName);
+                        Toast.makeText(this, getString(R.string.msg_file_saved, target.getName()), Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, getString(R.string.msg_file_save_error,
+                                String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+}

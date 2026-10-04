@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_logo_background">#000000</color>
+    <color name="brand_logo_green">#6DD58C</color>
+    <color name="brand_logo_blue">#7FCFFF</color>
+    <color name="brand_logo_yellow">#F8D067</color>
+</resources>

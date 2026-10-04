@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardTheme"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="6dp"
+    app:cardCornerRadius="16dp"
+    app:strokeWidth="1.5dp"
+    app:strokeColor="@color/md_theme_outlineVariant"
+    app:cardBackgroundColor="@color/md_theme_surfaceContainer"
+    app:cardElevation="0dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp">
+
+        <!-- Preview Color Swatches (3 dots) -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginEnd="16dp">
+
+            <!-- Dot 1: Background -->
+            <View
+                android:id="@+id/viewColorBg"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:background="@drawable/bg_m3_badge"
+                android:layout_marginEnd="4dp" />
+
+            <!-- Dot 2: Primary -->
+            <View
+                android:id="@+id/viewColorPrimary"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:background="@drawable/bg_m3_badge"
+                android:layout_marginEnd="4dp" />
+
+            <!-- Dot 3: Accent -->
+            <View
+                android:id="@+id/viewColorAccent"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:background="@drawable/bg_m3_badge" />
+        </LinearLayout>
+
+        <!-- Theme Info -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvThemeTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="Темна M3 Studio"
+                android:textColor="@color/md_theme_onSurface"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/tvThemeDesc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="Сучасна темна тема Material You (#111318)"
+                android:textColor="@color/terminal_dim"
+                android:textSize="12sp"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- Active badge. The tick is a vector drawable rather than a character, so it
+             scales with the text and takes the theme's colour. -->
+        <TextView
+            android:id="@+id/tvThemeActiveBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/theme_active_badge"
+            android:textColor="@color/md_theme_tertiary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"
+            android:background="@drawable/bg_m3_badge"
+            android:drawableStart="@drawable/ic_check_16"
+            android:drawablePadding="4dp"
+            android:drawableTint="@color/md_theme_tertiary"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:visibility="gone" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

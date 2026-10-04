@@ -1,0 +1,99 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base Material 3 Theme for Statistics Studio -->
+    <style name="Base.Theme.StatisticStudio" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/md_theme_primary</item>
+        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/md_theme_onPrimaryContainer</item>
+
+        <item name="colorSecondary">@color/md_theme_secondary</item>
+        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
+
+        <item name="colorTertiary">@color/md_theme_tertiary</item>
+        <item name="colorOnTertiary">@color/md_theme_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/md_theme_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/md_theme_onTertiaryContainer</item>
+
+        <item name="android:colorBackground">@color/md_theme_surface</item>
+        <item name="colorSurface">@color/md_theme_surface</item>
+        <item name="colorOnSurface">@color/md_theme_onSurface</item>
+        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
+
+        <item name="colorOutline">@color/md_theme_outline</item>
+        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
+
+        <item name="colorError">@color/md_theme_error</item>
+        <item name="colorOnError">@color/md_theme_onError</item>
+        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
+
+        <item name="android:statusBarColor">@color/md_theme_surfaceContainerLowest</item>
+        <item name="android:navigationBarColor">@color/md_theme_surfaceContainerLowest</item>
+    </style>
+
+    <!-- Theme Variants -->
+    <style name="Theme.StatisticStudio" parent="Base.Theme.StatisticStudio" />
+    <style name="Theme.StatisticStudio.System" parent="Base.Theme.StatisticStudio" />
+    <style name="Theme.StatisticStudio.Dark" parent="Base.Theme.StatisticStudio" />
+    <style name="Theme.StatisticStudio.Light" parent="Base.Theme.StatisticStudio" />
+
+    <!-- Pure Black Super AMOLED Theme for OLED Screens -->
+    <style name="Theme.StatisticStudio.Amoled" parent="Base.Theme.StatisticStudio">
+        <item name="android:colorBackground">@color/amoled_surface</item>
+        <item name="colorSurface">@color/amoled_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/amoled_surface</item>
+        <item name="colorSurfaceContainerLow">@color/amoled_card</item>
+        <item name="colorSurfaceContainer">@color/amoled_card</item>
+        <item name="colorSurfaceContainerHigh">@color/amoled_dock</item>
+        <item name="colorSurfaceContainerHighest">@color/amoled_dock</item>
+        <item name="colorOutlineVariant">@color/amoled_divider</item>
+        <item name="android:statusBarColor">@color/amoled_surface</item>
+        <item name="android:navigationBarColor">@color/amoled_surface</item>
+    </style>
+
+    <!-- Classic Desktop Palette (Navy / Cool Grey Slate) -->
+    <style name="Theme.StatisticStudio.Classic" parent="Base.Theme.StatisticStudio">
+        <item name="colorPrimary">@color/classic_primary</item>
+        <item name="colorPrimaryContainer">@color/classic_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/classic_primary</item>
+        <item name="android:colorBackground">@color/classic_surface</item>
+        <item name="colorSurface">@color/classic_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/classic_toolbar</item>
+        <item name="colorSurfaceContainerLow">@color/classic_container_low</item>
+        <item name="colorSurfaceContainer">@color/classic_container</item>
+        <item name="colorSurfaceContainerHigh">@color/classic_container</item>
+        <item name="colorSurfaceContainerHighest">@color/classic_container_highest</item>
+        <item name="android:statusBarColor">@color/classic_toolbar</item>
+        <item name="android:navigationBarColor">@color/classic_toolbar</item>
+    </style>
+
+    <!-- M3 Chip Style for Quick Command Ribbon -->
+    <style name="Widget.StatisticStudio.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="chipCornerRadius">18dp</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="chipBackgroundColor">@color/md_theme_surfaceContainerHigh</item>
+        <item name="android:textColor">@color/md_theme_onSurface</item>
+        <item name="chipStrokeColor">@color/md_theme_outlineVariant</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <!-- M3 BottomSheet Dialog Style -->
+    <style name="Widget.StatisticStudio.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.StatisticStudio.BottomSheet</item>
+    </style>
+
+    <style name="Widget.StatisticStudio.BottomSheet" parent="Widget.Material3.BottomSheet">
+        <item name="shapeAppearance">@style/ShapeAppearance.StatisticStudio.LargeComponent</item>
+        <item name="backgroundTint">@color/md_theme_surfaceContainerLow</item>
+    </style>
+
+    <style name="ShapeAppearance.StatisticStudio.LargeComponent" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+    </style>
+</resources>

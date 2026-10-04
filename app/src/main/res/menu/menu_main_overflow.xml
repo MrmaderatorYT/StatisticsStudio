@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Everything the old eight-icon toolbar reached, now behind one labelled menu.
+  Icon-only buttons were unlearnable; a menu says what each thing does.
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/action_import_csv" android:title="@string/desc_btn_import_csv" />
+    <item android:id="@+id/action_projects" android:title="@string/title_projects_sheet" />
+    <item android:id="@+id/action_history" android:title="@string/title_command_history" />
+    <item android:id="@+id/action_themes" android:title="@string/title_theme_sheet" />
+    <item android:id="@+id/action_shortcuts" android:title="@string/title_shortcuts_dialog" />
+    <item android:id="@+id/action_copy_output" android:title="@string/menu_copy_output" />
+    <item android:id="@+id/action_clear_console" android:title="@string/menu_clear_terminal" />
+    <item android:id="@+id/action_help" android:title="@string/desc_btn_help" />
+    <item android:id="@+id/action_privacy_policy" android:title="@string/menu_privacy_policy" />
+</menu>

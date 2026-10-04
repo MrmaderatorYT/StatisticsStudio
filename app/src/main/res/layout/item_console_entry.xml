@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardEntry"
+    style="@style/Widget.StatisticStudio.ResultCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_3">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header: the command that produced this card. Tapping it collapses. -->
+        <LinearLayout
+            android:id="@+id/rowEntryHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="?attr/colorSurfaceContainer"
+            android:paddingStart="@dimen/space_3"
+            android:paddingEnd="@dimen/space_1"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/ivEntryChevron"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="@dimen/space_2"
+                android:src="@drawable/ic_chevron_right_16"
+                app:tint="?attr/colorTertiary"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/tvEntryCommand"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:textSize="@dimen/text_mono"
+                android:textStyle="bold"
+                android:textColor="?attr/colorTertiary"
+                android:maxLines="2"
+                android:ellipsize="end"
+                tools:text="regress price mpg weight" />
+
+            <ImageButton
+                android:id="@+id/btnEntryRerun"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_history_24"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@string/desc_rerun_command" />
+
+            <ImageButton
+                android:id="@+id/btnEntryCopy"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_content_copy_20"
+                app:tint="?attr/colorOnSurfaceVariant"
+                android:contentDescription="@string/menu_copy_output" />
+        </LinearLayout>
+
+        <!-- Body: either a structured result or the fixed-width text. -->
+        <LinearLayout
+            android:id="@+id/containerEntryBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/rowEntryStats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                android:paddingStart="@dimen/space_3"
+                android:paddingEnd="@dimen/space_3"
+                android:paddingTop="@dimen/space_2"
+                android:paddingBottom="@dimen/space_2" />
+
+            <LinearLayout
+                android:id="@+id/containerEntryTable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <!-- Inline graph. Tapping it opens the full viewer; drawing it here is what
+                 keeps a plot part of the result rather than a modal that interrupts. -->
+            <FrameLayout
+                android:id="@+id/containerEntryGraph"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"
+                android:visibility="gone"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:layout_marginStart="@dimen/space_2"
+                android:layout_marginEnd="@dimen/space_2"
+                android:layout_marginBottom="@dimen/space_2" />
+
+            <HorizontalScrollView
+                android:id="@+id/scrollEntryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:paddingStart="@dimen/space_3"
+                android:paddingEnd="@dimen/space_3"
+                android:paddingTop="@dimen/space_2"
+                android:paddingBottom="@dimen/space_2">
+
+                <TextView
+                    android:id="@+id/tvEntryText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textIsSelectable="true"
+                    android:fontFamily="monospace"
+                    android:textSize="@dimen/text_mono"
+                    android:textColor="?attr/colorOnSurface"
+                    tools:text="Number of obs = 74" />
+            </HorizontalScrollView>
+
+            <!-- Actions offered by the result itself, so the next step is discoverable
+                 without knowing which command provides it. -->
+            <HorizontalScrollView
+                android:id="@+id/scrollEntryActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:scrollbars="none"
+                android:paddingStart="@dimen/space_2"
+                android:paddingEnd="@dimen/space_2"
+                android:paddingBottom="@dimen/space_2">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/groupEntryActions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleLine="true"
+                    app:chipSpacingHorizontal="@dimen/space_1" />
+            </HorizontalScrollView>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

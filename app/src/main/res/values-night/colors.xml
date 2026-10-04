@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material Design 3 Dark Theme Palette (Night mode) -->
+    <color name="md_theme_primary">#A8C7FA</color>
+    <color name="md_theme_onPrimary">#062E6F</color>
+    <color name="md_theme_primaryContainer">#0842A0</color>
+    <color name="md_theme_onPrimaryContainer">#D3E3FD</color>
+
+    <color name="md_theme_secondary">#7FCFFF</color>
+    <color name="md_theme_onSecondary">#00344F</color>
+    <color name="md_theme_secondaryContainer">#004B70</color>
+    <color name="md_theme_onSecondaryContainer">#C2E7FF</color>
+
+    <color name="md_theme_tertiary">#6DD58C</color>
+    <color name="md_theme_onTertiary">#0A3818</color>
+    <color name="md_theme_tertiaryContainer">#145228</color>
+    <color name="md_theme_onTertiaryContainer">#C4EED0</color>
+
+    <!-- M3 Dark Surface Containers -->
+    <color name="md_theme_surface">#111318</color>
+    <color name="md_theme_onSurface">#E2E2E9</color>
+    <color name="md_theme_surfaceVariant">#272A2F</color>
+    <color name="md_theme_onSurfaceVariant">#C4C6D0</color>
+
+    <color name="md_theme_surfaceContainerLowest">#0C0E13</color>
+    <color name="md_theme_surfaceContainerLow">#191C20</color>
+    <color name="md_theme_surfaceContainer">#1D2024</color>
+    <color name="md_theme_surfaceContainerHigh">#272A2F</color>
+    <color name="md_theme_surfaceContainerHighest">#32353A</color>
+
+    <color name="md_theme_outline">#8C9199</color>
+    <color name="md_theme_outlineVariant">#42474E</color>
+
+    <color name="md_theme_error">#F2B8B5</color>
+    <color name="md_theme_onError">#601410</color>
+    <color name="md_theme_errorContainer">#8C1D18</color>
+    <color name="md_theme_onErrorContainer">#F9DEDC</color>
+
+    <!-- Terminal syntax highlighting (Dark mode) -->
+    <color name="terminal_cmd">#6DD58C</color>
+    <color name="terminal_text">#E2E2E9</color>
+    <color name="terminal_dim">#8C9199</color>
+    <color name="terminal_blue">#A8C7FA</color>
+    <color name="terminal_yellow">#F8D067</color>
+    <color name="terminal_purple">#D0BCFF</color>
+    <color name="terminal_error">#F2B8B5</color>
+</resources>
