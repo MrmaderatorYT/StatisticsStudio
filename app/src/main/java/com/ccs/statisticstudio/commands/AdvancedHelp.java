@@ -848,6 +848,7 @@ public final class AdvancedHelp {
                         "summarize price",
                         "display \"mean price is \" r(mean)",
                         "display 2 + 2"}));
+        RegressionsHelp.register(PAGES);
     }
 
     private AdvancedHelp() {

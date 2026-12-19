@@ -65,6 +65,7 @@ public class CommandDispatcher {
                     "lfitci", "qfitci", "oneway", "anova", "poisson", "nbreg", "mlogit",
                     "ologit", "oprobit", "tobit", "ivregress", "areg", "codebook",
                     "inspect", "collapse", "assert"));
+    static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -312,6 +313,7 @@ public class CommandDispatcher {
                     if (DataCommands.execute(cmd, context)) break;
                     if (SessionCommands.execute(cmd, context)) break;
                     if (ModelCommands.execute(cmd, context)) break;
+                    if (RegressionsCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }

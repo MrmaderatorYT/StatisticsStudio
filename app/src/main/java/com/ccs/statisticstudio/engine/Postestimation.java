@@ -183,6 +183,7 @@ public final class Postestimation {
         switch (fit.kind) {
             case "logit":
             case "probit":
+            case "cloglog":
                 return Statistic.PR;
             case "poisson":
             case "nbreg":
