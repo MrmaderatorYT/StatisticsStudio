@@ -174,10 +174,10 @@ public class UxFeaturesTest extends CommandTestBase {
     public void tsmacroShapeAndTimeSeriesOperators() throws Exception {
         DataFrame d = load("tsmacro.csv");
         assertEquals(120, d.getRowCount());
-        assertTrue(d.getColumnNames().containsAll(Arrays.asList("date", "gdp", "inflation", "unemp", "interest")));
+        assertTrue(d.getColumnNames().containsAll(Arrays.asList("t", "gdp", "growth", "inflation", "interest")));
         context().setActiveDataFrame(d);
         clearMessages();
-        runAll("tsset t", "generate lgdp = ln(gdp)", "regress interest inflation unemp");
+        runAll("tsset t", "generate lgdp = ln(gdp)", "regress interest inflation growth");
         assertNoErrors();
     }
 

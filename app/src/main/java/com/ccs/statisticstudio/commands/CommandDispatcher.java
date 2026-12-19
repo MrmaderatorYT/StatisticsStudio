@@ -69,8 +69,7 @@ public class CommandDispatcher {
     static { SAMPLE_RESTRICTED.addAll(NonparamCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("tabstat", "table", "pwcorr")); }
-                    "inspect", "collapse", "assert",
-                    "graph", "kdensity", "qnorm", "pnorm"));
+    static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("graph", "kdensity", "qnorm", "pnorm")); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);

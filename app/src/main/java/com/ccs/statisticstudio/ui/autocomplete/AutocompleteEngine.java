@@ -35,7 +35,9 @@ public final class AutocompleteEngine {
             "restore", "return", "run", "save", "scatter", "set", "shortcuts", "sort",
             "summarize", "sysuse", "tabulate", "tempfile", "tempvar", "test", "theme",
             "tobit", "tostring", "tsset", "ttest", "twoway", "use", "vif", "welcome",
-            "while", "xtdescribe", "xtreg", "xtset");
+            "while", "xtdescribe", "xtreg", "xtset",
+            // Short aliases handled by the roadmap command groups.
+            "bs", "gr", "jk", "jknife", "kdens", "tw");
 
     /** Words after which the next word is still a command name. */
     private static final List<String> PREFIX_WORDS = Arrays.asList(

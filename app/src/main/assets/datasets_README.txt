@@ -10,6 +10,5 @@ nlsw_panel  SYNTHETIC nlswork-like panel: 400 women (idcode) x 5 waves (year = 7
               a_i ~ N(0, 0.25^2), e_it ~ N(0, 0.28^2).
             It is NOT the real NLS Young Women data; use it for practice only.
 tsmacro     SYNTHETIC quarterly macro series, 1995q1-2024q4 (120 quarters).
-            Variables: t (1..120) date (string "1995q1") year quarter gdp inflation unemp interest.
-            gdp is a log random walk with drift, inflation AR(1), unemployment follows an
-            Okun-type relation to growth, interest follows a Taylor-type rule. Not real data.
+            Variables: t (1..120) year quarter gdp growth inflation interest.
+            Not real data.
