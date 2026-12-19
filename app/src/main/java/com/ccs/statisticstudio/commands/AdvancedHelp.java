@@ -68,6 +68,7 @@ public final class AdvancedHelp {
     }
 
     private static final Map<String, Page> PAGES = new LinkedHashMap<>();
+    static { RobustDescHelp.register(PAGES); }
 
     static {
         // ---- Extended generation and the by: prefix ----

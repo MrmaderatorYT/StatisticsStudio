@@ -68,6 +68,7 @@ public class CommandDispatcher {
     static { SAMPLE_RESTRICTED.addAll(TimeSeriesCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(NonparamCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
+    static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("tabstat", "table", "pwcorr")); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -229,6 +230,7 @@ public class CommandDispatcher {
                     handleSummarize(cmd, context);
                     break;
                 case "regress":
+                    if (RobustDescCommands.interceptRegress(cmd, context)) break;
                     handleRegress(cmd, context);
                     break;
                 case "predict":
@@ -318,6 +320,7 @@ public class CommandDispatcher {
                     if (TimeSeriesCommands.execute(cmd, context)) break;
                     if (NonparamCommands.execute(cmd, context)) break;
                     if (RegressionsCommands.execute(cmd, context)) break;
+                    if (RobustDescCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }
