@@ -114,7 +114,10 @@ public final class GraphCommands {
             case "twoway":
             case "tw": {
                 String raw = cmd.getRawCommand().trim().replaceFirst("(?i)^\\s*gr(aph)?\\s+tw(oway)?\\b", "twoway");
-                CommandDispatcher.execute(raw, context);
+                // graph already ran on the if/in subset; applying the qualifiers again to
+                // that subset would count in ranges from the wrong place.
+                CommandDispatcher.execute(
+                        com.ccs.statisticstudio.parser.CommandParser.stripSampleQualifiers(raw), context);
                 return true;
             }
             case "":

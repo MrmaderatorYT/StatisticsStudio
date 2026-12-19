@@ -111,6 +111,15 @@ public class ExecutionContext {
         this.panelSettings = panelSettings;
     }
 
+    /**
+     * Replaces the data with a newly loaded or emptied dataset. Its {@code tsset} or
+     * {@code xtset} declaration belonged to the old data, so it goes with it.
+     */
+    public void loadDataFrame(DataFrame df) {
+        this.panelSettings = null;
+        setActiveDataFrame(df);
+    }
+
     /** The most recent {@code logit}/{@code probit} fit, kept so {@code margins} can reuse its sample. */
     public MleEstimator.Fit getLastMleFit() {
         return lastMleFit;

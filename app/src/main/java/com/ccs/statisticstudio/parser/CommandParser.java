@@ -9,6 +9,69 @@ import java.util.regex.Pattern;
 
 public class CommandParser {
 
+    /** One end of an in range: an observation number (negative counts from the end), f or l. */
+    private static final String IN_BOUND = "(?:-?\\d+|[fl])";
+    /** {@code in 5}, {@code in 1/20}, {@code in f/10}, {@code in -6/l}. */
+    private static final Pattern IN_PATTERN = Pattern.compile(
+            "\\bin\\s+(" + IN_BOUND + "(?:\\s*/\\s*" + IN_BOUND + ")?)(?![\\w./])",
+            Pattern.CASE_INSENSITIVE);
+
+    /**
+     * The first {@code in} range of {@code s} that is a qualifier, or {@code null}. Text in
+     * quotes and in the option list of a parenthesised group ({@code twoway (line y x,
+     * title(Change in -5))}) is not a qualifier.
+     */
+    private static Matcher findInRange(String s) {
+        Matcher m = IN_PATTERN.matcher(s);
+        while (m.find()) {
+            if (isQualifierPosition(s, m.start())) return m;
+        }
+        return null;
+    }
+
+    private static boolean isQualifierPosition(String s, int pos) {
+        boolean quote = false;
+        java.util.ArrayDeque<Boolean> groups = new java.util.ArrayDeque<>();
+        boolean inOptions = false;
+        for (int i = 0; i < pos && i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"') {
+                quote = !quote;
+            } else if (!quote) {
+                if (c == '(') {
+                    groups.push(inOptions);
+                    inOptions = false;
+                } else if (c == ')') {
+                    inOptions = groups.isEmpty() ? false : groups.pop();
+                } else if (c == ',' && !groups.isEmpty()) {
+                    inOptions = true;
+                }
+            }
+        }
+        if (quote || inOptions) return false;
+        for (boolean outer : groups) if (outer) return false;
+        return true;
+    }
+
+    /**
+     * Removes the {@code if} and {@code in} qualifiers from a command line, keeping its
+     * options. For a command that is re-run on data already restricted to its sample.
+     */
+    public static String stripSampleQualifiers(String line) {
+        int comma = findTopLevelComma(line);
+        String main = comma >= 0 ? line.substring(0, comma) : line;
+        String opts = comma >= 0 ? line.substring(comma) : "";
+        Matcher in = findInRange(main);
+        if (in != null) {
+            main = main.substring(0, in.start()).replaceAll("\\s+$", "") + " "
+                    + main.substring(in.end()).replaceAll("^\\s+", "");
+        }
+        Matcher ifm = Pattern.compile("\\bif\\b\\s+.*$", Pattern.CASE_INSENSITIVE).matcher(main);
+        if (ifm.find()) main = main.substring(0, ifm.start());
+        main = main.trim();
+        return (main + opts).trim();
+    }
+
     public static ParsedCommand parse(String line) {
         if (line == null) return null;
         String trimmed = line.trim();
@@ -32,6 +95,16 @@ public class CommandParser {
             options = parseOptionTokens(optString);
         }
 
+        // Extract the in range first: Stata accepts it before or after the if condition,
+        // and taking it out first keeps it from ending up inside the condition.
+        String inRange = null;
+        Matcher inMatcher = findInRange(trimmed);
+        if (inMatcher != null) {
+            inRange = inMatcher.group(1).replaceAll("\\s+", "");
+            trimmed = (trimmed.substring(0, inMatcher.start()).trim() + " "
+                    + trimmed.substring(inMatcher.end()).trim()).trim();
+        }
+
         // Extract if condition
         String ifCondition = null;
         Pattern ifPattern = Pattern.compile("\\bif\\b\\s+(.*)", Pattern.CASE_INSENSITIVE);
@@ -39,16 +112,6 @@ public class CommandParser {
         if (ifMatcher.find()) {
             ifCondition = ifMatcher.group(1).trim();
             trimmed = trimmed.substring(0, ifMatcher.start()).trim();
-        }
-
-        // Extract in range
-        String inRange = null;
-        Pattern inPattern = Pattern.compile("\\bin\\b\\s+(\\d+/\\d+|\\d+)", Pattern.CASE_INSENSITIVE);
-        Matcher inMatcher = inPattern.matcher(trimmed);
-        if (inMatcher.find()) {
-            inRange = inMatcher.group(1).trim();
-            trimmed = trimmed.substring(0, inMatcher.start()).trim() + " " + trimmed.substring(inMatcher.end()).trim();
-            trimmed = trimmed.trim();
         }
 
         // Extract command name and remaining arguments

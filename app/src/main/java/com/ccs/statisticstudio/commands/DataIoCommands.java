@@ -201,7 +201,7 @@ public final class DataIoCommands {
 
     private static void finishImport(DataFrame df, File file, ExecutionContext context) {
         df.getProperties().setFilename(file.getAbsolutePath());
-        context.setActiveDataFrame(df);
+        context.loadDataFrame(df);
         context.log(String.format(Locale.US, "(%d var%s, %d obs)",
                 df.getColumnCount(), df.getColumnCount() == 1 ? "" : "s", df.getRowCount()));
     }

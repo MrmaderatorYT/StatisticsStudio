@@ -366,7 +366,7 @@
     <string name="gs_btn_run_all">Виконати в консолі</string>
     <string name="gs_btn_type_first">Ввести перший крок</string>
     <string name="gs_btn_open_editor">Відкрити редактор скриптів</string>
-    <string name="gs_sample_auto">auto · 74 автомобілі, 1978</string>
+    <string name="gs_sample_auto">auto · 75 автомобілів, 1978</string>
     <string name="gs_sample_census">census · 50 штатів США</string>
     <string name="gs_sample_nlsw_panel">nlsw_panel · 400 жінок × 5 хвиль</string>
     <string name="gs_sample_tsmacro">tsmacro · 120 кварталів, 1995–2024</string>

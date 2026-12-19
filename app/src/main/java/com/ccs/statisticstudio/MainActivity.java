@@ -241,7 +241,7 @@ public class MainActivity extends AppCompatActivity
                             }
                         }
                         DataFrame importedDf = CsvManager.loadFromStream(is, name);
-                        executionContext.setActiveDataFrame(importedDf);
+                        executionContext.loadDataFrame(importedDf);
                         onOutput(". import delimited \"" + name + ".csv\"", false);
                         onOutput(String.format(Locale.US, "(%d vars, %d obs)", importedDf.getColumnCount(), importedDf.getRowCount()), false);
                     }

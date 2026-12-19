@@ -95,6 +95,9 @@ public class PanelSettings implements Serializable {
      * @param rowIndices rows to consider, or {@code null} for every row of {@code df}
      */
     public Structure buildStructure(DataFrame df, int[] rowIndices) {
+        if (panelVar == null) {
+            throw new IllegalStateException("panel variable not set; use xtset varname ...\nr(459);");
+        }
         Series idSeries = df.getColumn(panelVar);
         if (idSeries == null) {
             throw new IllegalArgumentException("panel variable " + panelVar + " not found\nr(111);");

@@ -59,8 +59,10 @@ public class CommandDispatcher {
      * the sample for itself.
      */
     private static final java.util.Set<String> SAMPLE_RESTRICTED = new java.util.HashSet<>(
+            // list applies if/in itself so it can number observations as they are in
+            // the dataset rather than within a filtered copy.
             java.util.Arrays.asList("summarize", "regress", "correlate", "tabulate", "ttest",
-                    "list", "count", "logit", "probit", "xtreg", "xtdescribe", "hausman",
+                    "count", "logit", "probit", "xtreg", "xtdescribe", "hausman",
                     "scatter", "histogram", "line", "box", "twoway", "lfit", "qfit",
                     "lfitci", "qfitci", "oneway", "anova", "poisson", "nbreg", "mlogit",
                     "ologit", "oprobit", "tobit", "ivregress", "areg", "codebook",
@@ -379,8 +381,24 @@ public class CommandDispatcher {
         } else if (datasetName.equals("tsmacro")) {
             df.getProperties().setLabel("Synthetic quarterly macro data, 1995q1-2024q4");
         }
-        context.setActiveDataFrame(df);
+        context.loadDataFrame(df);
+        declareSampleStructure(datasetName, context);
         context.log(String.format(Locale.US, "(%s)", df.getProperties().getLabel()));
+    }
+
+    /**
+     * Declares the time or panel structure of a bundled dataset, as Stata's own example
+     * data arrive already tsset or xtset, so that is not a required first step.
+     */
+    public static void declareSampleStructure(String datasetName, ExecutionContext context) {
+        com.ccs.statisticstudio.help.SampleDatasets sample =
+                com.ccs.statisticstudio.help.SampleDatasets.fromName(datasetName);
+        if (sample == null || sample.settingsCommand == null) return;
+        String[] w = sample.settingsCommand.trim().split("\\s+");
+        boolean panel = w[0].equals("xtset") || w.length > 2;
+        String panelVar = panel ? w[1] : null;
+        String timeVar = panel ? (w.length > 2 ? w[2] : null) : w[1];
+        context.setPanelSettings(new com.ccs.statisticstudio.engine.PanelSettings(panelVar, timeVar, 1.0));
     }
 
     private static void handleSummarize(ParsedCommand cmd, ExecutionContext context) {
@@ -887,22 +905,47 @@ public class CommandDispatcher {
             return;
         }
 
-        int start = 1;
-        int end = Math.min(df.getRowCount(), 10);
+        List<String> vars = cmd.getVarList().isEmpty()
+                ? df.getColumnNames()
+                : CommandSupport.expandVarList(cmd.getVarList(), df);
+        CommandSupport.requireVars(df, vars);
 
-        String range = cmd.getInRange();
-        if (range != null) {
-            if (range.contains("/")) {
-                String[] parts = range.split("/");
-                start = Integer.parseInt(parts[0].trim());
-                end = Integer.parseInt(parts[1].trim());
-            } else {
-                end = Integer.parseInt(range.trim());
-                start = end;
+        int n = df.getRowCount();
+        int[] rows;
+        boolean[] restriction = context.getByRestriction();
+        if (cmd.getInRange() == null && cmd.getIfCondition() == null && restriction == null) {
+            // Without a qualifier only the first ten observations are shown.
+            rows = new int[Math.min(n, 10)];
+            for (int i = 0; i < rows.length; i++) rows[i] = i;
+        } else if (restriction != null) {
+            // Under by, an in range counts within the group: by g: list in 1 is each
+            // group's first observation.
+            int[] group = CommandSupport.selectedRows(java.util.Arrays.copyOf(restriction, n));
+            if (cmd.getInRange() != null) {
+                if (group.length == 0) return;
+                int[] b = CommandSupport.parseInRange(cmd.getInRange(), group.length);
+                group = java.util.Arrays.copyOfRange(group, b[0] - 1, b[1]);
             }
+            // _n and _N in the condition count within the group, as by sets them up.
+            String cond = cmd.getIfCondition();
+            int k = 0;
+            int[] kept = new int[group.length];
+            for (int r : group) {
+                if (cond != null) {
+                    double v = com.ccs.statisticstudio.parser.ExpressionEvaluator.evaluateForRow(
+                            cond, df, r, context.getReturns(), context.getObsContext());
+                    if (Double.isNaN(v) || v == 0.0) continue;
+                }
+                kept[k++] = r;
+            }
+            rows = java.util.Arrays.copyOf(kept, k);
+        } else {
+            rows = CommandSupport.selectedRows(CommandSupport.sampleMask(cmd, df, context));
         }
 
-        context.log(StatOutputFormatter.formatList(df, cmd.getVarList(), start, end));
+        // Like Stata, nothing is printed when no observation qualifies.
+        if (rows.length == 0) return;
+        context.log(StatOutputFormatter.formatList(df, vars, rows));
     }
 
     private static void handleGenerate(ParsedCommand cmd, ExecutionContext context) {
@@ -1105,7 +1148,7 @@ public class CommandDispatcher {
             return;
         }
         if (vars.size() == 1 && vars.get(0).equalsIgnoreCase("_all")) {
-            context.setActiveDataFrame(new DataFrame("untitled"));
+            context.loadDataFrame(new DataFrame("untitled"));
             return;
         }
         List<String> expanded = CommandSupport.expandVarList(vars, df);
@@ -1163,7 +1206,7 @@ public class CommandDispatcher {
 
     private static void handleClear(ParsedCommand cmd, ExecutionContext context) {
         DataFrame df = new DataFrame("untitled");
-        context.setActiveDataFrame(df);
+        context.loadDataFrame(df);
         context.setLastRegressionResult(null);
         // Postestimation rebuilds the design from the data, so estimates that outlive
         // their dataset would silently predict from the wrong variables.
@@ -1426,7 +1469,7 @@ public class CommandDispatcher {
         DataFrame df = DtaReader.isDtaFile(targetFile)
                 ? DtaReader.read(targetFile)
                 : CsvManager.loadFromFile(targetFile);
-        context.setActiveDataFrame(df);
+        context.loadDataFrame(df);
         context.log("(" + df.getProperties().getName() + ", " + df.getRowCount() + " obs, " + df.getColumnCount() + " vars)");
     }
 

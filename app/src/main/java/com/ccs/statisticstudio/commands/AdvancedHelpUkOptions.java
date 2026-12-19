@@ -298,7 +298,7 @@ final class AdvancedHelpUkOptions {
         AdvancedHelpUk.registerOptions("rvfplot",
                 "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
         AdvancedHelpUk.registerOptions("sysuse",
-                "auto - 74 моделі автомобілів: price, mpg, weight, foreign та інші.",
+                "auto - 75 моделей автомобілів: price, mpg, weight, foreign та інші.",
                 "census - 50 штатів США: населення, медіанний вік, шлюби, розлучення.",
                 "nlsw_panel - 400 жінок x 5 хвиль: ln_wage, age, grade, tenure, union, south.",
                 "tsmacro - 120 кварталів: gdp, growth, inflation, interest.");

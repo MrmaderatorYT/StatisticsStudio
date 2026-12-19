@@ -70,12 +70,15 @@ public final class CommandSupport {
         int slash = r.indexOf('/');
         if (slash < 0) {
             int one = parseBound(r, n);
+            if (one < 1 || one > n) throw new IllegalArgumentException("Obs. nos. out of range\nr(198);");
             return new int[]{one, one};
         }
         int lo = parseBound(r.substring(0, slash).trim(), n);
         int hi = parseBound(r.substring(slash + 1).trim(), n);
-        if (lo < 1) lo = 1;
-        if (hi > n) hi = n;
+        // Stata refuses a range that reaches outside the data instead of trimming it.
+        if (lo < 1 || hi > n) {
+            throw new IllegalArgumentException("Obs. nos. out of range\nr(198);");
+        }
         if (lo > hi) {
             throw new IllegalArgumentException("invalid `in' range\nr(198);");
         }
@@ -88,7 +91,11 @@ public final class CommandSupport {
         try {
             int v = Integer.parseInt(token);
             // Stata counts negatives from the end: -1 is the last observation.
-            return (v < 0) ? Math.max(1, n + v + 1) : v;
+            if (v < 0) {
+                if (n + v + 1 < 1) throw new IllegalArgumentException("Obs. nos. out of range\nr(198);");
+                return n + v + 1;
+            }
+            return v;
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("invalid `in' range\nr(198);");
         }

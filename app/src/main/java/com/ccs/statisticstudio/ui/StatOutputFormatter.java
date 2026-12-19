@@ -301,6 +301,16 @@ public class StatOutputFormatter {
     }
 
     public static String formatList(DataFrame df, List<String> varNames, int startRow, int endRow) {
+        int n = df.getRowCount();
+        int s = Math.max(0, startRow - 1);
+        int e = Math.min(n, endRow);
+        int[] rows = new int[Math.max(0, e - s)];
+        for (int r = s; r < e; r++) rows[r - s] = r;
+        return formatList(df, varNames, rows);
+    }
+
+    /** Lists the given 0-based observations, numbered as in the dataset. */
+    public static String formatList(DataFrame df, List<String> varNames, int[] rows) {
         StringBuilder sb = new StringBuilder();
         List<String> targetVars = (varNames == null || varNames.isEmpty()) ? df.getColumnNames() : varNames;
 
@@ -319,11 +329,7 @@ public class StatOutputFormatter {
         for (int i = 0; i < targetVars.size(); i++) sb.append("-----------");
         sb.append("+\n");
 
-        int n = df.getRowCount();
-        int s = Math.max(0, startRow - 1);
-        int e = Math.min(n, endRow);
-
-        for (int r = s; r < e; r++) {
+        for (int r : rows) {
             sb.append(String.format(Locale.US, "%4d |", (r + 1)));
             for (String v : targetVars) {
                 Series col = df.getColumn(v);

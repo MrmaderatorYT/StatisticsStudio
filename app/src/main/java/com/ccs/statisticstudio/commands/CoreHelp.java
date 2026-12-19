@@ -34,7 +34,7 @@ final class CoreHelp {
                         + "400 women over five waves, and tsmacro holds synthetic quarterly "
                         + "macro series from 1995q1 to 2024q4.",
                 new String[]{
-                        "auto - 74 car models: price, mpg, weight, foreign and more.",
+                        "auto - 75 car models: price, mpg, weight, foreign and more.",
                         "census - 50 US states: population, median age, marriages, divorces.",
                         "nlsw_panel - 400 women x 5 waves: ln_wage, age, grade, tenure, union, south.",
                         "tsmacro - 120 quarters: gdp, growth, inflation, interest."},
@@ -106,12 +106,16 @@ final class CoreHelp {
                         "summarize price if foreign == 1"});
 
         put(pages, "list", "List observations",
-                "list [varlist] [in range]",
-                "Prints the values of the listed variables. Without a range the first ten "
-                        + "observations are shown; use in to choose others.",
+                "list [varlist] [if] [in]",
+                "Prints the values of the listed variables, numbered as in the dataset. "
+                        + "Without if or in the first ten observations are shown. A range "
+                        + "counts from 1; f is the first observation, l the last and a "
+                        + "negative number counts back from the end, so in -5/l is the last five.",
                 new String[0],
                 new String[]{
                         "list make price mpg in 1/5",
+                        "list make price in -5/l",
+                        "list make price mpg if foreign",
                         "list"});
 
         put(pages, "correlate", "Correlation matrix",

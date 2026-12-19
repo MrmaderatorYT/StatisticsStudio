@@ -33,6 +33,32 @@ public final class PostEstimationFormatter {
     // margins
     // =====================================================================
 
+    /** How Stata names the estimation's variance estimator in the margins header. */
+    static String vceLabel(ModelFit fit) {
+        String vce = fit.result != null ? fit.result.getExtraLabel("vce") : null;
+        if ("bootstrap".equalsIgnoreCase(vce)) return "Bootstrap";
+        if ("jackknife".equalsIgnoreCase(vce)) return "Jackknife";
+        if ("conventional".equalsIgnoreCase(vce)) return "Conventional";
+        if (fit.result != null && fit.result.isRobust()) return "Robust";
+        String kind = fit.kind == null ? "" : fit.kind;
+        switch (kind) {
+            case "ols":
+            case "areg":
+                return "OLS";
+            case "ivregress":
+                return "Unadjusted";
+            case "qreg":
+                return "IID";
+            case "fe":
+            case "re":
+            case "be":
+                return "Conventional";
+            default:
+                // Maximum-likelihood models: logit, probit, poisson, tobit, mlogit, ...
+                return "OIM";
+        }
+    }
+
     public static String formatMargins(ModelFit fit, List<Postestimation.MarginsTable> tables,
                                        Postestimation.MarginsSpec spec) {
         StringBuilder sb = new StringBuilder("\n");
@@ -40,7 +66,7 @@ public final class PostEstimationFormatter {
                 ? "Conditional marginal effects" : "Average marginal effects");
         sb.append(String.format(Locale.US, "%28sNumber of obs = %9d%n",
                 "", tables.get(0).result.getNObs()));
-        sb.append("Model VCE: ").append(fit.result.isRobust() ? "Robust" : "OLS").append("\n\n");
+        sb.append("Model VCE: ").append(vceLabel(fit)).append("\n\n");
 
         sb.append("Expression: ").append(expressionLabel(fit, spec)).append('\n');
         sb.append("dy/dx wrt:  ").append(String.join(" ", tables.get(0).result.getVarNames()))

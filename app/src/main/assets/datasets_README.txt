@@ -1,6 +1,7 @@
 Sample datasets bundled with Statistics Studio (load with "sysuse <name>")
 
-auto        1978 Automobile Data (74 cars), the classic Stata example.
+auto        1978 Automobile Data (75 cars), modelled on the classic Stata example;
+            the values differ from Stata's auto.dta, so results will not match it exactly.
 census      1980 Census Data by State.
 nlsw_panel  SYNTHETIC nlswork-like panel: 400 women (idcode) x 5 waves (year = 70 73 77 82 88),
             2000 rows. Variables: idcode year age grade ln_wage tenure union south.

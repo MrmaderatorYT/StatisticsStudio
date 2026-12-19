@@ -750,12 +750,8 @@ public final class RobustDescCommands {
 
     /** Removes the {@code if} and {@code in} qualifiers (the sample is already restricted). */
     static String stripQualifiers(String cmd) {
-        int comma = topLevelComma(cmd);
-        String main = comma >= 0 ? cmd.substring(0, comma) : cmd;
-        String opts = comma >= 0 ? cmd.substring(comma) : "";
-        main = main.replaceFirst("(?i)\\s+in\\s+-?\\d+(/-?\\d+|/l|/f)?\\b", " ");
-        main = main.replaceFirst("(?i)\\s+if\\s+.*$", "");
-        return (main.trim() + (opts.isEmpty() ? "" : " " + opts)).trim();
+        // The parser decides what counts as an in range, so strip with the same rules.
+        return com.ccs.statisticstudio.parser.CommandParser.stripSampleQualifiers(cmd);
     }
 
     static int topLevelColon(String s) {

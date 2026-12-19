@@ -184,6 +184,9 @@ public final class RegressionsCommands {
         }
         r.putExtraStat("k", f.b.length);
         r.putExtraLabel("cmdline", cmd.getRawCommand());
+        if ("heckman".equals(f.kind) && (cmd.hasOption("twostep") || cmd.hasOption("two"))) {
+            r.putExtraLabel("vce", "conventional");
+        }
 
         ModelFit record = PostEstimationCommands.record(context, f.kind, f.depVar, terms, r);
         if (f.stats.containsKey("alpha")) record.alpha = f.stats.get("alpha");

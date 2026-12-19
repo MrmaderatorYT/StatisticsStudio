@@ -91,7 +91,8 @@ public final class AdvancedCommands {
 
         if (vars.isEmpty()) {
             PanelSettings existing = context.getPanelSettings();
-            if (existing == null) {
+            // tsset t declares a time variable only; that is not a panel.
+            if (existing == null || existing.getPanelVar() == null) {
                 context.error("data are not xtset\nr(459);");
                 return;
             }
@@ -919,7 +920,7 @@ public final class AdvancedCommands {
 
     private static PanelSettings requirePanel(ExecutionContext context) {
         PanelSettings ps = context.getPanelSettings();
-        if (ps == null) {
+        if (ps == null || ps.getPanelVar() == null) {
             throw new IllegalStateException("data are not xtset; run \"xtset panelvar timevar\" first\nr(459);");
         }
         return ps;

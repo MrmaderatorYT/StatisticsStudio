@@ -136,7 +136,7 @@ public final class DataCommands {
         try (FileInputStream in = new FileInputStream(file)) {
             DataFrame df = CsvManager.loadFromStream(in, name, delimiter, hasHeader);
             df.getProperties().setFilename(file.getAbsolutePath());
-            context.setActiveDataFrame(df);
+            context.loadDataFrame(df);
             context.log(String.format(Locale.US, "(%d var%s, %d obs)",
                     df.getColumnCount(), df.getColumnCount() == 1 ? "" : "s", df.getRowCount()));
         }
@@ -902,22 +902,36 @@ public final class DataCommands {
     // =====================================================================
 
     /** Snapshot slots keyed by session, so a nested preserve does not clobber its parent. */
-    private static final java.util.Map<ExecutionContext, java.util.Deque<DataFrame>> SNAPSHOTS =
+    private static final java.util.Map<ExecutionContext, java.util.Deque<Snapshot>> SNAPSHOTS =
             new java.util.WeakHashMap<>();
+
+    /** Preserved data with its tsset/xtset declaration, which belongs to the data. */
+    private static final class Snapshot {
+        final DataFrame data;
+        final com.ccs.statisticstudio.engine.PanelSettings settings;
+
+        Snapshot(DataFrame data, com.ccs.statisticstudio.engine.PanelSettings settings) {
+            this.data = data;
+            this.settings = settings;
+        }
+    }
 
     private static void handlePreserve(ParsedCommand cmd, ExecutionContext context) {
         DataFrame df = requireData(context);
-        SNAPSHOTS.computeIfAbsent(context, k -> new java.util.ArrayDeque<>()).push(df.copy());
+        SNAPSHOTS.computeIfAbsent(context, k -> new java.util.ArrayDeque<>())
+                .push(new Snapshot(df.copy(), context.getPanelSettings()));
     }
 
     private static void handleRestore(ParsedCommand cmd, ExecutionContext context) {
-        java.util.Deque<DataFrame> stack = SNAPSHOTS.get(context);
+        java.util.Deque<Snapshot> stack = SNAPSHOTS.get(context);
         if (stack == null || stack.isEmpty()) {
             context.error("nothing to restore\nr(621);");
             return;
         }
         // "restore, preserve" puts the snapshot back and keeps it for a later restore.
-        DataFrame snapshot = cmd.hasOption("preserve") ? stack.peek().copy() : stack.pop();
+        Snapshot snap = cmd.hasOption("preserve") ? stack.peek() : stack.pop();
+        DataFrame snapshot = cmd.hasOption("preserve") ? snap.data.copy() : snap.data;
+        context.setPanelSettings(snap.settings);
         context.setActiveDataFrame(snapshot);
     }
 

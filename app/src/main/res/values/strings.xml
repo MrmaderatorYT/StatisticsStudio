@@ -413,7 +413,7 @@
     <string name="gs_btn_run_all">Run in console</string>
     <string name="gs_btn_type_first">Type the first step</string>
     <string name="gs_btn_open_editor">Open the script editor</string>
-    <string name="gs_sample_auto">auto · 74 cars, 1978</string>
+    <string name="gs_sample_auto">auto · 75 cars, 1978</string>
     <string name="gs_sample_census">census · 50 US states</string>
     <string name="gs_sample_nlsw_panel">nlsw_panel · 400 women × 5 waves</string>
     <string name="gs_sample_tsmacro">tsmacro · 120 quarters, 1995–2024</string>
