@@ -67,6 +67,7 @@ public class CommandDispatcher {
                     "inspect", "collapse", "assert"));
     static { SAMPLE_RESTRICTED.addAll(TimeSeriesCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(NonparamCommands.SAMPLE_RESTRICTED); }
+    static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -316,6 +317,7 @@ public class CommandDispatcher {
                     if (ModelCommands.execute(cmd, context)) break;
                     if (TimeSeriesCommands.execute(cmd, context)) break;
                     if (NonparamCommands.execute(cmd, context)) break;
+                    if (RegressionsCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }

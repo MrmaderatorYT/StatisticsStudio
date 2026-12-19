@@ -853,6 +853,7 @@ public final class AdvancedHelp {
 
     static {
         TimeSeriesHelp.register(PAGES);
+        RegressionsHelp.register(PAGES);
     }
 
     private AdvancedHelp() {
