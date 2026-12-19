@@ -22,6 +22,7 @@ public class GraphSpec implements Serializable {
     private String yTitle = "";
     private String note = "";
     private boolean showLegend = true;
+    private boolean showXTickLabels = true;
 
     private double minX = Double.NaN;
     private double maxX = Double.NaN;
@@ -95,8 +96,23 @@ public class GraphSpec implements Serializable {
         return showLegend && layers.size() > 1;
     }
 
+    /** The {@code nolegend} switch alone, for painters whose series are not layers. */
+    public boolean isLegendRequested() {
+        return showLegend;
+    }
+
     public GraphSpec setShowLegend(boolean showLegend) {
         this.showLegend = showLegend;
+        return this;
+    }
+
+    /** False for plots whose x axis carries no scale, such as a single box plot. */
+    public boolean isShowXTickLabels() {
+        return showXTickLabels;
+    }
+
+    public GraphSpec setShowXTickLabels(boolean show) {
+        this.showXTickLabels = show;
         return this;
     }
 
@@ -137,6 +153,15 @@ public class GraphSpec implements Serializable {
                     if (Double.isNaN(v) || Double.isInfinite(v)) continue;
                     loX = Math.min(loX, v);
                     hiX = Math.max(hiX, v);
+                }
+            }
+            if (layer.getBoxStats().length > 0) {
+                loX = Math.min(loX, layer.getBoxCenter());
+                hiX = Math.max(hiX, layer.getBoxCenter());
+                for (double v : layer.getBoxStats()) {
+                    if (Double.isNaN(v) || Double.isInfinite(v)) continue;
+                    loY = Math.min(loY, v);
+                    hiY = Math.max(hiY, v);
                 }
             }
             for (double[] ys : ySets) {

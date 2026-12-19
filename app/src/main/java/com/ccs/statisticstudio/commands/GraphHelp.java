@@ -17,22 +17,36 @@ final class GraphHelp {
                         + "graph pie [varlist] [, over(var)]\n"
                         + "graph matrix varlist [, half]\n"
                         + "graph twoway ...\n"
-                        + "graph export filename.{svg|png|pdf} [, replace width(#) height(#) dpi(#)]",
+                        + "graph export filename.{png|svg|pdf} [, width(#) height(#) scale(#) dpi(#)\n"
+                        + "    background(none|white|theme|#RRGGBB) scheme(name) linewidth(#)\n"
+                        + "    fontscale(#) legend(bottom|top|right|off) nogrid replace]",
                 "graph bar draws vertical bars (hbar: horizontal) of a summary statistic of each "
                         + "variable within the groups of over(). The statistic is mean by default; "
                         + "(sum), (count), (median), (min), (max), (sd) and (p#) are also allowed. "
                         + "Without variables, bars show the percentage of observations in each group. "
                         + "graph pie draws slices proportional to the sum of each variable, or to the "
                         + "sum (or count, with no variable) within over() groups. graph matrix draws a "
-                        + "scatter-plot matrix. graph export writes the most recent graph as SVG, PNG "
-                        + "or PDF on a white background.",
+                        + "scatter-plot matrix.\n\n"
+                        + "graph export writes the most recent graph (any of the above, twoway, "
+                        + "kdensity, qnorm, coefplot, marginsplot, rvfplot, scatter, line, histogram "
+                        + "or box) to a file, laid out by the same renderer that drew it on screen. "
+                        + "The format follows the extension: PNG for images, SVG for vector figures "
+                        + "that stay sharp in LaTeX or Word, PDF for print. background(none) gives a "
+                        + "PNG with a real alpha channel and an SVG without a background rectangle. "
+                        + "Defaults come from the graph rendering settings, on a white background. "
+                        + "The Download button on any graph opens the same options with a live preview.",
                 new String[]{
                         "over(varname) - Groups for bars or pie slices.",
                         "half - Lower triangle only (graph matrix).",
+                        "width(#), height(#) - Export size in pixels, 100 to 8000; one alone keeps 8:5.",
+                        "scale(#) - Text and line scale of the export; by default it grows with the size.",
+                        "dpi(#) - Print resolution stored in a PNG and used for the PDF page size.",
+                        "background(none|white|theme|#RRGGBB) - Canvas fill; none is transparent.",
+                        "scheme(name) - default, s2color, okabeito (colour-blind safe), grayscale, mono.",
+                        "linewidth(#), fontscale(#) - Multipliers for lines and text.",
+                        "legend(bottom|top|right|off) - Legend placement.",
+                        "nogrid - Leave out the grid lines.",
                         "replace - Overwrite an existing export file.",
-                        "width(#) - Pixels for SVG/PNG (default 900/1800), points for PDF (default 648).",
-                        "height(#) - SVG height; PNG/PDF keep the graph's aspect ratio.",
-                        "dpi(#) - PNG resolution for a 9-inch-wide figure when width() is not given.",
                         COMMON},
                 new String[]{
                         "graph bar price, over(foreign)",
@@ -40,8 +54,9 @@ final class GraphHelp {
                         "graph hbar (count) mpg, over(rep78)",
                         "graph pie, over(rep78)",
                         "graph matrix price mpg weight, half",
-                        "graph export fig.png, width(2000) replace",
-                        "graph export fig.pdf, replace"}));
+                        "graph export fig.png, width(1920) background(none) replace",
+                        "graph export fig.svg, scheme(okabeito) replace",
+                        "graph export fig.pdf, dpi(300) replace"}));
 
         pages.put("kdensity", new AdvancedHelp.Page(
                 "Univariate kernel density estimation",

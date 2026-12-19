@@ -21,13 +21,25 @@ public class CanvasGraphSurface implements GraphSurface {
     private final DashPathEffect dash = new DashPathEffect(new float[]{8f, 8f}, 0f);
 
     public CanvasGraphSurface(Canvas canvas) {
+        this(canvas, true);
+    }
+
+    /** @param antialias false draws hard pixel edges, as the rendering settings allow */
+    public CanvasGraphSurface(Canvas canvas, boolean antialias) {
         this.canvas = canvas;
         stroke.setStyle(Paint.Style.STROKE);
         fill.setStyle(Paint.Style.FILL);
+        stroke.setAntiAlias(antialias);
+        fill.setAntiAlias(antialias);
+        textPaint.setAntiAlias(antialias);
     }
 
     @Override
     public void background(int color) {
+        // A transparent background must paint nothing: drawing it would either be a no-op
+        // or, with another blend mode, wipe what the view's parent drew. A bitmap created
+        // for export starts fully transparent, so skipping keeps its alpha channel intact.
+        if (((color >>> 24) & 0xFF) == 0) return;
         canvas.drawColor(color);
     }
 

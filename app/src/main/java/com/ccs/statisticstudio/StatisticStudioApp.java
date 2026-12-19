@@ -9,6 +9,7 @@ public class StatisticStudioApp extends Application {
     public void onCreate() {
         super.onCreate();
         ThemeManager.init(this);
+        com.ccs.statisticstudio.ui.graphexport.GraphImageExporter.install(this);
         com.ccs.statisticstudio.commands.AdvancedHelpUk.setLocaleSource(
                 () -> getResources().getConfiguration().getLocales().get(0));
         com.ccs.statisticstudio.project.ProjectManager.addListener(

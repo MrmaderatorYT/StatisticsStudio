@@ -30,7 +30,12 @@ public class GraphLayer implements Serializable {
         /** Line with the area beneath it filled. */
         AREA("area"),
         /** Vertical bars from the axis to each y value. */
-        BAR("bar");
+        BAR("bar"),
+        /**
+         * Box-and-whisker summary of one variable. Built by {@link LegacyGraphs} for the
+         * {@code graph box} command; not a {@code twoway} plot type.
+         */
+        BOX("box");
 
         private final String token;
 
@@ -46,6 +51,7 @@ public class GraphLayer implements Serializable {
             if (s == null) return null;
             String t = s.trim().toLowerCase(java.util.Locale.US);
             for (Kind k : values()) {
+                if (k == BOX) continue;
                 if (k.token.equals(t)) return k;
             }
             // Common abbreviations accepted by Stata.
@@ -84,6 +90,18 @@ public class GraphLayer implements Serializable {
     private float markerSize = 5f;
     private float lineWidth = 2.5f;
     private String legendLabel = "";
+
+    /** Bar width in data units; NaN lets the renderer pick one from the bar count. */
+    private double barWidth = Double.NaN;
+    /** Opacity of bar fills, 0..1; below 1 the bar also gets a solid outline. */
+    private float fillAlpha = 1f;
+    /** Prints each bar's value above it, as a histogram's frequency. */
+    private boolean valueLabels;
+
+    /** Lower whisker, Q1, median, Q3, upper whisker; empty unless {@link Kind#BOX}. */
+    private double[] boxStats = new double[0];
+    /** Horizontal position of the box, in data units. */
+    private double boxCenter = 0.5;
 
     public GraphLayer(Kind kind, String yVar, String xVar) {
         this.kind = kind;
@@ -150,8 +168,34 @@ public class GraphLayer implements Serializable {
         this.legendLabel = (legendLabel != null) ? legendLabel : "";
     }
 
+    public double getBarWidth() { return barWidth; }
+
+    public void setBarWidth(double barWidth) { this.barWidth = barWidth; }
+
+    public float getFillAlpha() { return fillAlpha; }
+
+    public void setFillAlpha(float fillAlpha) { this.fillAlpha = Math.max(0f, Math.min(1f, fillAlpha)); }
+
+    public boolean isValueLabels() { return valueLabels; }
+
+    public void setValueLabels(boolean valueLabels) { this.valueLabels = valueLabels; }
+
+    public double[] getBoxStats() { return boxStats; }
+
+    public double getBoxCenter() { return boxCenter; }
+
+    /**
+     * Sets the five-number summary of a box layer.
+     *
+     * @param stats lower whisker, first quartile, median, third quartile, upper whisker
+     */
+    public void setBox(double center, double[] stats) {
+        this.boxCenter = center;
+        this.boxStats = (stats != null) ? stats : new double[0];
+    }
+
     /** True when the layer contributes nothing to draw. */
     public boolean isEmpty() {
-        return xData.length == 0 && fitX.length == 0;
+        return xData.length == 0 && fitX.length == 0 && boxStats.length == 0;
     }
 }

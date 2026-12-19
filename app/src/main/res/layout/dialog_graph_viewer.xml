@@ -41,6 +41,20 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDownloadGraph"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="@string/graph_export_action"
+            android:textSize="13sp"
+            android:textColor="@color/md_theme_onSecondaryContainer"
+            app:backgroundTint="@color/md_theme_secondaryContainer"
+            app:cornerRadius="20dp"
+            app:icon="@drawable/ic_cloud_download_24"
+            app:iconTint="@color/md_theme_onSecondaryContainer"
+            android:layout_marginEnd="8dp"
+            style="@style/Widget.Material3.Button.TonalButton" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShareGraph"
             android:layout_width="wrap_content"
             android:layout_height="40dp"

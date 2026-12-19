@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rendering style controls, shared by the export dialog and the rendering settings sheet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:text="@string/graph_export_scheme"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/groupGxScheme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1"
+            app:singleSelection="true"
+            app:selectionRequired="true" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/graph_export_series"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGxResetSeries"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/touch_target"
+                android:text="@string/graph_series_reset"
+                android:textSize="@dimen/text_caption" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/rowGxSeries"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:text="@string/graph_export_background"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/groupGxBackground"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1"
+            app:singleSelection="true"
+            app:selectionRequired="true" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:text="@string/graph_export_text_tone"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/groupGxTextTone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1"
+            app:singleSelection="true"
+            app:selectionRequired="true" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/graph_export_line_width"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+
+            <TextView
+                android:id="@+id/tvGxLineValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+                tools:text="1.00×" />
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/sliderGxLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/graph_export_line_width"
+            android:valueFrom="0.5"
+            android:valueTo="4.0"
+            android:stepSize="0.25"
+            android:value="1.0" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/graph_export_font_scale"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+
+            <TextView
+                android:id="@+id/tvGxFontValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+                tools:text="1.00×" />
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/sliderGxFont"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/graph_export_font_scale"
+            android:valueFrom="0.6"
+            android:valueTo="2.5"
+            android:stepSize="0.1"
+            android:value="1.0" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchGxGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/graph_export_grid"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchGxAntialias"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/graph_export_antialias"
+            android:textColor="?attr/colorOnSurface" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:text="@string/graph_export_legend"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/groupGxLegend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1"
+            app:singleSelection="true"
+            app:selectionRequired="true" />
+
+</LinearLayout>

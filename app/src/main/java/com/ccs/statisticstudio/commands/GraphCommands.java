@@ -7,19 +7,22 @@ import com.ccs.statisticstudio.engine.Postestimation;
 import com.ccs.statisticstudio.engine.RegressionResult;
 import com.ccs.statisticstudio.graph.ChartPainters;
 import com.ccs.statisticstudio.graph.GraphLayer;
-import com.ccs.statisticstudio.graph.GraphPalette;
+import com.ccs.statisticstudio.graph.GraphExport;
+import com.ccs.statisticstudio.graph.GraphExportOptions;
 import com.ccs.statisticstudio.graph.GraphSpec;
 import com.ccs.statisticstudio.graph.GraphStats;
+import com.ccs.statisticstudio.graph.GraphStyle;
 import com.ccs.statisticstudio.graph.TwowayBuilder;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
 import com.ccs.statisticstudio.model.StatMissingValue;
 import com.ccs.statisticstudio.parser.ParsedCommand;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -294,10 +297,21 @@ public final class GraphCommands {
 
     // ------------------------------------------------------------------ export
 
+    static final String GRAPH_EXPORT_SYNTAX =
+            "syntax: graph export filename.{png|svg|pdf} [, width(#) height(#) scale(#) dpi(#)"
+                    + " background(none|white|theme|#RRGGBB) scheme(name) linewidth(#) fontscale(#)"
+                    + " legend(bottom|top|right|off) nogrid replace]\nr(198);";
+
+    /**
+     * {@code graph export figure.png, width(1920) background(none) scheme(okabeito) replace}.
+     *
+     * <p>Shares {@link GraphExportOptions} and {@link GraphExport} with the export dialog,
+     * so the console and the Download button produce the same file from the same choices.
+     */
     private static void handleExport(ParsedCommand cmd, ExecutionContext context, String rest) throws Exception {
         String fileName = stripQuotes(rest.trim());
         if (fileName.isEmpty()) {
-            context.error("syntax: graph export filename.{svg|png|pdf} [, replace width(#) height(#) dpi(#)]\nr(198);");
+            context.error(GRAPH_EXPORT_SYNTAX);
             return;
         }
         GraphSpec spec = context.getLastGraphSpec();
@@ -305,61 +319,54 @@ public final class GraphCommands {
             context.error("no graph in memory; draw a graph first\nr(301);");
             return;
         }
-        String lower = fileName.toLowerCase(Locale.US);
-        String format = lower.endsWith(".svg") ? "svg" : lower.endsWith(".png") ? "png"
-                : lower.endsWith(".pdf") ? "pdf" : null;
-        if (format == null) {
-            context.error("unrecognized graph export format; use .svg, .png or .pdf\nr(198);");
+
+        GraphExport.Host host = GraphExport.getHost();
+        // Defaults follow the user's rendering settings, except that a figure bound for a
+        // document starts on white rather than on whatever theme the app is showing.
+        GraphStyle base = (host != null) ? host.defaultStyle().copy() : new GraphStyle();
+        if (base.background == GraphStyle.Background.THEME) {
+            base.background = GraphStyle.Background.WHITE;
+        }
+
+        GraphExportOptions options;
+        try {
+            options = GraphExportOptions.fromCommand(fileName, cmd::getOptionValue, cmd::hasOption, base);
+        } catch (IllegalArgumentException e) {
+            context.error(e.getMessage() + "\nr(198);");
             return;
         }
+        if (options.format != GraphExportOptions.Format.SVG && host == null) {
+            context.error(options.format.getExtension().toUpperCase(Locale.US)
+                    + " export is not available here; use a .svg filename\nr(198);");
+            return;
+        }
+
         File target = new File(fileName);
         if (!target.isAbsolute()) target = new File(context.getWorkingDir(), fileName);
         if (target.exists() && !cmd.hasOption("replace")) {
             context.error("file " + target.getName() + " already exists; specify replace\nr(602);");
             return;
         }
-        int[] size = exportSize(format, intOption(cmd, "width"), intOption(cmd, "height"), intOption(cmd, "dpi"));
-        GraphPalette palette = GraphPalette.light();
-        try {
-            switch (format) {
-                case "svg": {
-                    String svg = TwowayBuilder.toSvg(spec, palette, size[0], size[1]);
-                    try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(target), StandardCharsets.UTF_8)) {
-                        w.write(svg);
-                    }
-                    break;
-                }
-                case "png":
-                    com.ccs.statisticstudio.ui.GraphExporter.writePng(spec, palette, target, size[0]);
-                    break;
-                default:
-                    com.ccs.statisticstudio.ui.GraphExporter.writePdf(spec, palette, target, size[0]);
-                    break;
-            }
-        } catch (RuntimeException | LinkageError e) {
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            context.error("could not create directory " + parent.getName() + "\nr(603);");
+            return;
+        }
+
+        boolean dark = host != null && host.isDarkTheme();
+        try (OutputStream out = new BufferedOutputStream(new FileOutputStream(target))) {
+            GraphExport.write(spec, options, dark, out);
+        } catch (IOException | RuntimeException | LinkageError e) {
             context.error("could not write " + target.getName() + ": "
                     + (e.getMessage() != null ? e.getMessage() : e.toString()) + "\nr(603);");
             return;
         }
-        context.log("(file " + target.getName() + " written in " + format.toUpperCase(Locale.US) + " format)");
+        String formatName = options.format.getExtension().toUpperCase(Locale.US);
+        context.log("(file " + target.getName() + " written in " + formatName + " format, "
+                + options.width + "x" + options.height
+                + (options.effectiveStyle().background == GraphStyle.Background.TRANSPARENT ? ", transparent" : "")
+                + ")");
         context.getReturns().setRMacro("fn", target.getAbsolutePath());
-    }
-
-    /**
-     * Output size for export. SVG and PNG are in pixels (default 900 x 620 for SVG, 1800
-     * wide for PNG); PDF is in points (default 648 = 9 inches). {@code dpi} without
-     * {@code width} means a 9-inch-wide image at that resolution. The aspect ratio is
-     * that of the on-screen layout unless both width and height are given (SVG only).
-     */
-    public static int[] exportSize(String format, Integer width, Integer height, Integer dpi) {
-        double aspect = 620.0 / 900.0;
-        int w;
-        if (width != null) w = width;
-        else if (dpi != null && !format.equals("pdf")) w = (int) Math.round(9.0 * dpi);
-        else w = format.equals("png") ? 1800 : format.equals("pdf") ? 648 : 900;
-        if (w < 50 || w > 10000) throw new IllegalArgumentException("width() must be between 50 and 10000\nr(198);");
-        int h = (format.equals("svg") && height != null) ? height : (int) Math.round(w * aspect);
-        return new int[]{w, h};
     }
 
     // =====================================================================

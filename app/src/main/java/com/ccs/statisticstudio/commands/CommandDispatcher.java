@@ -1203,6 +1203,8 @@ public class CommandDispatcher {
             intercept = reg.getCoefficients()[1];
         } catch (Exception ignored) {}
 
+        // Kept so that graph export can write this plot too.
+        context.setLastGraphSpec(com.ccs.statisticstudio.graph.LegacyGraphs.build(df, "scatter", yVar, xVar, slope, intercept));
         if (context.getOutputListener() != null) {
             context.getOutputListener().onGraphRequested("scatter", yVar, xVar, slope, intercept);
         }
@@ -1222,6 +1224,8 @@ public class CommandDispatcher {
         }
 
         String var = vars.get(0);
+        // Kept so that graph export can write this plot too.
+        context.setLastGraphSpec(com.ccs.statisticstudio.graph.LegacyGraphs.build(df, "histogram", null, var, 0, 0));
         if (context.getOutputListener() != null) {
             context.getOutputListener().onGraphRequested("histogram", null, var, 0, 0);
         }
@@ -1243,6 +1247,8 @@ public class CommandDispatcher {
         String yVar = vars.get(0);
         String xVar = vars.get(1);
 
+        // Kept so that graph export can write this plot too.
+        context.setLastGraphSpec(com.ccs.statisticstudio.graph.LegacyGraphs.build(df, "line", yVar, xVar, 0, 0));
         if (context.getOutputListener() != null) {
             context.getOutputListener().onGraphRequested("line", yVar, xVar, 0, 0);
         }
@@ -1262,6 +1268,8 @@ public class CommandDispatcher {
         }
 
         String var = vars.get(0);
+        // Kept so that graph export can write this plot too.
+        context.setLastGraphSpec(com.ccs.statisticstudio.graph.LegacyGraphs.build(df, "box", null, var, 0, 0));
         if (context.getOutputListener() != null) {
             context.getOutputListener().onGraphRequested("box", null, var, 0, 0);
         }

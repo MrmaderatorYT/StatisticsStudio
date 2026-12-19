@@ -807,17 +807,7 @@ public final class AdvancedHelp {
                         "twoway (scatter price weight) (lfitci price weight), title(\"Price and weight\")",
                         "graph export figure.svg, replace"}));
 
-        PAGES.put("graph", new Page(
-                "Export the current graph",
-                "graph export filename.svg [, replace]",
-                "Writes the most recent twoway graph as a vector SVG file, laid out by the same "
-                        + "renderer that drew it on screen. SVG keeps its quality at any size, so "
-                        + "the figure can go straight into LaTeX or Word without the blurring a "
-                        + "screenshot would introduce.",
-                new String[]{"replace - Overwrite an existing file."},
-                new String[]{
-                        "twoway (scatter price weight) (lfit price weight)",
-                        "graph export price_weight.svg, replace"}));
+        // "graph" (including graph export) is registered by GraphHelp.
 
         PAGES.put("local", new Page(
                 "Define a local macro",
@@ -988,7 +978,7 @@ public final class AdvancedHelp {
                 + "  --- Multi-layer graphics --------------------------------------------------\n"
                 + "  twoway (scatter y x) (lfit y x) - Overlaid plots sharing one pair of axes\n"
                 + "  twoway (lfitci y x)             - Fitted line with a 95% confidence band\n"
-                + "  graph export figure.svg         - Export the current graph as vector SVG\n"
+                + "  graph export figure.png|svg|pdf - Export the current graph (see help graph)\n"
                 + "\n"
                 + "  --- Extended generation and groups ----------------------------------------\n"
                 + "  egen new = mean(x), by(g)       - Statistics that need the whole group in view\n"

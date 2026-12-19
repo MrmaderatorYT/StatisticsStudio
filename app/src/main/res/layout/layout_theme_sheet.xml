@@ -62,4 +62,18 @@
         android:layout_height="wrap_content"
         android:overScrollMode="never" />
 
+    <!-- Graph rendering settings live next to the app theme they are drawn against. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnThemeGraphSettings"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:gravity="start|center_vertical"
+        android:text="@string/graph_settings_open"
+        app:cornerRadius="16dp"
+        app:icon="@drawable/ic_table_chart_24"
+        app:iconPadding="12dp" />
+
 </LinearLayout>

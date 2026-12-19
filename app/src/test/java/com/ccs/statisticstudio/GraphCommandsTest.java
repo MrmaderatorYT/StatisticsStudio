@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import com.ccs.statisticstudio.commands.GraphCommands;
 import com.ccs.statisticstudio.graph.ChartPainters;
 import com.ccs.statisticstudio.graph.GraphLayer;
+import com.ccs.statisticstudio.graph.GraphExportOptions;
 import com.ccs.statisticstudio.graph.GraphPalette;
 import com.ccs.statisticstudio.graph.GraphSpec;
 import com.ccs.statisticstudio.graph.GraphStats;
@@ -113,14 +114,14 @@ public class GraphCommandsTest extends CommandTestBase {
     }
 
     @Test
-    public void exportSizes() {
-        assertArrayEquals(new int[]{900, 620}, GraphCommands.exportSize("svg", null, null, null));
-        assertArrayEquals(new int[]{2700, 1860}, GraphCommands.exportSize("png", null, null, 300));
-        assertArrayEquals(new int[]{648, 446}, GraphCommands.exportSize("pdf", null, null, null));
-    }
-
-    private static void assertArrayEquals(int[] a, int[] b) {
-        org.junit.Assert.assertArrayEquals(a, b);
+    public void exportSizesFollowTheSharedExportOptions() {
+        GraphExportOptions svg = GraphExportOptions.fromCommand("a.svg", n -> null, n -> false, null);
+        assertEquals(1920, svg.width);
+        assertEquals(1200, svg.height);
+        GraphExportOptions png = GraphExportOptions.fromCommand("a.png",
+                n -> n.equals("width") ? "1200" : null, n -> false, null);
+        assertEquals(1200, png.width);
+        assertEquals(750, png.height);
     }
 
     // ------------------------------------------------------------ commands

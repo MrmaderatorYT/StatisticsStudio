@@ -57,6 +57,13 @@ public class ThemeBottomSheet extends BottomSheetDialogFragment {
         RecyclerView rvThemes = view.findViewById(R.id.rvThemes);
         rvThemes.setLayoutManager(new LinearLayoutManager(getContext()));
         rvThemes.setAdapter(new ThemeAdapter(ThemeManager.AppTheme.values(), ThemeManager.getTheme(requireContext())));
+
+        View graphSettings = view.findViewById(R.id.btnThemeGraphSettings);
+        graphSettings.setOnClickListener(v -> {
+            com.ccs.statisticstudio.ui.graphexport.GraphSettingsSheet.newInstance()
+                    .show(getParentFragmentManager(), "graph_settings");
+            dismiss();
+        });
         return view;
     }
 

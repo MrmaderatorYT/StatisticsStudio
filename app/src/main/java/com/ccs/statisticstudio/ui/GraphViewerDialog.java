@@ -31,6 +31,7 @@ public class GraphViewerDialog extends Dialog {
     private final double slope;
     private final double intercept;
     private final DataFrame df;
+    private File exportDirectory;
 
     public GraphViewerDialog(@NonNull Context context, DataFrame df,
                              String type, String yVar, String xVar,
@@ -42,6 +43,12 @@ public class GraphViewerDialog extends Dialog {
         this.xVar = xVar;
         this.slope = slope;
         this.intercept = intercept;
+    }
+
+    /** Where the export dialog's "To project" action writes. */
+    public GraphViewerDialog setExportDirectory(File exportDirectory) {
+        this.exportDirectory = exportDirectory;
+        return this;
     }
 
     @Override
@@ -60,6 +67,15 @@ public class GraphViewerDialog extends Dialog {
         Button btnShare = findViewById(R.id.btnShareGraph);
 
         btnClose.setOnClickListener(v -> dismiss());
+
+        Button btnDownload = findViewById(R.id.btnDownloadGraph);
+        com.ccs.statisticstudio.ui.graphexport.HeaderActions.compactIfNarrow(
+                (com.google.android.material.button.MaterialButton) btnDownload,
+                (com.google.android.material.button.MaterialButton) btnShare);
+        btnDownload.setOnClickListener(v -> com.ccs.statisticstudio.ui.graphexport.GraphExportDialog.open(
+                getContext(),
+                com.ccs.statisticstudio.graph.LegacyGraphs.build(df, type, yVar, xVar, slope, intercept),
+                exportDirectory));
 
         btnShare.setOnClickListener(v -> {
             try {

@@ -14,7 +14,7 @@ import com.ccs.statisticstudio.graph.GraphPalette;
 import com.ccs.statisticstudio.graph.GraphRenderer;
 import com.ccs.statisticstudio.graph.GraphSpec;
 import com.ccs.statisticstudio.graph.TwowayBuilder;
-import com.ccs.statisticstudio.theme.ThemeManager;
+import com.ccs.statisticstudio.ui.graphexport.GraphSettings;
 
 /**
  * Canvas view for a multi-layer {@code twoway} graph.
@@ -31,6 +31,8 @@ public class MultiLayerChartView extends View {
 
     private GraphSpec spec;
     private GraphPalette palette;
+    /** {@link GraphSettings#getVersion()} the palette was built at. */
+    private int paletteVersion = -1;
 
     private final ScaleGestureDetector scaleDetector;
     private float scaleFactor = 1.0f;
@@ -59,16 +61,29 @@ public class MultiLayerChartView extends View {
                 });
     }
 
-    /** Picks the palette matching the currently active app theme. */
+    /**
+     * The palette for the active app theme and the user's graph rendering settings
+     * (scheme, background, grid, line width, font scale, legend, antialiasing).
+     */
     public static GraphPalette paletteFor(Context context) {
-        return ThemeManager.isDarkMode(context) ? GraphPalette.dark() : GraphPalette.light();
+        return GraphSettings.palette(context);
     }
 
     public void setSpec(GraphSpec spec) {
         this.spec = spec;
-        this.palette = paletteFor(getContext());
+        refreshPalette();
         resetTransform();
         invalidate();
+    }
+
+    /** Re-reads the rendering settings, e.g. after the user changed them. */
+    public void refreshPalette() {
+        this.palette = paletteFor(getContext());
+        this.paletteVersion = GraphSettings.getVersion();
+    }
+
+    public GraphPalette getPalette() {
+        return palette;
     }
 
     public GraphSpec getSpec() {
@@ -125,10 +140,12 @@ public class MultiLayerChartView extends View {
         int h = getHeight();
         if (w <= 0 || h <= 0) return;
 
+        if (paletteVersion != GraphSettings.getVersion()) refreshPalette();
+
         canvas.save();
         canvas.translate(posX, posY);
         canvas.scale(scaleFactor, scaleFactor, w / 2f, h / 2f);
-        GraphRenderer.render(spec, new CanvasGraphSurface(canvas), palette, w, h);
+        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette, w, h);
         canvas.restore();
     }
 
@@ -138,7 +155,7 @@ public class MultiLayerChartView extends View {
         int h = Math.max(1, getHeight());
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        GraphRenderer.render(spec, new CanvasGraphSurface(canvas), palette, w, h);
+        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette, w, h);
         return bitmap;
     }
 
