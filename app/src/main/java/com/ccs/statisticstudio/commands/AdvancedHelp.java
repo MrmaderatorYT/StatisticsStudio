@@ -850,6 +850,10 @@ public final class AdvancedHelp {
                         "display 2 + 2"}));
     }
 
+    static {
+        TimeSeriesHelp.register(PAGES);
+    }
+
     private AdvancedHelp() {
     }
 
