@@ -335,6 +335,11 @@ public class MainActivity extends AppCompatActivity
             public DataFrame getDataFrame() {
                 return executionContext.getActiveDataFrame();
             }
+
+            @Override
+            public File getExportDirectory() {
+                return (executionContext != null) ? executionContext.getWorkingDir() : getFilesDir();
+            }
         });
         consoleAdapter.setMonoTextSize(terminalFontSize);
 
@@ -876,7 +881,8 @@ public class MainActivity extends AppCompatActivity
         DataFrame df = executionContext.getActiveDataFrame();
         if (df == null || entry.getGraphType() == null) return;
         new GraphViewerDialog(this, df, entry.getGraphType(), entry.getGraphY(),
-                entry.getGraphX(), entry.getGraphSlope(), entry.getGraphIntercept()).show();
+                entry.getGraphX(), entry.getGraphSlope(), entry.getGraphIntercept())
+                .setExportDirectory(executionContext.getWorkingDir()).show();
     }
 
     @Override

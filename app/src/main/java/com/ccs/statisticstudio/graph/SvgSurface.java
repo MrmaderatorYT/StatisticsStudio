@@ -14,16 +14,30 @@ public class SvgSurface implements GraphSurface {
     private final StringBuilder body = new StringBuilder();
     private final float width;
     private final float height;
-    private String backgroundColor = "#ffffff";
+    private final float outputWidth;
+    private final float outputHeight;
+    /** Packed ARGB of the canvas fill; alpha 0 means no background element at all. */
+    private int backgroundColor = 0xFFFFFFFF;
 
     public SvgSurface(float width, float height) {
+        this(width, height, width, height);
+    }
+
+    /**
+     * A surface drawn in {@code width x height} user units but declared as
+     * {@code outputWidth x outputHeight}, so the figure scales up as a vector instead of
+     * rendering its text and lines smaller.
+     */
+    public SvgSurface(float width, float height, float outputWidth, float outputHeight) {
         this.width = width;
         this.height = height;
+        this.outputWidth = outputWidth;
+        this.outputHeight = outputHeight;
     }
 
     @Override
     public void background(int color) {
-        backgroundColor = hex(color);
+        backgroundColor = color;
     }
 
     @Override
@@ -102,14 +116,28 @@ public class SvgSurface implements GraphSurface {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.append(String.format(Locale.US,
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\">%n",
-                width, height, width, height));
-        sb.append(String.format(Locale.US,
-                "  <rect x=\"0\" y=\"0\" width=\"%.0f\" height=\"%.0f\" fill=\"%s\"/>%n",
-                width, height, backgroundColor));
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %s %s\">%n",
+                outputWidth, outputHeight, number(width), number(height)));
+        int alpha = (backgroundColor >>> 24) & 0xFF;
+        if (alpha > 0) {
+            sb.append(String.format(Locale.US,
+                    "  <rect id=\"background\" x=\"0\" y=\"0\" width=\"%s\" height=\"%s\" fill=\"%s\"%s/>%n",
+                    number(width), number(height), hex(backgroundColor),
+                    alpha < 255 ? String.format(Locale.US, " fill-opacity=\"%.3f\"", alpha / 255f) : ""));
+        }
         sb.append(body);
         sb.append("</svg>\n");
         return sb.toString();
+    }
+
+    /** True when the document will carry a background rectangle. */
+    public boolean hasBackground() {
+        return ((backgroundColor >>> 24) & 0xFF) > 0;
+    }
+
+    private static String number(float v) {
+        if (v == Math.rint(v)) return String.valueOf((long) v);
+        return String.format(Locale.US, "%.2f", v);
     }
 
     private static String points(float[] xs, float[] ys) {

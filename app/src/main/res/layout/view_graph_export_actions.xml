@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Export dialog actions: pick a location, save to Downloads, share, copy into the project. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/space_2">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progressGx"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/space_2"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnGxSaveAs"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="@string/graph_export_save_as"
+        app:cornerRadius="@dimen/radius_control"
+        app:icon="@drawable/ic_save_24" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_1"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGxDownloads"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/space_1"
+            android:paddingHorizontal="@dimen/space_2"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/graph_export_downloads"
+            android:textSize="@dimen/text_caption"
+            app:cornerRadius="@dimen/radius_control"
+            app:icon="@drawable/ic_cloud_download_24"
+            app:iconSize="18dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGxShare"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/space_1"
+            android:paddingHorizontal="@dimen/space_2"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/graph_export_share"
+            android:textSize="@dimen/text_caption"
+            app:cornerRadius="@dimen/radius_control"
+            app:icon="@drawable/ic_share_24"
+            app:iconSize="18dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGxProject"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:paddingHorizontal="@dimen/space_2"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/graph_export_project"
+            android:textSize="@dimen/text_caption"
+            app:cornerRadius="@dimen/radius_control"
+            app:icon="@drawable/ic_folder_24"
+            app:iconSize="18dp" />
+    </LinearLayout>
+</LinearLayout>

@@ -19,15 +19,13 @@ import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
 
 /**
  * Full-screen viewer for a multi-layer {@code twoway} graph.
  *
- * <p>Offers the two things a researcher needs from a figure: a raster copy to drop into
- * a message, and a vector copy to drop into a manuscript. The SVG is produced by the
- * same renderer that painted the screen, so what is exported is what was seen.
+ * <p>Offers a quick PNG share and the full export dialog (PNG, SVG or PDF with a chosen
+ * background, size and colours). Both are produced by the same renderer that painted the
+ * screen, so what is exported is what was seen.
  */
 public class MultiLayerGraphDialog extends Dialog {
 
@@ -72,7 +70,9 @@ public class MultiLayerGraphDialog extends Dialog {
         btnClose.setOnClickListener(v -> dismiss());
         btnReset.setOnClickListener(v -> chart.resetTransform());
         btnShare.setOnClickListener(v -> sharePng(chart));
-        btnSvg.setOnClickListener(v -> exportSvg(chart));
+        // Opens the export dialog: PNG/SVG/PDF, background, size, colours, live preview.
+        btnSvg.setOnClickListener(v -> com.ccs.statisticstudio.ui.graphexport.GraphExportDialog.open(
+                getContext(), spec, exportDirectory));
     }
 
     private void sharePng(MultiLayerChartView chart) {
@@ -95,26 +95,6 @@ public class MultiLayerGraphDialog extends Dialog {
             share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             getContext().startActivity(Intent.createChooser(share,
                     getContext().getString(R.string.title_graph_layers)));
-        } catch (Exception e) {
-            Toast.makeText(getContext(),
-                    getContext().getString(R.string.msg_svg_export_failed, String.valueOf(e.getMessage())),
-                    Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void exportSvg(MultiLayerChartView chart) {
-        try {
-            File dir = (exportDirectory != null && exportDirectory.isDirectory())
-                    ? exportDirectory
-                    : getContext().getFilesDir();
-            File file = new File(dir, "graph.svg");
-            try (OutputStreamWriter writer = new OutputStreamWriter(
-                    new FileOutputStream(file), StandardCharsets.UTF_8)) {
-                writer.write(chart.exportSvg());
-            }
-            Toast.makeText(getContext(),
-                    getContext().getString(R.string.msg_svg_exported, file.getName()),
-                    Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Toast.makeText(getContext(),
                     getContext().getString(R.string.msg_svg_export_failed, String.valueOf(e.getMessage())),

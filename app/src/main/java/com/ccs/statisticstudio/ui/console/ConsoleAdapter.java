@@ -51,6 +51,11 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
 
         /** The dataset a single-plot graph should be drawn from. */
         com.ccs.statisticstudio.model.DataFrame getDataFrame();
+
+        /** Where "To project" in the graph export dialog writes; null hides that action. */
+        default java.io.File getExportDirectory() {
+            return null;
+        }
     }
 
     private final List<ConsoleEntry> entries;
@@ -212,6 +217,18 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
             graph.setOnClickListener(v -> listener.onOpenGraph(entry));
         }
 
+        /** Opens the export dialog for the card's graph, whichever kind it is. */
+        private void openGraphExport(Context ctx, ConsoleEntry entry) {
+            com.ccs.statisticstudio.graph.GraphSpec spec = entry.getGraphSpec();
+            if (spec == null) {
+                spec = com.ccs.statisticstudio.graph.LegacyGraphs.build(listener.getDataFrame(),
+                        entry.getGraphType(), entry.getGraphY(), entry.getGraphX(),
+                        entry.getGraphSlope(), entry.getGraphIntercept());
+            }
+            com.ccs.statisticstudio.ui.graphexport.GraphExportDialog.open(ctx, spec,
+                    listener.getExportDirectory());
+        }
+
         /** Colours the output the way the terminal used to, per line rather than per card. */
         private CharSequence colourise(Context ctx, ConsoleEntry entry) {
             SpannableStringBuilder sb = new SpannableStringBuilder();
@@ -364,11 +381,24 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
                 suggestions.add(new String[]{"estat ic", "estat ic"});
             }
 
-            if (suggestions.isEmpty()) {
+            boolean graphAction = entry.hasGraph();
+            if (suggestions.isEmpty() && !graphAction) {
                 actionsScroll.setVisibility(View.GONE);
                 return;
             }
             actionsScroll.setVisibility(View.VISIBLE);
+
+            if (graphAction) {
+                Chip download = new Chip(ctx);
+                download.setText(R.string.graph_export_card_action);
+                download.setTextSize(12f);
+                download.setChipMinHeight(ctx.getResources().getDisplayMetrics().density * 32);
+                download.setEnsureMinTouchTargetSize(false);
+                download.setChipIconResource(R.drawable.ic_cloud_download_24);
+                download.setChipIconVisible(true);
+                download.setOnClickListener(v -> openGraphExport(ctx, entry));
+                actions.addView(download);
+            }
 
             for (String[] suggestion : suggestions) {
                 Chip chip = new Chip(ctx);

@@ -765,15 +765,31 @@ public final class AdvancedHelp {
 
         PAGES.put("graph", new Page(
                 "Export the current graph",
-                "graph export filename.svg [, replace]",
-                "Writes the most recent twoway graph as a vector SVG file, laid out by the same "
-                        + "renderer that drew it on screen. SVG keeps its quality at any size, so "
-                        + "the figure can go straight into LaTeX or Word without the blurring a "
-                        + "screenshot would introduce.",
-                new String[]{"replace - Overwrite an existing file."},
+                "graph export filename.{png|svg|pdf} [, width(#) height(#) scale(#) dpi(#)\n"
+                        + "    background(none|white|theme|#RRGGBB) scheme(name) linewidth(#)\n"
+                        + "    fontscale(#) legend(bottom|top|right|off) nogrid replace]",
+                "Writes the most recent graph (twoway, scatter, line, histogram or box) to a file, "
+                        + "laid out by the same renderer that drew it on screen. The format follows "
+                        + "the extension: PNG for images, SVG for vector figures that stay sharp in "
+                        + "LaTeX or Word, PDF for print. background(none) gives a PNG with a real "
+                        + "alpha channel and an SVG without a background rectangle. Defaults come "
+                        + "from the graph rendering settings, on a white background. The Download "
+                        + "button on any graph opens the same options with a live preview.",
+                new String[]{
+                        "width(#), height(#) - Size in pixels, 100 to 8000; one alone keeps 8:5.",
+                        "scale(#) - Text and line scale; by default it grows with the size.",
+                        "dpi(#) - Print resolution stored in a PNG and used for the PDF page size.",
+                        "background(none|white|theme|#RRGGBB) - Canvas fill; none is transparent.",
+                        "scheme(name) - default, s2color, okabeito (colour-blind safe), grayscale, mono.",
+                        "linewidth(#), fontscale(#) - Multipliers for lines and text.",
+                        "legend(bottom|top|right|off) - Legend placement.",
+                        "nogrid - Leave out the grid lines.",
+                        "replace - Overwrite an existing file."},
                 new String[]{
                         "twoway (scatter price weight) (lfit price weight)",
-                        "graph export price_weight.svg, replace"}));
+                        "graph export price_weight.svg, replace",
+                        "graph export figure.png, width(1920) background(none) replace",
+                        "graph export figure.pdf, scheme(okabeito) dpi(300) replace"}));
 
         PAGES.put("local", new Page(
                 "Define a local macro",
@@ -926,7 +942,7 @@ public final class AdvancedHelp {
                 + "  --- Multi-layer graphics --------------------------------------------------\n"
                 + "  twoway (scatter y x) (lfit y x) - Overlaid plots sharing one pair of axes\n"
                 + "  twoway (lfitci y x)             - Fitted line with a 95% confidence band\n"
-                + "  graph export figure.svg         - Export the current graph as vector SVG\n"
+                + "  graph export figure.png|svg|pdf - Export the current graph (see help graph)\n"
                 + "\n"
                 + "  --- Extended generation and groups ----------------------------------------\n"
                 + "  egen new = mean(x), by(g)       - Statistics that need the whole group in view\n"

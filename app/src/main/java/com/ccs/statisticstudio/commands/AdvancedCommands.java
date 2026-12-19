@@ -13,8 +13,10 @@ import com.ccs.statisticstudio.engine.ModelFit;
 import com.ccs.statisticstudio.engine.PanelEstimator;
 import com.ccs.statisticstudio.engine.PanelSettings;
 import com.ccs.statisticstudio.engine.RegressionResult;
-import com.ccs.statisticstudio.graph.GraphPalette;
+import com.ccs.statisticstudio.graph.GraphExport;
+import com.ccs.statisticstudio.graph.GraphExportOptions;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphStyle;
 import com.ccs.statisticstudio.graph.TwowayBuilder;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
@@ -760,17 +762,18 @@ public final class AdvancedCommands {
         if (cmd.hasOption("nolegend")) spec.setShowLegend(false);
     }
 
-    /** {@code graph export figure.svg, replace}. */
+    private static final String GRAPH_EXPORT_SYNTAX =
+            "syntax: graph export filename.{png|svg|pdf} [, width(#) height(#) scale(#) dpi(#)"
+                    + " background(none|white|theme|#RRGGBB) scheme(name) linewidth(#) fontscale(#)"
+                    + " legend(bottom|top|right|off) nogrid replace]\nr(198);";
+
+    /** {@code graph export figure.png, width(1920) background(none) scheme(okabeito) replace}. */
     private static void handleGraph(ParsedCommand cmd, ExecutionContext context) throws Exception {
         List<String> vars = cmd.getVarList();
         String sub = vars.isEmpty() ? "" : vars.get(0).toLowerCase(Locale.US);
 
-        if (!sub.equals("export")) {
-            context.error("syntax: graph export filename.svg [, replace]\nr(198);");
-            return;
-        }
-        if (vars.size() < 2) {
-            context.error("syntax: graph export filename.svg [, replace]\nr(198);");
+        if (!sub.equals("export") || vars.size() < 2) {
+            context.error(GRAPH_EXPORT_SYNTAX);
             return;
         }
 
@@ -780,24 +783,49 @@ public final class AdvancedCommands {
             return;
         }
 
-        String fileName = vars.get(1);
-        String lower = fileName.toLowerCase(Locale.US);
-        if (!lower.endsWith(".svg")) {
-            context.error("only SVG export is supported; use a .svg filename\nr(198);");
+        String fileName = stripQuotes(vars.get(1));
+        GraphExport.Host host = GraphExport.getHost();
+        // Defaults follow the user's rendering settings, except that a figure bound for a
+        // document starts on white rather than on whatever theme the app is showing.
+        GraphStyle base = (host != null) ? host.defaultStyle().copy() : new GraphStyle();
+        if (base.background == GraphStyle.Background.THEME) {
+            base.background = GraphStyle.Background.WHITE;
+        }
+
+        GraphExportOptions options;
+        try {
+            options = GraphExportOptions.fromCommand(fileName, cmd::getOptionValue, cmd::hasOption, base);
+        } catch (IllegalArgumentException e) {
+            context.error(e.getMessage() + "\nr(198);");
+            return;
+        }
+        if (options.format != GraphExportOptions.Format.SVG && host == null) {
+            context.error(options.format.getExtension().toUpperCase(Locale.US)
+                    + " export is not available here; use a .svg filename\nr(198);");
             return;
         }
 
-        File target = new File(context.getWorkingDir(), fileName);
+        File target = new File(fileName);
+        if (!target.isAbsolute()) target = new File(context.getWorkingDir(), fileName);
         if (target.exists() && !cmd.hasOption("replace")) {
             context.error("file " + target.getName() + " already exists; specify replace\nr(602);");
             return;
         }
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            context.error("could not create directory " + parent.getName() + "\nr(603);");
+            return;
+        }
 
-        // Export always uses the light palette: a figure destined for a paper should be
-        // readable on white, whatever theme the app happens to be showing.
-        String svg = TwowayBuilder.toSvg(spec, GraphPalette.light(), 900f, 620f);
-        writeText(target, svg);
-        context.log("(file " + target.getName() + " written in SVG format)");
+        boolean dark = host != null && host.isDarkTheme();
+        try (java.io.OutputStream out = new java.io.BufferedOutputStream(new java.io.FileOutputStream(target))) {
+            GraphExport.write(spec, options, dark, out);
+        }
+        String formatName = options.format.getExtension().toUpperCase(Locale.US);
+        context.log("(file " + target.getName() + " written in " + formatName + " format, "
+                + options.width + "x" + options.height
+                + (options.style.background == GraphStyle.Background.TRANSPARENT ? ", transparent" : "")
+                + ")");
     }
 
     // =====================================================================

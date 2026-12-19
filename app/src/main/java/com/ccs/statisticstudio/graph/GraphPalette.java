@@ -1,11 +1,16 @@
 package com.ccs.statisticstudio.graph;
 
 /**
- * Colours a graph is drawn with, supplied by the caller so the chart follows whichever
- * of the app's five themes is active instead of hard-coding its own palette.
+ * Colours and drawing parameters a graph is rendered with, supplied by the caller so the
+ * chart follows whichever of the app's themes is active (and the user's rendering
+ * settings) instead of hard-coding its own look.
+ *
+ * <p>Build one from a {@link GraphStyle} via {@link GraphStyle#toPalette(boolean)}; the
+ * two static factories remain for callers that only need the plain theme colours.
  */
 public class GraphPalette {
 
+    /** Fill of the whole canvas; an alpha of 0 leaves the canvas transparent. */
     public int background;
     public int axis;
     public int grid;
@@ -15,6 +20,17 @@ public class GraphPalette {
     public int[] series;
     /** Fill colour of a confidence band, drawn semi-transparent under its fit line. */
     public int band;
+
+    /** Whether the dashed reference grid is drawn. */
+    public boolean showGrid = true;
+    /** Multiplier for data line widths (lines, fits, bar outlines, legend swatches). */
+    public float lineScale = 1f;
+    /** Multiplier for every text size, and the margins that make room for the text. */
+    public float fontScale = 1f;
+    /** Where the legend sits, when the graph has one. */
+    public LegendPosition legend = LegendPosition.BOTTOM;
+    /** Anti-aliased drawing on raster surfaces; vector surfaces ignore it. */
+    public boolean antialias = true;
 
     public GraphPalette(int background, int axis, int grid, int text, int title, int[] series, int band) {
         this.background = background;
@@ -31,11 +47,16 @@ public class GraphPalette {
         return series[Math.abs(index) % series.length];
     }
 
+    /** True when the background paints nothing, leaving the canvas see-through. */
+    public boolean isTransparent() {
+        return GraphColors.isTransparent(background);
+    }
+
     /** Palette for dark surfaces, matching the Dark M3 and AMOLED themes. */
     public static GraphPalette dark() {
         return new GraphPalette(
                 0xFF0C0E13, 0xFF8C9199, 0xFF272A2F, 0xFFC4C6D0, 0xFFE2E2E9,
-                new int[]{0xFF7FCFFF, 0xFFF2B8B5, 0xFF6DD58C, 0xFFF8D067, 0xFFC5A3FF, 0xFFFFB77C},
+                PaletteScheme.DEFAULT.colors(true),
                 0xFF7FCFFF);
     }
 
@@ -43,7 +64,7 @@ public class GraphPalette {
     public static GraphPalette light() {
         return new GraphPalette(
                 0xFFFFFFFF, 0xFF718096, 0xFFE2E8F0, 0xFF4A5568, 0xFF1A202C,
-                new int[]{0xFF0B57D0, 0xFFE53E3E, 0xFF146C2E, 0xFFB26B00, 0xFF6B3FA0, 0xFFC2410C},
+                PaletteScheme.DEFAULT.colors(false),
                 0xFF0B57D0);
     }
 }

@@ -21,6 +21,12 @@ public final class GraphRenderer {
     private static final float MARGIN_TOP = 64f;
     private static final float MARGIN_BOTTOM = 96f;
     private static final int TICK_COUNT = 5;
+    /** Extra height reserved for a legend above or below the plot. */
+    private static final float LEGEND_BAND = 40f;
+    /** Extra height reserved for a note under the plot. */
+    private static final float NOTE_BAND = 28f;
+    private static final float LEGEND_TEXT = 21f;
+    private static final float LEGEND_SWATCH = 22f;
 
     private GraphRenderer() {
     }
@@ -45,31 +51,64 @@ public final class GraphRenderer {
         }
     }
 
-    /** Computes the plotting frame for a canvas of the given size. */
+    /** Computes the plotting frame for a canvas of the given size, with default styling. */
     public static Frame layout(GraphSpec spec, float canvasWidth, float canvasHeight) {
+        return layout(spec, null, null, canvasWidth, canvasHeight);
+    }
+
+    /**
+     * Computes the plotting frame, leaving room for text at the palette's font scale and
+     * for the legend wherever the palette puts it.
+     *
+     * @param surface used to measure legend labels for a right-hand legend; may be null
+     */
+    public static Frame layout(GraphSpec spec, GraphPalette palette, GraphSurface surface,
+                               float canvasWidth, float canvasHeight) {
+        float fs = fontScale(palette);
+        float left = MARGIN_LEFT * fs;
+        float right = MARGIN_RIGHT;
+        float top = MARGIN_TOP * fs;
+        float bottom = MARGIN_BOTTOM * fs;
+
+        LegendPosition legend = legendPosition(spec, palette);
+        if (legend == LegendPosition.BOTTOM) {
+            bottom += LEGEND_BAND * fs;
+        } else if (legend == LegendPosition.TOP) {
+            top += LEGEND_BAND * fs;
+        } else if (legend == LegendPosition.RIGHT) {
+            right += rightLegendWidth(spec.getLayers(), surface, fs);
+        }
+        if (spec != null && !spec.getNote().isEmpty()) {
+            bottom += NOTE_BAND * fs;
+        }
+
         Frame f = new Frame();
-        f.left = MARGIN_LEFT;
-        f.top = MARGIN_TOP;
-        f.width = Math.max(1f, canvasWidth - MARGIN_LEFT - MARGIN_RIGHT);
-        f.height = Math.max(1f, canvasHeight - MARGIN_TOP - MARGIN_BOTTOM);
-        f.minX = spec.getMinX();
-        f.maxX = spec.getMaxX();
-        f.minY = spec.getMinY();
-        f.maxY = spec.getMaxY();
+        f.left = left;
+        f.top = top;
+        f.width = Math.max(1f, canvasWidth - left - right);
+        f.height = Math.max(1f, canvasHeight - top - bottom);
+        if (spec != null) {
+            f.minX = spec.getMinX();
+            f.maxX = spec.getMaxX();
+            f.minY = spec.getMinY();
+            f.maxY = spec.getMaxY();
+        }
         return f;
     }
 
     /** Draws the whole graph. */
     public static void render(GraphSpec spec, GraphSurface surface, GraphPalette palette,
                               float canvasWidth, float canvasHeight) {
+        float fs = fontScale(palette);
+        // A transparent background paints nothing; each surface leaves its canvas clear.
         surface.background(palette.background);
         if (spec == null || spec.isEmpty()) {
             surface.text("no data to plot", canvasWidth / 2f, canvasHeight / 2f,
-                    palette.text, 26f, GraphSurface.Align.CENTER, false, 0);
+                    palette.text, 26f * fs, GraphSurface.Align.CENTER, false, 0);
             return;
         }
 
-        Frame f = layout(spec, canvasWidth, canvasHeight);
+        Frame f = layout(spec, palette, surface, canvasWidth, canvasHeight);
 
         drawTitles(spec, surface, palette, canvasWidth, f);
         drawAxes(spec, surface, palette, f);
@@ -78,37 +117,66 @@ public final class GraphRenderer {
             drawLayer(layer, surface, palette, f);
         }
 
-        if (spec.isShowLegend()) {
-            drawLegend(spec.getLayers(), surface, palette, f, canvasWidth, canvasHeight);
+        LegendPosition legend = legendPosition(spec, palette);
+        if (legend != LegendPosition.HIDDEN) {
+            drawLegend(spec.getLayers(), legend, surface, palette, f, canvasWidth);
         }
 
         if (!spec.getNote().isEmpty()) {
-            surface.text(spec.getNote(), f.left, canvasHeight - 12f, palette.text, 20f,
+            surface.text(spec.getNote(), f.left, canvasHeight - 12f * fs, palette.text, 20f * fs,
                     GraphSurface.Align.LEFT, false, 0);
         }
     }
 
+    private static float fontScale(GraphPalette p) {
+        return (p == null || !(p.fontScale > 0f)) ? 1f : p.fontScale;
+    }
+
+    private static float lineScale(GraphPalette p) {
+        return (p == null || !(p.lineScale > 0f)) ? 1f : p.lineScale;
+    }
+
+    /** The effective legend placement: HIDDEN when the graph has no legend to show. */
+    static LegendPosition legendPosition(GraphSpec spec, GraphPalette p) {
+        if (spec == null || !spec.isShowLegend()) return LegendPosition.HIDDEN;
+        if (p == null || p.legend == null) return LegendPosition.BOTTOM;
+        return p.legend;
+    }
+
+    private static float rightLegendWidth(List<GraphLayer> layers, GraphSurface s, float fs) {
+        float widest = 0f;
+        for (GraphLayer layer : layers) {
+            String label = layer.getLegendLabel();
+            float w = (s != null) ? s.measureText(label, LEGEND_TEXT * fs)
+                    : label.length() * LEGEND_TEXT * fs * 0.54f;
+            widest = Math.max(widest, w);
+        }
+        return 24f + (LEGEND_SWATCH + 8f) * fs + widest;
+    }
+
     private static void drawTitles(GraphSpec spec, GraphSurface s, GraphPalette p,
                                    float canvasWidth, Frame f) {
+        float fs = fontScale(p);
         if (!spec.getTitle().isEmpty()) {
-            s.text(spec.getTitle(), canvasWidth / 2f, MARGIN_TOP - 32f, p.title, 32f,
+            s.text(spec.getTitle(), canvasWidth / 2f, (MARGIN_TOP - 32f) * fs, p.title, 32f * fs,
                     GraphSurface.Align.CENTER, true, 0);
         }
         if (!spec.getSubtitle().isEmpty()) {
-            s.text(spec.getSubtitle(), canvasWidth / 2f, MARGIN_TOP - 10f, p.text, 22f,
+            s.text(spec.getSubtitle(), canvasWidth / 2f, (MARGIN_TOP - 10f) * fs, p.text, 22f * fs,
                     GraphSurface.Align.CENTER, false, 0);
         }
         if (!spec.getXTitle().isEmpty()) {
-            s.text(spec.getXTitle(), f.left + f.width / 2f, f.top + f.height + 68f, p.title, 26f,
+            s.text(spec.getXTitle(), f.left + f.width / 2f, f.top + f.height + 68f * fs, p.title, 26f * fs,
                     GraphSurface.Align.CENTER, false, 0);
         }
         if (!spec.getYTitle().isEmpty()) {
-            s.text(spec.getYTitle(), f.left - 62f, f.top + f.height / 2f, p.title, 26f,
+            s.text(spec.getYTitle(), f.left - 62f * fs, f.top + f.height / 2f, p.title, 26f * fs,
                     GraphSurface.Align.CENTER, false, -90f);
         }
     }
 
     private static void drawAxes(GraphSpec spec, GraphSurface s, GraphPalette p, Frame f) {
+        float fs = fontScale(p);
         s.rect(f.left, f.top, f.left + f.width, f.top + f.height, 0, p.axis, 2.5f);
 
         for (int i = 0; i <= TICK_COUNT; i++) {
@@ -116,22 +184,27 @@ public final class GraphRenderer {
 
             float y = f.top + f.height - ratio * f.height;
             double yVal = f.minY + ratio * (f.maxY - f.minY);
-            if (i > 0 && i < TICK_COUNT) {
+            if (p.showGrid && i > 0 && i < TICK_COUNT) {
                 s.line(f.left, y, f.left + f.width, y, p.grid, 1.5f, true);
             }
-            s.text(formatTick(yVal), f.left - 12f, y + 8f, p.text, 22f, GraphSurface.Align.RIGHT, false, 0);
+            s.text(formatTick(yVal), f.left - 12f * fs, y + 8f * fs, p.text, 22f * fs,
+                    GraphSurface.Align.RIGHT, false, 0);
 
             float x = f.left + ratio * f.width;
             double xVal = f.minX + ratio * (f.maxX - f.minX);
-            if (i > 0 && i < TICK_COUNT) {
+            if (p.showGrid && i > 0 && i < TICK_COUNT) {
                 s.line(x, f.top, x, f.top + f.height, p.grid, 1.5f, true);
             }
-            s.text(formatTick(xVal), x, f.top + f.height + 32f, p.text, 22f, GraphSurface.Align.CENTER, false, 0);
+            if (spec.isShowXTickLabels()) {
+                s.text(formatTick(xVal), x, f.top + f.height + 32f * fs, p.text, 22f * fs,
+                        GraphSurface.Align.CENTER, false, 0);
+            }
         }
     }
 
     private static void drawLayer(GraphLayer layer, GraphSurface s, GraphPalette p, Frame f) {
         int color = p.seriesColor(layer.getColorIndex());
+        float lw = layer.getLineWidth() * lineScale(p);
 
         // The band goes down first so the fit line remains readable on top of it.
         if (layer.getKind().hasConfidenceBand() && layer.getCiLow().length > 0) {
@@ -143,24 +216,27 @@ public final class GraphRenderer {
                 drawMarkers(layer, s, color, f);
                 break;
             case LINE:
-                drawPolyline(layer.getXData(), layer.getYData(), s, color, layer.getLineWidth(), f);
+                drawPolyline(layer.getXData(), layer.getYData(), s, color, lw, f);
                 break;
             case CONNECTED:
-                drawPolyline(layer.getXData(), layer.getYData(), s, color, layer.getLineWidth(), f);
+                drawPolyline(layer.getXData(), layer.getYData(), s, color, lw, f);
                 drawMarkers(layer, s, color, f);
                 break;
             case AREA:
                 drawArea(layer, s, color, f);
-                drawPolyline(layer.getXData(), layer.getYData(), s, color, layer.getLineWidth(), f);
+                drawPolyline(layer.getXData(), layer.getYData(), s, color, lw, f);
                 break;
             case BAR:
-                drawBars(layer, s, color, f);
+                drawBars(layer, s, p, color, f);
+                break;
+            case BOX:
+                drawBox(layer, s, p, color, f);
                 break;
             case LFIT:
             case LFITCI:
             case QFIT:
             case QFITCI:
-                drawPolyline(layer.getFitX(), layer.getFitY(), s, color, layer.getLineWidth() + 1f, f);
+                drawPolyline(layer.getFitX(), layer.getFitY(), s, color, (layer.getLineWidth() + 1f) * lineScale(p), f);
                 break;
             default:
                 drawMarkers(layer, s, color, f);
@@ -222,20 +298,73 @@ public final class GraphRenderer {
         s.polygon(trim(px, count), trim(py, count), color, 0.25f);
     }
 
-    private static void drawBars(GraphLayer layer, GraphSurface s, int color, Frame f) {
+    private static void drawBars(GraphLayer layer, GraphSurface s, GraphPalette p, int color, Frame f) {
         double[] xs = layer.getXData();
         double[] ys = layer.getYData();
         int n = Math.min(xs.length, ys.length);
         if (n == 0) return;
 
-        float barWidth = Math.max(2f, (f.width / Math.max(1, n)) * 0.7f);
+        float fs = fontScale(p);
+        float barWidth;
+        if (!Double.isNaN(layer.getBarWidth()) && layer.getBarWidth() > 0) {
+            barWidth = (float) (layer.getBarWidth() / (f.maxX - f.minX) * f.width);
+        } else {
+            barWidth = (f.width / Math.max(1, n)) * 0.7f;
+        }
+        barWidth = Math.max(2f, barWidth);
         float baseline = f.toPixelY(Math.max(0, f.minY));
+        float alpha = layer.getFillAlpha();
         for (int i = 0; i < n; i++) {
             if (Double.isNaN(xs[i]) || Double.isNaN(ys[i])) continue;
             float cx = f.toPixelX(xs[i]);
             float top = f.toPixelY(ys[i]);
-            s.rect(cx - barWidth / 2f, Math.min(top, baseline), cx + barWidth / 2f,
-                    Math.max(top, baseline), color, color, 1f);
+            float l = cx - barWidth / 2f;
+            float r = cx + barWidth / 2f;
+            float t = Math.min(top, baseline);
+            float b = Math.max(top, baseline);
+            if (alpha < 1f) {
+                s.polygon(new float[]{l, r, r, l}, new float[]{t, t, b, b}, color, alpha);
+                s.rect(l, t, r, b, 0, color, 2f * lineScale(p));
+            } else {
+                s.rect(l, t, r, b, color, color, 1f);
+            }
+            if (layer.isValueLabels() && ys[i] != 0) {
+                s.text(formatCount(ys[i]), cx, t - 6f * fs, p.text, 20f * fs,
+                        GraphSurface.Align.CENTER, false, 0);
+            }
+        }
+    }
+
+    /** Box from Q1 to Q3 with the median, whiskers, and the outliers as open circles. */
+    private static void drawBox(GraphLayer layer, GraphSurface s, GraphPalette p, int color, Frame f) {
+        double[] st = layer.getBoxStats();
+        if (st.length < 5) return;
+        float ls = lineScale(p);
+        float cx = f.toPixelX(layer.getBoxCenter());
+        float boxWidth = Math.min(f.width * 0.4f, 160f * fontScale(p));
+        float half = boxWidth / 2f;
+        float yLow = f.toPixelY(st[0]);
+        float yQ1 = f.toPixelY(st[1]);
+        float yMed = f.toPixelY(st[2]);
+        float yQ3 = f.toPixelY(st[3]);
+        float yHigh = f.toPixelY(st[4]);
+
+        s.line(cx, yQ3, cx, yHigh, p.axis, 3f * ls, false);
+        s.line(cx - half / 2f, yHigh, cx + half / 2f, yHigh, p.axis, 3f * ls, false);
+        s.line(cx, yQ1, cx, yLow, p.axis, 3f * ls, false);
+        s.line(cx - half / 2f, yLow, cx + half / 2f, yLow, p.axis, 3f * ls, false);
+
+        s.polygon(new float[]{cx - half, cx + half, cx + half, cx - half},
+                new float[]{yQ3, yQ3, yQ1, yQ1}, color, 0.25f);
+        s.rect(cx - half, yQ3, cx + half, yQ1, 0, color, 3f * ls);
+        s.line(cx - half, yMed, cx + half, yMed, p.seriesColor(layer.getColorIndex() + 3), 4f * ls, false);
+
+        double[] ox = layer.getXData();
+        double[] oy = layer.getYData();
+        int n = Math.min(ox.length, oy.length);
+        for (int i = 0; i < n; i++) {
+            if (Double.isNaN(oy[i])) continue;
+            s.circle(f.toPixelX(ox[i]), f.toPixelY(oy[i]), 8f, p.seriesColor(layer.getColorIndex() + 1), false);
         }
     }
 
@@ -259,30 +388,54 @@ public final class GraphRenderer {
         s.polygon(px, py, color, 0.20f);
     }
 
-    private static void drawLegend(List<GraphLayer> layers, GraphSurface s, GraphPalette p,
-                                   Frame f, float canvasWidth, float canvasHeight) {
-        float size = 21f;
-        float swatch = 22f;
-        float gap = 26f;
-        float y = canvasHeight - 34f;
+    private static void drawLegend(List<GraphLayer> layers, LegendPosition position, GraphSurface s,
+                                   GraphPalette p, Frame f, float canvasWidth) {
+        float fs = fontScale(p);
+        float size = LEGEND_TEXT * fs;
+        float swatch = LEGEND_SWATCH * fs;
+        float gap = 26f * fs;
+
+        if (position == LegendPosition.RIGHT) {
+            float x = f.left + f.width + 16f;
+            float y = f.top + 24f * fs;
+            for (GraphLayer layer : layers) {
+                drawLegendEntry(layer, s, p, x, y, swatch, size, fs);
+                y += 32f * fs;
+            }
+            return;
+        }
+
+        float y = (position == LegendPosition.TOP)
+                ? f.top - 14f * fs
+                : f.top + f.height + (MARGIN_BOTTOM + LEGEND_BAND - 14f) * fs;
 
         float total = 0f;
         for (GraphLayer layer : layers) {
-            total += swatch + 8f + s.measureText(layer.getLegendLabel(), size) + gap;
+            total += swatch + 8f * fs + s.measureText(layer.getLegendLabel(), size) + gap;
         }
         float x = Math.max(f.left, (canvasWidth - total + gap) / 2f);
 
         for (GraphLayer layer : layers) {
-            int color = p.seriesColor(layer.getColorIndex());
-            if (layer.getKind().isFit() || layer.getKind() == GraphLayer.Kind.LINE) {
-                s.line(x, y - 6f, x + swatch, y - 6f, color, 3f, false);
-            } else {
-                s.circle(x + swatch / 2f, y - 6f, 6f, color, true);
-            }
-            String label = layer.getLegendLabel();
-            s.text(label, x + swatch + 8f, y, p.text, size, GraphSurface.Align.LEFT, false, 0);
-            x += swatch + 8f + s.measureText(label, size) + gap;
+            drawLegendEntry(layer, s, p, x, y, swatch, size, fs);
+            x += swatch + 8f * fs + s.measureText(layer.getLegendLabel(), size) + gap;
         }
+    }
+
+    private static void drawLegendEntry(GraphLayer layer, GraphSurface s, GraphPalette p,
+                                        float x, float y, float swatch, float size, float fs) {
+        int color = p.seriesColor(layer.getColorIndex());
+        if (layer.getKind().isFit() || layer.getKind() == GraphLayer.Kind.LINE) {
+            s.line(x, y - 6f * fs, x + swatch, y - 6f * fs, color, 3f * lineScale(p), false);
+        } else {
+            s.circle(x + swatch / 2f, y - 6f * fs, 6f * fs, color, true);
+        }
+        s.text(layer.getLegendLabel(), x + swatch + 8f * fs, y, p.text, size,
+                GraphSurface.Align.LEFT, false, 0);
+    }
+
+    private static String formatCount(double v) {
+        if (v == Math.rint(v) && Math.abs(v) < 1e9) return String.valueOf((long) v);
+        return formatTick(v);
     }
 
     private static float[] trim(float[] src, int n) {

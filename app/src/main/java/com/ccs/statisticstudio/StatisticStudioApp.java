@@ -9,5 +9,6 @@ public class StatisticStudioApp extends Application {
     public void onCreate() {
         super.onCreate();
         ThemeManager.init(this);
+        com.ccs.statisticstudio.ui.graphexport.GraphImageExporter.install(this);
     }
 }
