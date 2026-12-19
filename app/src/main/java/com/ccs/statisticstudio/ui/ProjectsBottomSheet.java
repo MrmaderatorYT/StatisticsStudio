@@ -2,6 +2,9 @@ package com.ccs.statisticstudio.ui;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,12 +19,15 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.ccs.statisticstudio.R;
 import com.ccs.statisticstudio.project.Project;
+import com.ccs.statisticstudio.project.ProjectArchive;
 import com.ccs.statisticstudio.project.ProjectManager;
 import com.ccs.statisticstudio.project.ProjectMessages;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -30,6 +36,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,6 +54,13 @@ public class ProjectsBottomSheet extends BottomSheetDialogFragment {
     private ProjectAdapter adapter;
     private final List<Project> projectList = new ArrayList<>();
     private Project activeProject;
+    private Project pendingBackup;
+
+    // Storage Access Framework pickers: any document provider works, Google Drive included.
+    private final ActivityResultLauncher<String> backupLauncher = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/zip"), this::onBackupTarget);
+    private final ActivityResultLauncher<String[]> restoreLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), this::onRestoreSource);
 
     public ProjectsBottomSheet() {}
 
@@ -72,6 +87,9 @@ public class ProjectsBottomSheet extends BottomSheetDialogFragment {
         rvProjects.setAdapter(adapter);
 
         btnNewProject.setOnClickListener(v -> showCreateProjectDialog());
+        view.findViewById(R.id.btnBackupProject).setOnClickListener(v -> startBackup());
+        view.findViewById(R.id.btnRestoreProject).setOnClickListener(v -> restoreLauncher.launch(
+                new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"}));
 
         reloadProjects();
 
@@ -91,6 +109,65 @@ public class ProjectsBottomSheet extends BottomSheetDialogFragment {
             }
         });
         return dialog;
+    }
+
+    private void startBackup() {
+        Project p = ProjectManager.getActiveProject(requireContext());
+        if (p == null || p.getProjectDir() == null) {
+            Toast.makeText(requireContext(), R.string.msg_backup_no_project, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pendingBackup = p;
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(new java.util.Date());
+        backupLauncher.launch(p.getName() + "-" + stamp + ".zip");
+    }
+
+    private void onBackupTarget(Uri uri) {
+        Project p = pendingBackup;
+        pendingBackup = null;
+        if (uri == null || p == null) return;
+        Context app = requireContext().getApplicationContext();
+        Handler main = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            String msg;
+            try (OutputStream out = app.getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new java.io.IOException("cannot open destination");
+                int n = ProjectArchive.backup(p.getProjectDir(), out);
+                msg = app.getString(R.string.msg_backup_done, p.getName(), n);
+            } catch (Exception e) {
+                msg = app.getString(R.string.msg_backup_failed, String.valueOf(e.getMessage()));
+            }
+            String text = msg;
+            main.post(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());
+        }, "project-backup").start();
+    }
+
+    private void onRestoreSource(Uri uri) {
+        if (uri == null) return;
+        Context app = requireContext().getApplicationContext();
+        File root = ProjectManager.getRootDirectory(app);
+        String fallback = uri.getLastPathSegment();
+        if (fallback != null) {
+            int slash = Math.max(fallback.lastIndexOf('/'), fallback.lastIndexOf(':'));
+            fallback = fallback.substring(slash + 1).replaceAll("(?i)\\.zip$", "");
+        }
+        String name = fallback;
+        Handler main = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            String msg;
+            try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException("cannot open archive");
+                File dir = ProjectArchive.restore(in, root, name);
+                msg = app.getString(R.string.msg_restore_done, dir.getName());
+            } catch (Exception e) {
+                msg = app.getString(R.string.msg_restore_failed, String.valueOf(e.getMessage()));
+            }
+            String text = msg;
+            main.post(() -> {
+                Toast.makeText(app, text, Toast.LENGTH_LONG).show();
+                if (isAdded()) reloadProjects();
+            });
+        }, "project-restore").start();
     }
 
     private void reloadProjects() {

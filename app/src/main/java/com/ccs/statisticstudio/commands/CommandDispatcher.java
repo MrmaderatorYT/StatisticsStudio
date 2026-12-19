@@ -65,6 +65,11 @@ public class CommandDispatcher {
                     "lfitci", "qfitci", "oneway", "anova", "poisson", "nbreg", "mlogit",
                     "ologit", "oprobit", "tobit", "ivregress", "areg", "codebook",
                     "inspect", "collapse", "assert"));
+    static { SAMPLE_RESTRICTED.addAll(TimeSeriesCommands.SAMPLE_RESTRICTED); }
+    static { SAMPLE_RESTRICTED.addAll(NonparamCommands.SAMPLE_RESTRICTED); }
+    static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
+    static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("tabstat", "table", "pwcorr")); }
+    static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("graph", "kdensity", "qnorm", "pnorm")); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -226,6 +231,7 @@ public class CommandDispatcher {
                     handleSummarize(cmd, context);
                     break;
                 case "regress":
+                    if (RobustDescCommands.interceptRegress(cmd, context)) break;
                     handleRegress(cmd, context);
                     break;
                 case "predict":
@@ -308,10 +314,16 @@ public class CommandDispatcher {
                     EgenCommands.execute(cmd, context);
                     break;
                 default:
+                    if (DataIoCommands.execute(cmd, context)) break;
                     if (PostEstimationCommands.execute(cmd, context)) break;
                     if (DataCommands.execute(cmd, context)) break;
                     if (SessionCommands.execute(cmd, context)) break;
                     if (ModelCommands.execute(cmd, context)) break;
+                    if (TimeSeriesCommands.execute(cmd, context)) break;
+                    if (NonparamCommands.execute(cmd, context)) break;
+                    if (RegressionsCommands.execute(cmd, context)) break;
+                    if (RobustDescCommands.execute(cmd, context)) break;
+                    if (GraphCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }
@@ -362,6 +374,10 @@ public class CommandDispatcher {
             df.getProperties().setLabel("1978 Automobile Data");
         } else if (datasetName.equals("census")) {
             df.getProperties().setLabel("1980 Census Data by State");
+        } else if (datasetName.equals("nlsw_panel")) {
+            df.getProperties().setLabel("Synthetic NLSW-like wage panel, 1970-88");
+        } else if (datasetName.equals("tsmacro")) {
+            df.getProperties().setLabel("Synthetic quarterly macro data, 1995q1-2024q4");
         }
         context.setActiveDataFrame(df);
         context.log(String.format(Locale.US, "(%s)", df.getProperties().getLabel()));
@@ -834,6 +850,7 @@ public class CommandDispatcher {
     }
 
     private static void handleTabulate(ParsedCommand cmd, ExecutionContext context) {
+        if (NonparamCommands.tabulateStats(cmd, context)) return;
         DataFrame df = context.getActiveDataFrame();
         if (df == null || df.getRowCount() == 0) {
             context.error("no dataset loaded\nr(111);");
@@ -1356,7 +1373,7 @@ public class CommandDispatcher {
             fileName += ".csv";
         }
 
-        File targetFile = new File(context.getWorkingDir(), fileName);
+        File targetFile = (new File(fileName).isAbsolute() ? new File(fileName) : new File(context.getWorkingDir(), fileName));
         boolean replace = cmd.getOptions().contains("replace");
         if (targetFile.exists() && !replace) {
             context.error("file " + targetFile.getName() + " already exists\nr(602);");
@@ -1388,7 +1405,7 @@ public class CommandDispatcher {
             fileName += dtaCandidate.exists() ? ".dta" : ".csv";
         }
 
-        File targetFile = new File(context.getWorkingDir(), fileName);
+        File targetFile = (new File(fileName).isAbsolute() ? new File(fileName) : new File(context.getWorkingDir(), fileName));
         if (!targetFile.exists()) {
             // Check project root or assets
             Context ctx = context.getAndroidContext();
@@ -1512,7 +1529,7 @@ public class CommandDispatcher {
             doName += ".do";
         }
 
-        File scriptFile = new File(context.getWorkingDir(), doName);
+        File scriptFile = (new File(doName).isAbsolute() ? new File(doName) : new File(context.getWorkingDir(), doName));
         if (!scriptFile.exists()) {
             context.error("file " + doName + " not found\nr(601);");
             return;
@@ -1607,6 +1624,7 @@ public class CommandDispatcher {
         sb.append("  use filename [, clear]          - Load dataset from project\n");
         sb.append("  do script.do                    - Execute do-file script\n");
         sb.append("  sysuse auto                     - Load 1978 Automobile dataset\n");
+        sb.append("  sysuse nlsw_panel | tsmacro     - Synthetic wage panel | quarterly macro series\n");
         sb.append("  summarize [vars] [, detail]     - Descriptive summary stats\n");
         sb.append("  regress dep indep [, robust]    - OLS (with Huber-White robust SE)\n");
         sb.append("  predict newvar [, xb|resid]     - Post-estimation predictions\n");

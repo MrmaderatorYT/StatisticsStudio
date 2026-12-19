@@ -34,7 +34,9 @@ public class InputUtils {
             androidx.core.graphics.Insets bars = insets.getInsets(
                     androidx.core.view.WindowInsetsCompat.Type.systemBars()
                             | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom);
+            int imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(left + bars.left, top + bars.top, right + bars.right,
+                    bottom + Math.max(bars.bottom, imeBottom));
             return insets;
         });
     }

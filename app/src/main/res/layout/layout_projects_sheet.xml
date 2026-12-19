@@ -64,6 +64,35 @@
             app:cornerRadius="20dp" />
     </LinearLayout>
 
+    <!-- Backup / restore through the Storage Access Framework -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:layout_marginBottom="4dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBackupProject"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="@string/btn_backup_project"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_file_upload_24"
+            app:iconSize="18dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRestoreProject"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="@string/btn_restore_project"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_cloud_download_24"
+            app:iconSize="18dp" />
+    </LinearLayout>
+
     <!-- Projects List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvProjects"

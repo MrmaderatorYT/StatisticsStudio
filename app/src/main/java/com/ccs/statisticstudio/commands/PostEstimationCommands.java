@@ -77,6 +77,8 @@ public final class PostEstimationCommands {
     // =====================================================================
 
     private static void handlePredict(ParsedCommand cmd, ExecutionContext context) {
+        // After arima and var, predict is the time-series (Kalman / VAR) prediction.
+        if (TimeSeriesCommands.predict(cmd, context)) return;
         ModelFit fit = requireFit(context);
         DataFrame df = context.getActiveDataFrame();
         if (df == null || df.getRowCount() == 0) {
@@ -249,6 +251,7 @@ public final class PostEstimationCommands {
         }
 
         context.log(PostEstimationFormatter.formatMargins(fit, tables, spec));
+        GraphCommands.rememberMargins(context, tables);
 
         // r() holds the last table, matching how Stata leaves the most recent results.
         MarginsResult last = tables.get(tables.size() - 1).result;

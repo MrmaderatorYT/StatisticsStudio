@@ -13,10 +13,7 @@ import com.ccs.statisticstudio.engine.ModelFit;
 import com.ccs.statisticstudio.engine.PanelEstimator;
 import com.ccs.statisticstudio.engine.PanelSettings;
 import com.ccs.statisticstudio.engine.RegressionResult;
-import com.ccs.statisticstudio.graph.GraphExport;
-import com.ccs.statisticstudio.graph.GraphExportOptions;
 import com.ccs.statisticstudio.graph.GraphSpec;
-import com.ccs.statisticstudio.graph.GraphStyle;
 import com.ccs.statisticstudio.graph.TwowayBuilder;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
@@ -77,7 +74,6 @@ public final class AdvancedCommands {
             case "qfit":
             case "lfitci":
             case "qfitci": handleStandaloneFit(cmd, context); return true;
-            case "graph": handleGraph(cmd, context); return true;
             case "display": handleDisplay(cmd, context); return true;
             case "return": handleReturnList(cmd, context, false); return true;
             case "ereturn": handleReturnList(cmd, context, true); return true;
@@ -694,7 +690,7 @@ public final class AdvancedCommands {
             content = EsttabFormatter.formatText(models, opts);
         }
 
-        File target = new File(context.getWorkingDir(), outFile);
+        File target = (new File(outFile).isAbsolute() ? new File(outFile) : new File(context.getWorkingDir(), outFile));
         if (target.exists() && !cmd.hasOption("replace")) {
             context.error("file " + target.getName() + " already exists; specify replace\nr(602);");
             return;
@@ -760,72 +756,6 @@ public final class AdvancedCommands {
         String note = cmd.getOptionValue("note");
         if (note != null) spec.setNote(stripQuotes(note));
         if (cmd.hasOption("nolegend")) spec.setShowLegend(false);
-    }
-
-    private static final String GRAPH_EXPORT_SYNTAX =
-            "syntax: graph export filename.{png|svg|pdf} [, width(#) height(#) scale(#) dpi(#)"
-                    + " background(none|white|theme|#RRGGBB) scheme(name) linewidth(#) fontscale(#)"
-                    + " legend(bottom|top|right|off) nogrid replace]\nr(198);";
-
-    /** {@code graph export figure.png, width(1920) background(none) scheme(okabeito) replace}. */
-    private static void handleGraph(ParsedCommand cmd, ExecutionContext context) throws Exception {
-        List<String> vars = cmd.getVarList();
-        String sub = vars.isEmpty() ? "" : vars.get(0).toLowerCase(Locale.US);
-
-        if (!sub.equals("export") || vars.size() < 2) {
-            context.error(GRAPH_EXPORT_SYNTAX);
-            return;
-        }
-
-        GraphSpec spec = context.getLastGraphSpec();
-        if (spec == null) {
-            context.error("no graph in memory; draw one with twoway first\nr(301);");
-            return;
-        }
-
-        String fileName = stripQuotes(vars.get(1));
-        GraphExport.Host host = GraphExport.getHost();
-        // Defaults follow the user's rendering settings, except that a figure bound for a
-        // document starts on white rather than on whatever theme the app is showing.
-        GraphStyle base = (host != null) ? host.defaultStyle().copy() : new GraphStyle();
-        if (base.background == GraphStyle.Background.THEME) {
-            base.background = GraphStyle.Background.WHITE;
-        }
-
-        GraphExportOptions options;
-        try {
-            options = GraphExportOptions.fromCommand(fileName, cmd::getOptionValue, cmd::hasOption, base);
-        } catch (IllegalArgumentException e) {
-            context.error(e.getMessage() + "\nr(198);");
-            return;
-        }
-        if (options.format != GraphExportOptions.Format.SVG && host == null) {
-            context.error(options.format.getExtension().toUpperCase(Locale.US)
-                    + " export is not available here; use a .svg filename\nr(198);");
-            return;
-        }
-
-        File target = new File(fileName);
-        if (!target.isAbsolute()) target = new File(context.getWorkingDir(), fileName);
-        if (target.exists() && !cmd.hasOption("replace")) {
-            context.error("file " + target.getName() + " already exists; specify replace\nr(602);");
-            return;
-        }
-        File parent = target.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-            context.error("could not create directory " + parent.getName() + "\nr(603);");
-            return;
-        }
-
-        boolean dark = host != null && host.isDarkTheme();
-        try (java.io.OutputStream out = new java.io.BufferedOutputStream(new java.io.FileOutputStream(target))) {
-            GraphExport.write(spec, options, dark, out);
-        }
-        String formatName = options.format.getExtension().toUpperCase(Locale.US);
-        context.log("(file " + target.getName() + " written in " + formatName + " format, "
-                + options.width + "x" + options.height
-                + (options.style.background == GraphStyle.Background.TRANSPARENT ? ", transparent" : "")
-                + ")");
     }
 
     // =====================================================================

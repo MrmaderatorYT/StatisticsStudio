@@ -102,6 +102,10 @@ public final class GraphRenderer {
         float fs = fontScale(palette);
         // A transparent background paints nothing; each surface leaves its canvas clear.
         surface.background(palette.background);
+        if (spec != null && spec.getPainter() != null) {
+            spec.getPainter().paint(spec, surface, palette, canvasWidth, canvasHeight);
+            return;
+        }
         if (spec == null || spec.isEmpty()) {
             surface.text("no data to plot", canvasWidth / 2f, canvasHeight / 2f,
                     palette.text, 26f * fs, GraphSurface.Align.CENTER, false, 0);
@@ -128,11 +132,11 @@ public final class GraphRenderer {
         }
     }
 
-    private static float fontScale(GraphPalette p) {
+    static float fontScale(GraphPalette p) {
         return (p == null || !(p.fontScale > 0f)) ? 1f : p.fontScale;
     }
 
-    private static float lineScale(GraphPalette p) {
+    static float lineScale(GraphPalette p) {
         return (p == null || !(p.lineScale > 0f)) ? 1f : p.lineScale;
     }
 
@@ -179,20 +183,17 @@ public final class GraphRenderer {
         float fs = fontScale(p);
         s.rect(f.left, f.top, f.left + f.width, f.top + f.height, 0, p.axis, 2.5f);
 
-        for (int i = 0; i <= TICK_COUNT; i++) {
-            float ratio = (float) i / TICK_COUNT;
-
-            float y = f.top + f.height - ratio * f.height;
-            double yVal = f.minY + ratio * (f.maxY - f.minY);
-            if (p.showGrid && i > 0 && i < TICK_COUNT) {
+        for (double yVal : niceTicks(f.minY, f.maxY, TICK_COUNT)) {
+            float y = f.top + f.height - (float) ((yVal - f.minY) / (f.maxY - f.minY)) * f.height;
+            if (p.showGrid && y > f.top + 1f && y < f.top + f.height - 1f) {
                 s.line(f.left, y, f.left + f.width, y, p.grid, 1.5f, true);
             }
             s.text(formatTick(yVal), f.left - 12f * fs, y + 8f * fs, p.text, 22f * fs,
                     GraphSurface.Align.RIGHT, false, 0);
-
-            float x = f.left + ratio * f.width;
-            double xVal = f.minX + ratio * (f.maxX - f.minX);
-            if (p.showGrid && i > 0 && i < TICK_COUNT) {
+        }
+        for (double xVal : niceTicks(f.minX, f.maxX, TICK_COUNT)) {
+            float x = f.left + (float) ((xVal - f.minX) / (f.maxX - f.minX)) * f.width;
+            if (p.showGrid && x > f.left + 1f && x < f.left + f.width - 1f) {
                 s.line(x, f.top, x, f.top + f.height, p.grid, 1.5f, true);
             }
             if (spec.isShowXTickLabels()) {
@@ -200,6 +201,26 @@ public final class GraphRenderer {
                         GraphSurface.Align.CENTER, false, 0);
             }
         }
+    }
+
+    /**
+     * Tick values at round steps (1, 2, 2.5 or 5 times a power of ten) inside [min, max],
+     * so a time axis reads 122, 124, 126 rather than 122.2, 123.7.
+     */
+    public static double[] niceTicks(double min, double max, int target) {
+        if (!(max > min) || Double.isInfinite(max - min)) return new double[]{min};
+        double raw = (max - min) / Math.max(1, target);
+        double mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        double norm = raw / mag;
+        double step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+        double first = Math.ceil(min / step - 1e-9) * step;
+        java.util.List<Double> out = new java.util.ArrayList<>();
+        for (double v = first; v <= max + step * 1e-9 && out.size() < 50; v += step) {
+            out.add(Math.abs(v) < step * 1e-9 ? 0.0 : v);
+        }
+        double[] r = new double[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
     }
 
     private static void drawLayer(GraphLayer layer, GraphSurface s, GraphPalette p, Frame f) {
@@ -395,6 +416,13 @@ public final class GraphRenderer {
         float swatch = LEGEND_SWATCH * fs;
         float gap = 26f * fs;
 
+        java.util.List<GraphLayer> unique = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (GraphLayer layer : layers) {
+            if (seen.add(layer.getLegendLabel() + "\u0000" + layer.getColorIndex())) unique.add(layer);
+        }
+        layers = unique;
+
         if (position == LegendPosition.RIGHT) {
             float x = f.left + f.width + 16f;
             float y = f.top + 24f * fs;
@@ -451,8 +479,13 @@ public final class GraphRenderer {
         if (a >= 1e6 || (a > 0 && a < 1e-4)) {
             return String.format(Locale.US, "%.1e", v);
         }
-        if (a >= 1000) return String.format(Locale.US, "%.0f", v);
+        if (a >= 1000 || (a >= 1 && Math.abs(v - Math.rint(v)) < 1e-9 * a)) {
+            return String.format(Locale.US, "%.0f", v);
+        }
         if (a >= 1) return String.format(Locale.US, "%.1f", v);
-        return String.format(Locale.US, "%.2f", v);
+        if (a == 0) return "0";
+        if (a >= 0.01) return String.format(Locale.US, "%.2f", v);
+        // Densities and similar small scales: keep three significant digits.
+        return String.format(Locale.US, "%.3g", v);
     }
 }

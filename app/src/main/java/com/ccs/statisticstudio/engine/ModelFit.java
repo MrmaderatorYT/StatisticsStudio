@@ -115,6 +115,24 @@ public class ModelFit {
                         return "Pr(" + depVar + ")";
                     }
                 };
+            case "cloglog":
+                return new ResponseFunction() {
+                    @Override
+                    public double mean(double eta) {
+                        return -Math.expm1(-Math.exp(Math.min(700, eta)));
+                    }
+
+                    @Override
+                    public double derivative(double eta) {
+                        double e = Math.exp(Math.min(700, eta));
+                        return e * Math.exp(-e);
+                    }
+
+                    @Override
+                    public String label() {
+                        return "Pr(" + depVar + ")";
+                    }
+                };
             case "poisson":
             case "nbreg":
                 return new ResponseFunction() {

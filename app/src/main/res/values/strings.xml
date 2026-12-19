@@ -327,4 +327,18 @@
     <string name="title_export_csv">Export dataset as CSV</string>
     <string name="dialog_cell_title">%1$s (Row %2$d)</string>
     <string name="clipboard_cell_value">Cell value</string>
+    <!-- Project backup / restore (data_io) -->
+    <string name="btn_backup_project">Back up</string>
+    <string name="btn_restore_project">Restore</string>
+    <string name="msg_backup_no_project">No active project to back up</string>
+    <string name="msg_backup_done">Project \"%1$s\" backed up (%2$d files)</string>
+    <string name="msg_backup_failed">Backup failed: %1$s</string>
+    <string name="msg_restore_done">Project \"%1$s\" restored</string>
+    <string name="msg_restore_failed">Restore failed: %1$s</string>
+    <string name="menu_example_scripts">Example scripts…</string>
+    <string name="title_example_scripts">Example do-files</string>
+    <string name="msg_no_examples">No example scripts are bundled</string>
+    <string name="widget_recent_project_label">Recent project</string>
+    <string name="widget_recent_project_desc">Opens the most recently used Statistics Studio project</string>
+    <string name="widget_no_project">No project yet</string>
 </resources>

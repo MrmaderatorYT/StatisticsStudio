@@ -30,6 +30,16 @@ public class GraphSpec implements Serializable {
     private double maxY = Double.NaN;
     private boolean rangesComputed;
 
+    /** Optional custom painter for non-twoway charts (bar, pie, matrix, coefplot). */
+    private GraphPainter painter;
+
+    public GraphPainter getPainter() { return painter; }
+
+    public GraphSpec setPainter(GraphPainter painter) {
+        this.painter = painter;
+        return this;
+    }
+
     public GraphSpec addLayer(GraphLayer layer) {
         if (layer != null && !layer.isEmpty()) {
             layer.setColorIndex(layers.size());
@@ -44,7 +54,7 @@ public class GraphSpec implements Serializable {
     }
 
     public boolean isEmpty() {
-        return layers.isEmpty();
+        return layers.isEmpty() && painter == null;
     }
 
     public String getTitle() { return title; }

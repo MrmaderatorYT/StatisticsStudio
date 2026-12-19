@@ -152,6 +152,7 @@ public class MainActivity extends AppCompatActivity
     private final android.os.Handler mainHandler = new android.os.Handler(Looper.getMainLooper());
     private ExecutionContext executionContext;
     private CommandHistoryManager historyManager;
+    private com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup consoleAutocomplete;
     /**
      * Drives the Review and Variables panels of the Studio layout. On a phone the panels
      * are absent, the controller reports itself inactive, and every call becomes a no-op.
@@ -170,7 +171,10 @@ public class MainActivity extends AppCompatActivity
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            // Edge-to-edge ignores adjustResize, so lift the input bar above the keyboard here.
+            int imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right,
+                    Math.max(systemBars.bottom, imeBottom));
             return insets;
         });
 
@@ -287,7 +291,18 @@ public class MainActivity extends AppCompatActivity
         });
 
         setupInputHandlers();
+        consoleAutocomplete = com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup.attach(
+                etCommandInput, MainActivity::activeVariableNames);
         setupOverflowMenu();
+        // Tablet (sw720dp) header tabs; absent on phones, which use the bottom bar.
+        android.view.View menuAnalysis = findViewById(R.id.btnMenuAnalysis);
+        if (menuAnalysis != null) menuAnalysis.setOnClickListener(v -> showCommandBuilder());
+        android.view.View menuData = findViewById(R.id.btnMenuData);
+        if (menuData != null) menuData.setOnClickListener(v -> openFromHeader(
+                com.ccs.statisticstudio.ui.DataBrowserActivity.class));
+        android.view.View menuScript = findViewById(R.id.btnMenuScript);
+        if (menuScript != null) menuScript.setOnClickListener(v -> openFromHeader(
+                com.ccs.statisticstudio.ui.DoFileActivity.class));
         navigationBar = NavigationBar.attach(this, NavigationBar.Destination.CONSOLE);
         updateSuggestions();
 
@@ -729,7 +744,15 @@ public class MainActivity extends AppCompatActivity
         return super.onContextItemSelected(item);
     }
 
+    /** Variable names of the shared session's dataset, for autocomplete. */
+    public static List<String> activeVariableNames() {
+        ExecutionContext ctx = sSharedContext;
+        if (ctx == null || ctx.getActiveDataFrame() == null) return new ArrayList<>();
+        return ctx.getActiveDataFrame().getColumnNames();
+    }
+
     private void submitCommand() {
+        if (consoleAutocomplete != null) consoleAutocomplete.dismiss();
         String cmd = etCommandInput.getText().toString().trim();
         if (cmd.isEmpty()) return;
 
@@ -1000,5 +1023,12 @@ public class MainActivity extends AppCompatActivity
                 }
             }
         }
+    }
+
+    private void openFromHeader(Class<?> destination) {
+        android.content.Intent intent = new android.content.Intent(this, destination);
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
     }
 }

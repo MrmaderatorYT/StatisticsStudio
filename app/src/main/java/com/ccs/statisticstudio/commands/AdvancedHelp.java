@@ -68,6 +68,7 @@ public final class AdvancedHelp {
     }
 
     private static final Map<String, Page> PAGES = new LinkedHashMap<>();
+    static { RobustDescHelp.register(PAGES); }
 
     static {
         // ---- Extended generation and the by: prefix ----
@@ -438,6 +439,20 @@ public final class AdvancedHelp {
                         "robust - Huber/White standard errors."},
                 new String[]{"mlogit occupation education age, baseoutcome(1)"}));
 
+        PAGES.put("regress", new Page(
+                "Linear regression",
+                "regress depvar [indepvars] [if] [in] [weight] [, robust vce(vcetype)]",
+                "Fits a linear model by ordinary least squares and reports the ANOVA table, R-squared, "
+                        + "coefficients, standard errors, t statistics and confidence intervals. "
+                        + "Results are kept in e() for predict, test, estat and esttab.",
+                new String[]{
+                        "robust - Huber/White heteroskedasticity-robust standard errors.",
+                        "vce(cluster v | bootstrap | jackknife) - Alternative variance estimators."},
+                new String[]{
+                        "regress price mpg weight",
+                        "regress price mpg foreign, robust",
+                        "regress price mpg, vce(bootstrap, reps(100) seed(1))"}));
+
         PAGES.put("ivregress", new Page(
                 "Instrumental-variables regression",
                 "ivregress 2sls depvar [exogvars] (endogvars = instruments) [if] [in] [, robust]",
@@ -596,7 +611,10 @@ public final class AdvancedHelp {
                         + "prediction is produced wherever they are complete — including "
                         + "observations the model was not fitted on. The regression diagnostics "
                         + "are defined through the hat matrix of least squares and are therefore "
-                        + "available only after a linear fit.",
+                        + "available only after a linear fit. After arima and var, predict uses "
+                        + "the time-series predictor: see help arima (xb, y, residuals, "
+                        + "yresiduals, mse, dynamic(), t0(), structural) and help var "
+                        + "(equation(), xb, residuals, stdp).",
                 new String[]{
                         "xb - Linear prediction.",
                         "pr - Predicted probability; with outcome(#) after an ordered or multinomial model.",
@@ -763,33 +781,7 @@ public final class AdvancedHelp {
                         "twoway (scatter price weight) (lfitci price weight), title(\"Price and weight\")",
                         "graph export figure.svg, replace"}));
 
-        PAGES.put("graph", new Page(
-                "Export the current graph",
-                "graph export filename.{png|svg|pdf} [, width(#) height(#) scale(#) dpi(#)\n"
-                        + "    background(none|white|theme|#RRGGBB) scheme(name) linewidth(#)\n"
-                        + "    fontscale(#) legend(bottom|top|right|off) nogrid replace]",
-                "Writes the most recent graph (twoway, scatter, line, histogram or box) to a file, "
-                        + "laid out by the same renderer that drew it on screen. The format follows "
-                        + "the extension: PNG for images, SVG for vector figures that stay sharp in "
-                        + "LaTeX or Word, PDF for print. background(none) gives a PNG with a real "
-                        + "alpha channel and an SVG without a background rectangle. Defaults come "
-                        + "from the graph rendering settings, on a white background. The Download "
-                        + "button on any graph opens the same options with a live preview.",
-                new String[]{
-                        "width(#), height(#) - Size in pixels, 100 to 8000; one alone keeps 8:5.",
-                        "scale(#) - Text and line scale; by default it grows with the size.",
-                        "dpi(#) - Print resolution stored in a PNG and used for the PDF page size.",
-                        "background(none|white|theme|#RRGGBB) - Canvas fill; none is transparent.",
-                        "scheme(name) - default, s2color, okabeito (colour-blind safe), grayscale, mono.",
-                        "linewidth(#), fontscale(#) - Multipliers for lines and text.",
-                        "legend(bottom|top|right|off) - Legend placement.",
-                        "nogrid - Leave out the grid lines.",
-                        "replace - Overwrite an existing file."},
-                new String[]{
-                        "twoway (scatter price weight) (lfit price weight)",
-                        "graph export price_weight.svg, replace",
-                        "graph export figure.png, width(1920) background(none) replace",
-                        "graph export figure.pdf, scheme(okabeito) dpi(300) replace"}));
+        // "graph" (including graph export) is registered by GraphHelp.
 
         PAGES.put("local", new Page(
                 "Define a local macro",
@@ -864,6 +856,13 @@ public final class AdvancedHelp {
                         "summarize price",
                         "display \"mean price is \" r(mean)",
                         "display 2 + 2"}));
+        NonparamHelp.register(PAGES);
+    }
+
+    static {
+        TimeSeriesHelp.register(PAGES);
+        RegressionsHelp.register(PAGES);
+        DataIoHelp.addPages(PAGES);
     }
 
     private AdvancedHelp() {
@@ -885,6 +884,11 @@ public final class AdvancedHelp {
         return lines;
     }
 
+    /** Every command that has a reference page, in registration order. */
+    public static java.util.List<String> topics() {
+        return new java.util.ArrayList<>(PAGES.keySet());
+    }
+
     /** True when a reference page exists for {@code command}. */
     public static boolean has(String command) {
         return command != null && PAGES.containsKey(command.trim().toLowerCase(Locale.US));
@@ -894,7 +898,7 @@ public final class AdvancedHelp {
     public static String page(String command) {
         if (command == null) return null;
         String key = command.trim().toLowerCase(Locale.US);
-        Page p = PAGES.get(key);
+        Page p = AdvancedHelpUk.localize(key, PAGES.get(key));
         return (p != null) ? p.render(key) : null;
     }
 
@@ -997,4 +1001,6 @@ public final class AdvancedHelp {
                 + "\n"
                 + "  Type \"help <command>\" for the full page on any command above.\n";
     }
+
+    static { GraphHelp.register(PAGES); }
 }
