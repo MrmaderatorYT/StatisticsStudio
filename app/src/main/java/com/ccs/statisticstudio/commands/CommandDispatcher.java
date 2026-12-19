@@ -1596,13 +1596,26 @@ public class CommandDispatcher {
             if (page == null) {
                 page = AdvancedHelp.page(vars.get(0));
             }
+            // Aliases such as bysort, restore or pwd share a page with their family.
+            String resolved = com.ccs.statisticstudio.help.HelpCatalog.resolveName(vars.get(0));
+            if (page == null && resolved != null) {
+                page = AdvancedHelp.page(resolved);
+            }
             if (page != null) {
+                // The related pages close the page, so the console can link onward.
+                com.ccs.statisticstudio.help.HelpCatalog catalog =
+                        com.ccs.statisticstudio.help.HelpCatalog.get("en");
+                com.ccs.statisticstudio.help.HelpTopic t =
+                        catalog.find(resolved != null ? resolved : topic);
+                if (t != null) page = page + catalog.renderConsoleSeeAlso(t);
                 context.log(page);
                 return;
             }
         }
 
         StringBuilder sb = new StringBuilder();
+        // The categorised index comes first: it is the part that leads somewhere.
+        sb.append(com.ccs.statisticstudio.help.HelpCatalog.get("en").renderConsoleIndex());
         sb.append("\nStatistics Studio Quick Help:\n");
         sb.append("-------------------------------------------------------------\n");
         sb.append("  shortcuts                       - View full keyboard & mouse shortcuts cheat sheet\n");
@@ -1651,6 +1664,8 @@ public class CommandDispatcher {
         sb.append("    Ctrl + L                  Clear terminal screen (cls)\n");
         sb.append("    Ctrl + H                  Show Command History review sheet\n");
         sb.append("    Ctrl + K / F1             Show Shortcuts dialog\n");
+        sb.append("    Ctrl + Q                  Open help for the command at the cursor\n");
+        sb.append("    Long-press a command      Open its help page\n");
         sb.append("    Ctrl + Plus / Minus       Zoom In / Out font size (8sp - 30sp)\n");
         sb.append("    Ctrl + 0                  Reset font size to default\n\n");
         sb.append("  [Navigation & Workspaces]\n");

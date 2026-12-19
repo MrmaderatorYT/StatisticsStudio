@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A category heading in the help index. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="@dimen/space_3"
+    android:paddingEnd="@dimen/space_3"
+    android:paddingTop="@dimen/space_4"
+    android:paddingBottom="@dimen/space_1"
+    android:textAppearance="@style/TextAppearance.StatisticStudio.ColumnHeader"
+    android:textColor="?attr/colorTertiary"
+    android:accessibilityHeading="true"
+    tools:text="Regression" />

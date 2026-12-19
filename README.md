@@ -7,6 +7,7 @@ An Android application for offline statistics and econometrics. Explore datasets
 - Project workspaces, CSV import, and built-in sample datasets.
 - Descriptive statistics, regression, and other econometric models.
 - A command console, script editor, and chart export.
+- Interactive help: a searchable command reference with runnable examples, quick-start guides on the welcome screen, and clickable `help` output in the console.
 - Phone and tablet layouts, with compact navigation in portrait mode.
 - Light, dark, AMOLED, and classic themes; English and Ukrainian resources.
 - Local data processing with Java and C++ engines.

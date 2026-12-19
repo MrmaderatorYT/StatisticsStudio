@@ -3,6 +3,8 @@ package com.ccs.statisticstudio.ui.console;
 import android.content.Context;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,6 +20,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.ccs.statisticstudio.R;
 import com.ccs.statisticstudio.engine.DesignMatrix;
 import com.ccs.statisticstudio.engine.RegressionResult;
+import com.ccs.statisticstudio.help.HelpCatalog;
+import com.ccs.statisticstudio.help.HelpLinker;
 import com.ccs.statisticstudio.theme.ThemeManager;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -51,7 +55,19 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
 
         /** The dataset a single-plot graph should be drawn from. */
         com.ccs.statisticstudio.model.DataFrame getDataFrame();
+
+        /** Run several lines — a loop or a program from a help page — as one script. */
+        default void onRunScript(String script) {
+            onRunCommand(script);
+        }
+
+        /** Open the help browser at a command's page. */
+        default void onOpenHelp(String topic) {
+        }
     }
+
+    /** Marks a chip that opens the help browser rather than typing a command. */
+    private static final String HELP_PREFIX = "\u0000help:";
 
     private final List<ConsoleEntry> entries;
     private final Listener listener;
@@ -170,7 +186,18 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
                 bindEstimation(ctx, estimation);
             } else if (hasText) {
                 text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, monoTextSize);
-                text.setText(colourise(ctx, entry));
+                CharSequence body = colourise(ctx, entry);
+                if (HelpLinker.isHelpCommand(entry.command)) {
+                    // Help output is for acting on: examples and page names are links.
+                    // Selectable text swallows link taps, so the two are exclusive.
+                    text.setTextIsSelectable(false);
+                    text.setText(linkHelp(ctx, (SpannableStringBuilder) body));
+                    text.setMovementMethod(LinkMovementMethod.getInstance());
+                } else {
+                    // Turning selection back on also restores its movement method.
+                    text.setTextIsSelectable(true);
+                    text.setText(body);
+                }
             }
 
             bindActions(ctx, entry);
@@ -349,10 +376,85 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
             return row;
         }
 
+        /** Lays tappable spans over the examples and page names of a help card. */
+        private CharSequence linkHelp(Context ctx, SpannableStringBuilder sb) {
+            int linkColor = ThemeManager.getTerminalCommandColor(ctx);
+            for (HelpLinker.Link link : HelpLinker.findLinks(sb.toString())) {
+                if (link.end > sb.length()) continue;
+                final HelpLinker.Link target = link;
+                sb.setSpan(new ClickableSpan() {
+                    @Override
+                    public void onClick(@NonNull View widget) {
+                        if (target.kind == HelpLinker.Kind.TOPIC) {
+                            listener.onRunCommand("help " + target.value);
+                        } else {
+                            showExampleActions((TextView) widget, target);
+                        }
+                    }
+
+                    @Override
+                    public void updateDrawState(@NonNull android.text.TextPaint ds) {
+                        ds.setColor(linkColor);
+                        ds.setUnderlineText(target.kind == HelpLinker.Kind.TOPIC);
+                    }
+                }, link.start, link.end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            return sb;
+        }
+
+        /** Run, type in or copy a tapped example, from a menu opened on its line. */
+        private void showExampleActions(TextView widget, HelpLinker.Link link) {
+            Context ctx = widget.getContext();
+            boolean multiLine = link.value.contains("\n");
+            List<String> labels = new ArrayList<>();
+            labels.add(ctx.getString(R.string.help_action_run));
+            if (!multiLine) labels.add(ctx.getString(R.string.help_action_insert));
+            labels.add(ctx.getString(R.string.help_action_copy));
+
+            android.widget.ListPopupWindow popup = new android.widget.ListPopupWindow(ctx);
+            popup.setAdapter(new android.widget.ArrayAdapter<>(ctx,
+                    android.R.layout.simple_list_item_1, labels));
+            popup.setAnchorView(widget);
+            popup.setModal(true);
+            popup.setContentWidth(ctx.getResources().getDimensionPixelSize(R.dimen.pane_rail_width));
+            android.text.Layout layout = widget.getLayout();
+            if (layout != null) {
+                // Under the tapped line rather than under the whole, possibly tall, card.
+                int line = layout.getLineForOffset(link.start);
+                int x = (int) layout.getPrimaryHorizontal(link.start) + widget.getTotalPaddingLeft();
+                popup.setHorizontalOffset(x);
+                popup.setVerticalOffset(layout.getLineBottom(line) + widget.getTotalPaddingTop()
+                        - widget.getHeight());
+            }
+            popup.setOnItemClickListener((parent, view, position, id) -> {
+                String label = labels.get(position);
+                if (label.equals(ctx.getString(R.string.help_action_run))) {
+                    if (multiLine) listener.onRunScript(link.value);
+                    else listener.onRunCommand(link.value);
+                } else if (label.equals(ctx.getString(R.string.help_action_insert))) {
+                    listener.onInsertCommand(link.value);
+                } else {
+                    listener.onCopy(link.value);
+                }
+                popup.dismiss();
+            });
+            popup.show();
+        }
+
         /** Suggested next commands, plus the switch back to Stata's own text. */
         private void bindActions(Context ctx, ConsoleEntry entry) {
             actions.removeAllViews();
             List<String[]> suggestions = new ArrayList<>();
+
+            // A help card offers the full, interactive page in the help browser.
+            String helpTopic = null;
+            if (HelpLinker.isHelpCommand(entry.command)) {
+                String[] parts = entry.command.trim().split("\\s+");
+                helpTopic = parts.length > 1 ? HelpCatalog.resolveName(parts[1]) : "";
+                if (helpTopic != null) {
+                    suggestions.add(new String[]{ctx.getString(R.string.help_open_page), HELP_PREFIX + helpTopic});
+                }
+            }
 
             if (entry.getEstimation() != null) {
                 suggestions.add(new String[]{
@@ -381,6 +483,10 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
                         entry.setShowRawText(!entry.isShowRawText());
                         notifyItemChanged(getAdapterPosition());
                     });
+                } else if (suggestion[1].startsWith(HELP_PREFIX)) {
+                    String topic = suggestion[1].substring(HELP_PREFIX.length());
+                    chip.setChipIconResource(R.drawable.ic_help_outline_24);
+                    chip.setOnClickListener(v -> listener.onOpenHelp(topic.isEmpty() ? null : topic));
                 } else {
                     String command = suggestion[1];
                     chip.setTypeface(android.graphics.Typeface.MONOSPACE);

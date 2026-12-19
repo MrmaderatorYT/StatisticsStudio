@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A quick-start guide on the welcome screen; tapping it opens the guide's steps. -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.StatisticStudio.ResultCard"
+    android:layout_width="168dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/space_2"
+    android:clickable="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/space_3">
+
+        <ImageView
+            android:id="@+id/ivQuickStartIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            app:tint="?attr/colorPrimary"
+            android:contentDescription="@null"
+            tools:src="@drawable/ic_table_chart_24" />
+
+        <TextView
+            android:id="@+id/tvQuickStartTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:textSize="@dimen/text_control"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="?attr/colorOnSurface"
+            android:maxLines="1"
+            android:ellipsize="end"
+            tools:text="First regression" />
+
+        <TextView
+            android:id="@+id/tvQuickStartSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lines="2"
+            android:ellipsize="end"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+            tools:text="Summarise, fit, predict" />
+
+        <TextView
+            android:id="@+id/tvQuickStartSteps"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.ColumnHeader"
+            android:textColor="?attr/colorTertiary"
+            tools:text="Steps: 4" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

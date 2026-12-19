@@ -30,6 +30,28 @@ public final class AdvancedHelp {
             this.examples = examples;
         }
 
+        public String getTitle() {
+            return title;
+        }
+
+        public String getSyntax() {
+            return syntax;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+
+        /** Each option as written: {@code "term - explanation"}, or a bare sentence. */
+        public String[] getOptions() {
+            return options.clone();
+        }
+
+        /** Example lines, in order; a block such as a loop spans several lines. */
+        public String[] getExamples() {
+            return examples.clone();
+        }
+
         /** Renders the page in the fixed-width layout the results terminal expects. */
         public String render(String commandName) {
             StringBuilder sb = new StringBuilder();
@@ -108,7 +130,7 @@ public final class AdvancedHelp {
                 new String[]{
                         "bysort foreign: summarize price",
                         "bysort id (year): gen growth = sales - sales[_n-1]",
-                        "by rep78: egen groupMean = mean(price)"}));
+                        "bysort rep78: egen groupMean = mean(price)"}));
 
         // ---- Data management ----
         PAGES.put("import", new Page(
@@ -291,7 +313,7 @@ public final class AdvancedHelp {
                 new String[]{},
                 new String[]{
                         "assert price > 0",
-                        "assert rep78 < . if foreign == 1"}));
+                        "assert price < . if foreign == 1"}));
 
         PAGES.put("preserve", new Page(
                 "Save and restore the data in memory",
@@ -496,8 +518,8 @@ public final class AdvancedHelp {
                 new String[]{},
                 new String[]{
                         "anova price rep78",
-                        "anova price rep78 foreign rep78#foreign",
-                        "anova price rep78 c.mpg"}));
+                        "anova mpg foreign c.weight foreign#c.weight",
+                        "anova price foreign c.weight"}));
 
         PAGES.put("xtset", new Page(
                 "Declare data to be panel data",
@@ -508,7 +530,7 @@ public final class AdvancedHelp {
                         + "the report states whether the panel is strongly balanced, weakly "
                         + "balanced or unbalanced.",
                 new String[]{"delta(#) - Spacing between consecutive time periods; the default is 1."},
-                new String[]{"xtset country year", "xtset firm quarter, delta(1)"}));
+                new String[]{"xtset idcode year", "xtset firm quarter, delta(1)"}));
 
         PAGES.put("xtreg", new Page(
                 "Fixed-, between- and random-effects linear models for panel data",
@@ -526,9 +548,9 @@ public final class AdvancedHelp {
                         "robust - Huber/White heteroskedasticity-consistent standard errors.",
                         "cluster(panelvar) - Standard errors clustered on the panel identifier."},
                 new String[]{
-                        "xtset country year",
-                        "xtreg gdp investment openness, fe",
-                        "xtreg gdp investment openness, re robust"}));
+                        "xtset idcode year",
+                        "xtreg ln_wage grade age tenure union, fe",
+                        "xtreg ln_wage grade age tenure union, re robust"}));
 
         PAGES.put("hausman", new Page(
                 "Hausman specification test",
@@ -539,9 +561,9 @@ public final class AdvancedHelp {
                         + "both models with estimates store before running the test.",
                 new String[0],
                 new String[]{
-                        "xtreg gdp investment, fe",
+                        "xtreg ln_wage age tenure union, fe",
                         "estimates store fe",
-                        "xtreg gdp investment, re",
+                        "xtreg ln_wage age tenure union, re",
                         "estimates store re",
                         "hausman fe re"}));
 
@@ -551,7 +573,7 @@ public final class AdvancedHelp {
                 "Reports how many panels the declared data contain, how many observations each "
                         + "one contributes, and whether the panel is balanced.",
                 new String[0],
-                new String[]{"xtset country year", "xtdescribe"}));
+                new String[]{"xtset idcode year", "xtdescribe"}));
 
         PAGES.put("logit", new Page(
                 "Logistic regression for a binary outcome",
@@ -758,6 +780,10 @@ public final class AdvancedHelp {
                         "mtitles(\"...\") - Custom column headings.",
                         "replace - Overwrite an existing output file."},
                 new String[]{
+                        "regress price mpg",
+                        "estimates store m1",
+                        "regress price mpg weight",
+                        "estimates store m2",
                         "esttab m1 m2",
                         "esttab m1 m2 using table1.tex, replace title(\"Determinants of price\")",
                         "esttab m1 m2 using table1.csv, replace"}));
@@ -912,6 +938,12 @@ public final class AdvancedHelp {
         return (p != null) ? p.render(key) : null;
     }
 
+    /** The raw page for {@code command}, or {@code null}; used by the interactive help browser. */
+    public static Page get(String command) {
+        if (command == null) return null;
+        return PAGES.get(command.trim().toLowerCase(Locale.US));
+    }
+
     /** The one-line summary block appended to the overall {@code help} listing. */
     public static String summary() {
         return "\n"
@@ -1012,5 +1044,10 @@ public final class AdvancedHelp {
                 + "  Type \"help <command>\" for the full page on any command above.\n";
     }
 
-    static { GraphHelp.register(PAGES); }
+    static {
+        GraphHelp.register(PAGES);
+        // Pages for the original core commands, so every command has a page to open. Runs
+        // last: a page written alongside a newer implementation wins over these.
+        CoreHelp.register(PAGES);
+    }
 }

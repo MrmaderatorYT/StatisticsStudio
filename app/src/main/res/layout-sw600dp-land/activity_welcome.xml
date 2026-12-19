@@ -279,6 +279,8 @@
                 style="@style/Widget.Material3.Button.TonalButton" />
         </LinearLayout>
 
+        <include layout="@layout/view_getting_started" />
+
         <!-- Project List / Recycler -->
         <FrameLayout
             android:layout_width="match_parent"

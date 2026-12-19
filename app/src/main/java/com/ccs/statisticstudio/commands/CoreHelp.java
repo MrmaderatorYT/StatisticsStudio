@@ -1,0 +1,346 @@
+package com.ccs.statisticstudio.commands;
+
+import java.util.Map;
+
+/**
+ * Reference pages for the original core commands.
+ *
+ * <p>{@link AdvancedHelp} began with the commands added later, so the most used commands
+ * of all — {@code summarize}, {@code regress}, {@code generate} — printed nothing for
+ * {@code help regress}. The interactive help browser needs a page for every command it
+ * lists, and these fill that gap in the same shape: title, syntax, description, options
+ * and examples that run on the bundled sample datasets.
+ */
+final class CoreHelp {
+
+    private CoreHelp() {
+    }
+
+    private static void put(Map<String, AdvancedHelp.Page> pages, String name, String title,
+                            String syntax, String description, String[] options, String[] examples) {
+        // A page written alongside a newer implementation wins over this one.
+        if (!pages.containsKey(name)) {
+            pages.put(name, new AdvancedHelp.Page(title, syntax, description, options, examples));
+        }
+    }
+
+    static void register(Map<String, AdvancedHelp.Page> pages) {
+        // ---- Files and sample data ----
+        put(pages, "sysuse", "Load a bundled example dataset",
+                "sysuse name",
+                "Loads one of the datasets shipped with the app, replacing the data in memory. "
+                        + "auto is the 1978 automobile data used throughout the examples, census "
+                        + "holds 1980 census figures by state, nlsw_panel is a synthetic wage panel of "
+                        + "400 women over five waves, and tsmacro holds synthetic quarterly "
+                        + "macro series from 1995q1 to 2024q4.",
+                new String[]{
+                        "auto - 74 car models: price, mpg, weight, foreign and more.",
+                        "census - 50 US states: population, median age, marriages, divorces.",
+                        "nlsw_panel - 400 women x 5 waves: ln_wage, age, grade, tenure, union, south.",
+                        "tsmacro - 120 quarters: gdp, growth, inflation, interest."},
+                new String[]{
+                        "sysuse auto",
+                        "sysuse census",
+                        "sysuse nlsw_panel",
+                        "sysuse tsmacro"});
+
+        put(pages, "use", "Open a dataset from the project",
+                "use filename [, clear]",
+                "Opens a .dta or .csv file from the active project folder. When both forms "
+                        + "exist under the same name the binary .dta file is preferred.",
+                new String[]{
+                        "clear - Replace the data in memory even if it has unsaved changes."},
+                new String[]{
+                        "use auto.csv, clear",
+                        "use survey.dta"});
+
+        put(pages, "save", "Save the dataset to the project",
+                "save filename [, replace]",
+                "Writes the dataset in memory to the active project folder. A name ending in "
+                        + ".dta writes a binary Stata file; anything else is written as CSV.",
+                new String[]{
+                        "replace - Overwrite a file that already exists."},
+                new String[]{
+                        "save cleaned.csv, replace",
+                        "save cleaned.dta, replace"});
+
+        put(pages, "cd", "Change the project or working directory",
+                "cd [\"folder\"]\npwd\ndir",
+                "cd switches to another project or a folder inside the current one; with no "
+                        + "argument it prints the working directory, like pwd. dir lists the files "
+                        + "in the current folder.",
+                new String[0],
+                new String[]{
+                        "pwd",
+                        "dir"});
+
+        put(pages, "do", "Run a do-file script",
+                "do filename.do",
+                "Runs every command in a script file from the project folder, including loops, "
+                        + "programs and conditional blocks. The do-file editor opens with Ctrl+D.",
+                new String[0],
+                new String[]{
+                        "do analysis.do"});
+
+        // ---- Describing data ----
+        put(pages, "describe", "Describe the variables in memory",
+                "describe [varlist]",
+                "Lists every variable with its storage type, display format and label, "
+                        + "together with the number of observations.",
+                new String[0],
+                new String[]{
+                        "describe",
+                        "describe price mpg"});
+
+        put(pages, "summarize", "Summary statistics",
+                "summarize [varlist] [if] [in] [, detail]",
+                "Reports the number of non-missing observations, mean, standard deviation, "
+                        + "minimum and maximum of each variable. With detail it adds percentiles, "
+                        + "variance, skewness and kurtosis. Results are stored in r().",
+                new String[]{
+                        "detail - Percentiles, variance, skewness and kurtosis as well."},
+                new String[]{
+                        "summarize",
+                        "summarize price mpg weight",
+                        "summarize price, detail",
+                        "summarize price if foreign == 1"});
+
+        put(pages, "list", "List observations",
+                "list [varlist] [in range]",
+                "Prints the values of the listed variables. Without a range the first ten "
+                        + "observations are shown; use in to choose others.",
+                new String[0],
+                new String[]{
+                        "list make price mpg in 1/5",
+                        "list"});
+
+        put(pages, "correlate", "Correlation matrix",
+                "correlate [varlist]",
+                "Pearson correlation coefficients between every pair of the listed variables, "
+                        + "computed on the observations where all of them are present.",
+                new String[0],
+                new String[]{
+                        "correlate price mpg weight",
+                        "correlate"});
+
+        // ---- Creating and changing variables ----
+        put(pages, "generate", "Create a new variable",
+                "generate newvar = exp [if] [in]",
+                "Creates a variable from an expression. Expressions can use arithmetic, "
+                        + "comparisons, functions such as ln(), sqrt() and runiform(), observation "
+                        + "subscripts like price[_n-1], and time-series operators after tsset.",
+                new String[0],
+                new String[]{
+                        "generate lnprice = ln(price)",
+                        "generate heavy = weight > 3000",
+                        "generate ratio = price / weight if foreign == 1"});
+
+        put(pages, "replace", "Change the values of an existing variable",
+                "replace var = exp [if] [in]",
+                "Overwrites values of a variable that already exists, optionally only where "
+                        + "a condition holds, and reports how many values changed.",
+                new String[0],
+                new String[]{
+                        "generate priceK = price / 1000",
+                        "replace priceK = . if price > 10000"});
+
+        put(pages, "drop", "Remove variables or observations",
+                "drop varlist\ndrop if exp\ndrop in range\ndrop _all",
+                "Removes variables from the dataset, or observations that satisfy a condition "
+                        + "or fall in a range. keep does the opposite.",
+                new String[0],
+                new String[]{
+                        "drop if rep78 == .",
+                        "drop headroom trunk"});
+
+        put(pages, "keep", "Keep only some variables or observations",
+                "keep varlist\nkeep if exp\nkeep in range",
+                "Keeps the listed variables, or the observations that satisfy a condition, and "
+                        + "discards everything else.",
+                new String[0],
+                new String[]{
+                        "keep make price mpg weight foreign",
+                        "keep if foreign == 0"});
+
+        put(pages, "sort", "Sort the observations",
+                "sort varlist",
+                "Arranges the observations in ascending order of the listed variables. For a "
+                        + "descending order use gsort.",
+                new String[0],
+                new String[]{
+                        "sort price",
+                        "sort foreign mpg"});
+
+        put(pages, "clear", "Discard the data in memory",
+                "clear",
+                "Removes the dataset, its labels and the stored estimates from memory.",
+                new String[0],
+                new String[]{
+                        "clear"});
+
+        put(pages, "encode", "Turn a text variable into labelled numbers",
+                "encode strvar, generate(newvar)",
+                "Creates a numeric variable with one code per distinct text value and attaches "
+                        + "a value label, so the variable can be used in tables and as a factor.",
+                new String[]{
+                        "generate(newvar) - Name of the numeric variable to create (required)."},
+                new String[]{
+                        "encode make, generate(makeId)"});
+
+        put(pages, "label", "Label a variable",
+                "label variable varname \"text\"",
+                "Attaches a descriptive label that describe and the output tables show next to "
+                        + "the variable name.",
+                new String[0],
+                new String[]{
+                        "label variable price \"Price in 1978 dollars\""});
+
+        put(pages, "browse", "Open the data browser",
+                "browse",
+                "Opens the full-screen spreadsheet view of the data, where cells can be read, "
+                        + "edited and copied. Ctrl+B opens it from the console.",
+                new String[0],
+                new String[]{
+                        "browse"});
+
+        // ---- Statistical tests ----
+        put(pages, "ttest", "Student's t tests",
+                "ttest varname == #\nttest varname, by(groupvar) [unequal]",
+                "The one-sample form tests whether the mean of a variable equals a number. "
+                        + "The two-sample form compares the means of two groups defined by "
+                        + "groupvar, assuming equal variances unless unequal is given.",
+                new String[]{
+                        "by(groupvar) - Variable that splits the sample into two groups.",
+                        "unequal - Welch's test, without assuming equal variances."},
+                new String[]{
+                        "ttest mpg == 20",
+                        "ttest price, by(foreign)",
+                        "ttest price, by(foreign) unequal"});
+
+        put(pages, "test", "Wald test of linear hypotheses",
+                "test exp = exp\ntest varlist",
+                "After an estimation command, tests linear restrictions on the coefficients, "
+                        + "such as one coefficient being zero or two being equal.",
+                new String[0],
+                new String[]{
+                        "regress price mpg weight",
+                        "test mpg = 0",
+                        "test mpg = weight"});
+
+        // ---- Graphs ----
+        put(pages, "scatter", "Scatter plot",
+                "scatter yvar xvar",
+                "Plots one variable against another, with the least-squares line drawn "
+                        + "through the points. Tap the plot to open it full size and export it.",
+                new String[0],
+                new String[]{
+                        "scatter price weight",
+                        "scatter mpg weight"});
+
+        put(pages, "histogram", "Histogram",
+                "histogram varname",
+                "Shows the distribution of a variable as a histogram of frequencies.",
+                new String[0],
+                new String[]{
+                        "histogram price",
+                        "histogram mpg"});
+
+        put(pages, "line", "Line plot",
+                "line yvar xvar",
+                "Joins the points of yvar against xvar with a line, in order of xvar; the "
+                        + "natural graph for a variable observed over time.",
+                new String[0],
+                new String[]{
+                        "line gdp year if country == 1"});
+
+        put(pages, "box", "Box plot",
+                "box varname",
+                "Draws the median, quartiles and whiskers of a variable, with outlying "
+                        + "observations marked individually.",
+                new String[0],
+                new String[]{
+                        "box price"});
+
+        // ---- Time series ----
+        put(pages, "tsset", "Declare data to be a time series",
+                "tsset timevar",
+                "Names the variable that orders the observations in time. Once declared, the "
+                        + "time-series operators L. (lag), F. (lead), D. (difference) and S. "
+                        + "(seasonal difference) can be used in any expression, and gaps in the "
+                        + "time variable are respected rather than ignored.",
+                new String[0],
+                new String[]{
+                        "tsset t",
+                        "generate dgdp = D.gdp",
+                        "generate laginf = L.inflation"});
+
+        put(pages, "tsoperators", "Time-series operators",
+                "L.var  L2.var  F.var  D.var  D2.var  S4.var",
+                "Operators that refer to other periods of the same series: L. is the previous "
+                        + "period, F. the next, D. the change from the previous period and S#. "
+                        + "the change from # periods before. A number after the letter repeats or "
+                        + "extends the operator. They need tsset, or xtset with a time variable, "
+                        + "in which case they never cross from one panel to the next.",
+                new String[]{
+                        "L#. - Lag: the value # periods earlier.",
+                        "F#. - Lead: the value # periods later.",
+                        "D#. - Difference, applied # times.",
+                        "S#. - Seasonal difference: x minus its value # periods earlier."},
+                new String[]{
+                        "xtset idcode year",
+                        "generate dwage = D.ln_wage",
+                        "generate lagten = L.tenure"});
+
+        // ---- Programming and session ----
+        put(pages, "quietly", "Suppress output, or survive a failure",
+                "quietly command\ncapture command\nquietly { ... }",
+                "quietly runs a command without printing its output; its stored results are "
+                        + "still available. capture runs a command and carries on even if it "
+                        + "fails, leaving the return code in _rc.",
+                new String[0],
+                new String[]{
+                        "quietly regress price mpg",
+                        "display e(r2)",
+                        "capture drop yhat",
+                        "display _rc"});
+
+        put(pages, "while", "Loop while a condition holds; branch with if",
+                "while exp {\n    commands\n}\nif exp {\n    commands\n}\nelse {\n    commands\n}",
+                "while repeats a block as long as the condition is true. if runs a block only "
+                        + "when its condition is true, with an optional else block.",
+                new String[0],
+                new String[]{
+                        "local i = 1",
+                        "while `i' <= 3 {",
+                        "    display `i'",
+                        "    local i = `i' + 1",
+                        "}"});
+
+        put(pages, "help", "Open the help pages",
+                "help [command]\nhelp shortcuts",
+                "With a command name, prints that command's page; tap an example in the page "
+                        + "to put it in the command line or run it. Without one, prints the index "
+                        + "of commands by category. help shortcuts lists keyboard shortcuts.",
+                new String[0],
+                new String[]{
+                        "help regress",
+                        "help",
+                        "help shortcuts"});
+
+        put(pages, "project", "Manage project workspaces",
+                "project list\nproject create name\nproject switch name",
+                "Projects are folders that keep datasets, scripts and logs together. The "
+                        + "active project is the working directory for use, save and do.",
+                new String[0],
+                new String[]{
+                        "project list"});
+
+        put(pages, "theme", "Change the colour theme",
+                "theme [dark | light | amoled | classic | system]",
+                "Switches the interface theme; without an argument it lists the themes.",
+                new String[0],
+                new String[]{
+                        "theme",
+                        "theme dark"});
+    }
+}

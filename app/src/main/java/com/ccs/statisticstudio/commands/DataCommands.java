@@ -390,6 +390,9 @@ public final class DataCommands {
         String exp = cmd.getAssignmentExp() != null
                 ? cmd.getAssignmentExp()
                 : stripCommandWord(cmd.getRawCommand());
+        // The raw text still carries the if/in qualifiers, which the evaluator would read
+        // as part of the assertion and fail on every observation.
+        exp = stripQualifiers(exp);
         // The dispatcher has already narrowed the frame to the `if' sample, so what is
         // left to check is the assertion itself against every remaining observation.
         int violations = 0;
@@ -403,6 +406,40 @@ public final class DataCommands {
                     + " in " + df.getRowCount() + " observations\nassertion is false\nr(9);");
             throw new IllegalStateException("assertion is false\nr(9);");
         }
+    }
+
+    /**
+     * {@code exp} up to its first {@code if} or {@code in} qualifier — a whole word outside
+     * quotes and parentheses — so {@code make != "Fiat in red"} keeps its string intact.
+     */
+    static String stripQualifiers(String exp) {
+        boolean inQuote = false;
+        int depth = 0;
+        for (int i = 0; i < exp.length(); i++) {
+            char c = exp.charAt(i);
+            if (c == '"') {
+                inQuote = !inQuote;
+            } else if (!inQuote) {
+                if (c == '(') depth++;
+                else if (c == ')') depth = Math.max(0, depth - 1);
+                else if (depth == 0 && i > 0 && Character.isWhitespace(exp.charAt(i - 1))
+                        && isQualifierAt(exp, i)) {
+                    return exp.substring(0, i).trim();
+                }
+            }
+        }
+        return exp.trim();
+    }
+
+    private static boolean isQualifierAt(String s, int i) {
+        for (String q : new String[]{"if", "in"}) {
+            int end = i + q.length();
+            if (s.regionMatches(true, i, q, 0, q.length())
+                    && end < s.length() && Character.isWhitespace(s.charAt(end))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // =====================================================================
