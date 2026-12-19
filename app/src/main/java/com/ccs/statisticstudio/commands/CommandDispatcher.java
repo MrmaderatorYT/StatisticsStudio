@@ -69,6 +69,8 @@ public class CommandDispatcher {
     static { SAMPLE_RESTRICTED.addAll(NonparamCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("tabstat", "table", "pwcorr")); }
+                    "inspect", "collapse", "assert",
+                    "graph", "kdensity", "qnorm", "pnorm"));
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -321,6 +323,7 @@ public class CommandDispatcher {
                     if (NonparamCommands.execute(cmd, context)) break;
                     if (RegressionsCommands.execute(cmd, context)) break;
                     if (RobustDescCommands.execute(cmd, context)) break;
+                    if (GraphCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }

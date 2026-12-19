@@ -63,6 +63,10 @@ public final class GraphRenderer {
     public static void render(GraphSpec spec, GraphSurface surface, GraphPalette palette,
                               float canvasWidth, float canvasHeight) {
         surface.background(palette.background);
+        if (spec != null && spec.getPainter() != null) {
+            spec.getPainter().paint(spec, surface, palette, canvasWidth, canvasHeight);
+            return;
+        }
         if (spec == null || spec.isEmpty()) {
             surface.text("no data to plot", canvasWidth / 2f, canvasHeight / 2f,
                     palette.text, 26f, GraphSurface.Align.CENTER, false, 0);

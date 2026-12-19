@@ -249,6 +249,7 @@ public final class PostEstimationCommands {
         }
 
         context.log(PostEstimationFormatter.formatMargins(fit, tables, spec));
+        GraphCommands.rememberMargins(context, tables);
 
         // r() holds the last table, matching how Stata leaves the most recent results.
         MarginsResult last = tables.get(tables.size() - 1).result;
