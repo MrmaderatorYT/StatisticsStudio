@@ -88,6 +88,13 @@ public class DoFileActivity extends AppCompatActivity {
         btnBack.setOnClickListener(v -> finish());
 
         btnOpen.setOnClickListener(v -> showOpenScriptDialog());
+        btnOpen.setOnLongClickListener(v -> {
+            showExamplesDialog();
+            return true;
+        });
+
+        com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup.attach(
+                etDoScript, com.ccs.statisticstudio.MainActivity::activeVariableNames);
 
         btnSave.setOnClickListener(v -> showSaveScriptDialog());
 
@@ -154,6 +161,12 @@ public class DoFileActivity extends AppCompatActivity {
                         return true;
                     case KeyEvent.KEYCODE_O:
                         showOpenScriptDialog();
+                        return true;
+                    case KeyEvent.KEYCODE_SLASH:
+                        toggleComment();
+                        return true;
+                    case KeyEvent.KEYCODE_E:
+                        showExamplesDialog();
                         return true;
                     case KeyEvent.KEYCODE_K:
                         InputUtils.showShortcutsDialog(this);
@@ -237,24 +250,68 @@ public class DoFileActivity extends AppCompatActivity {
     private void showOpenScriptDialog() {
         if (currentProject == null) return;
         List<File> doFiles = currentProject.getDoFiles();
-        if (doFiles.isEmpty()) {
-            Toast.makeText(this, getString(R.string.msg_no_scripts, currentProject.getName()), Toast.LENGTH_SHORT).show();
-            return;
-        }
 
-        String[] names = new String[doFiles.size()];
+        // The first entry always opens the bundled examples, so the dialog is useful even
+        // in a project that has no scripts yet.
+        String[] names = new String[doFiles.size() + 1];
+        names[0] = getString(R.string.menu_example_scripts);
         for (int i = 0; i < doFiles.size(); i++) {
-            names[i] = doFiles.get(i).getName();
+            names[i + 1] = doFiles.get(i).getName();
         }
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.title_open_script, currentProject.getName()))
                 .setItems(names, (dialog, which) -> {
-                    File selected = doFiles.get(which);
-                    loadScriptFromFile(selected);
+                    if (which == 0) {
+                        showExamplesDialog();
+                    } else {
+                        loadScriptFromFile(doFiles.get(which - 1));
+                    }
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();
+    }
+
+    /** Lists assets/examples/*.do and loads the chosen one into the editor. */
+    private void showExamplesDialog() {
+        List<String> examples = ExampleScripts.list(this);
+        if (examples.isEmpty()) {
+            Toast.makeText(this, R.string.msg_no_examples, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] titles = new String[examples.size()];
+        for (int i = 0; i < examples.size(); i++) {
+            titles[i] = ExampleScripts.displayName(examples.get(i));
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.title_example_scripts)
+                .setItems(titles, (dialog, which) -> {
+                    String name = examples.get(which);
+                    try {
+                        etDoScript.setText(ExampleScripts.read(this, name));
+                        currentFileName = name;
+                        if (currentProject != null) {
+                            tvDoProjectSubtitle.setText(currentProject.getName() + " / " + currentFileName);
+                        }
+                    } catch (java.io.IOException e) {
+                        Toast.makeText(this, getString(R.string.msg_file_read_error,
+                                String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    /** Ctrl+/ : comments out the selected lines with "* ", or uncomments them if all are. */
+    private void toggleComment() {
+        android.text.Editable text = etDoScript.getText();
+        if (text == null) return;
+        int selStart = Math.max(0, etDoScript.getSelectionStart());
+        int selEnd = Math.max(selStart, etDoScript.getSelectionEnd());
+        String full = text.toString();
+        LineCommenter.Edit edit = LineCommenter.toggle(full, selStart, selEnd);
+        text.replace(edit.start, edit.end, edit.replacement);
+        etDoScript.setSelection(edit.start, edit.start + edit.replacement.length());
     }
 
     private void showSaveScriptDialog() {

@@ -280,4 +280,10 @@
     <string name="title_export_csv">Експортувати датасет як CSV</string>
     <string name="dialog_cell_title">%1$s (Рядок %2$d)</string>
     <string name="clipboard_cell_value">Значення клітинки</string>
+    <string name="menu_example_scripts">Приклади скриптів…</string>
+    <string name="title_example_scripts">Приклади do-файлів</string>
+    <string name="msg_no_examples">Приклади скриптів відсутні</string>
+    <string name="widget_recent_project_label">Останній проєкт</string>
+    <string name="widget_recent_project_desc">Відкриває останній використаний проєкт Statistics Studio</string>
+    <string name="widget_no_project">Проєктів ще немає</string>
 </resources>

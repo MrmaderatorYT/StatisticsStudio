@@ -152,6 +152,7 @@ public class MainActivity extends AppCompatActivity
     private final android.os.Handler mainHandler = new android.os.Handler(Looper.getMainLooper());
     private ExecutionContext executionContext;
     private CommandHistoryManager historyManager;
+    private com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup consoleAutocomplete;
     /**
      * Drives the Review and Variables panels of the Studio layout. On a phone the panels
      * are absent, the controller reports itself inactive, and every call becomes a no-op.
@@ -287,6 +288,8 @@ public class MainActivity extends AppCompatActivity
         });
 
         setupInputHandlers();
+        consoleAutocomplete = com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup.attach(
+                etCommandInput, MainActivity::activeVariableNames);
         setupOverflowMenu();
         navigationBar = NavigationBar.attach(this, NavigationBar.Destination.CONSOLE);
         updateSuggestions();
@@ -724,7 +727,15 @@ public class MainActivity extends AppCompatActivity
         return super.onContextItemSelected(item);
     }
 
+    /** Variable names of the shared session's dataset, for autocomplete. */
+    public static List<String> activeVariableNames() {
+        ExecutionContext ctx = sSharedContext;
+        if (ctx == null || ctx.getActiveDataFrame() == null) return new ArrayList<>();
+        return ctx.getActiveDataFrame().getColumnNames();
+    }
+
     private void submitCommand() {
+        if (consoleAutocomplete != null) consoleAutocomplete.dismiss();
         String cmd = etCommandInput.getText().toString().trim();
         if (cmd.isEmpty()) return;
 

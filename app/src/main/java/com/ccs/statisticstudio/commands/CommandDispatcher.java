@@ -362,6 +362,10 @@ public class CommandDispatcher {
             df.getProperties().setLabel("1978 Automobile Data");
         } else if (datasetName.equals("census")) {
             df.getProperties().setLabel("1980 Census Data by State");
+        } else if (datasetName.equals("nlsw_panel")) {
+            df.getProperties().setLabel("Synthetic NLSW-like wage panel, 1970-88");
+        } else if (datasetName.equals("tsmacro")) {
+            df.getProperties().setLabel("Synthetic quarterly macro data, 1995q1-2024q4");
         }
         context.setActiveDataFrame(df);
         context.log(String.format(Locale.US, "(%s)", df.getProperties().getLabel()));
@@ -1599,6 +1603,7 @@ public class CommandDispatcher {
         sb.append("  use filename [, clear]          - Load dataset from project\n");
         sb.append("  do script.do                    - Execute do-file script\n");
         sb.append("  sysuse auto                     - Load 1978 Automobile dataset\n");
+        sb.append("  sysuse nlsw_panel | tsmacro     - Synthetic wage panel | quarterly macro series\n");
         sb.append("  summarize [vars] [, detail]     - Descriptive summary stats\n");
         sb.append("  regress dep indep [, robust]    - OLS (with Huber-White robust SE)\n");
         sb.append("  predict newvar [, xb|resid]     - Post-estimation predictions\n");
