@@ -265,6 +265,96 @@
     <string name="msg_cell_updated">%1$s[%2$d] оновлено</string>
     <string name="btn_set_missing">Зробити пропуском (.)</string>
 
+    <!-- Interactive help: browser, getting started, console links -->
+    <string name="help_title">Довідка</string>
+    <string name="help_search_hint">Пошук команд і тем</string>
+    <string name="help_filter_all">Усі</string>
+    <string name="help_cat_data">Керування даними</string>
+    <string name="help_cat_descriptive">Описова статистика</string>
+    <string name="help_cat_tests">Статистичні тести</string>
+    <string name="help_cat_regression">Регресія</string>
+    <string name="help_cat_panel">Панельні дані</string>
+    <string name="help_cat_timeseries">Часові ряди</string>
+    <string name="help_cat_graphs">Графіки</string>
+    <string name="help_cat_postestimation">Після оцінювання</string>
+    <string name="help_cat_programming">Програмування та сесія</string>
+    <string name="help_cat_files">Імпорт, експорт і файли</string>
+    <string name="help_section_syntax">Синтаксис</string>
+    <string name="help_section_description">Опис</string>
+    <string name="help_section_options">Параметри</string>
+    <string name="help_section_examples">Приклади</string>
+    <string name="help_section_see_also">Див. також</string>
+    <string name="help_action_run">Виконати</string>
+    <string name="help_action_insert">Вставити</string>
+    <string name="help_action_copy">Копіювати</string>
+    <string name="help_action_run_all">Виконати всі приклади</string>
+    <string name="help_plan_loads">Спершу завантажує %1$s</string>
+    <string name="help_plan_setup">Спершу повторює рядки вище, від яких залежить</string>
+    <string name="help_plan_illustrative">Умовні імена змінних: адаптуйте їх до своїх даних</string>
+    <string name="help_no_results">Немає сторінок для «%1$s»</string>
+    <string name="help_copied">Приклад скопійовано</string>
+    <string name="help_action_insert_script">Вставити у скрипт</string>
+    <string name="help_plan_replaces">Замінює дані в пам\'яті на %1$s</string>
+    <string name="help_replace_data_title">Замінити дані в пам\'яті?</string>
+    <string name="help_replace_data_message">Буде завантажено приклад %1$s замість даних у пам\'яті (змінних: %2$d). Незбережені зміни буде втрачено.</string>
+    <string name="help_replace_data_clear">Дані в пам\'яті буде очищено (змінних: %1$d). Незбережені зміни буде втрачено.</string>
+    <string name="help_replace_data_confirm">Замінити</string>
+    <string name="help_pick_topic">Оберіть команду, щоб відкрити її сторінку</string>
+    <string name="desc_help_back">Назад</string>
+    <string name="desc_help_clear_search">Очистити пошук</string>
+    <string name="help_open_page">Відкрити в довідці</string>
+    <string name="msg_help_not_found">Немає довідки для «%1$s»</string>
+    <string name="gs_title">Перші кроки</string>
+    <string name="desc_gs_toggle">Показати або сховати перші кроки</string>
+    <string name="gs_browse_help">Усі команди</string>
+    <string name="gs_guide_load_data_title">Завантажити приклад даних</string>
+    <string name="gs_guide_load_data_sub">Відкрийте набір даних і перегляньте його</string>
+    <string name="gs_guide_first_regression_title">Перша регресія</string>
+    <string name="gs_guide_first_regression_sub">Описати, оцінити, спрогнозувати</string>
+    <string name="gs_guide_make_graph_title">Побудувати графік</string>
+    <string name="gs_guide_make_graph_sub">Діаграма розсіювання з лінією тренду</string>
+    <string name="gs_guide_panel_data_title">Панельні дані</string>
+    <string name="gs_guide_panel_data_sub">Фіксовані ефекти за три команди</string>
+    <string name="gs_guide_write_script_title">Написати скрипт</string>
+    <string name="gs_guide_write_script_sub">Цикли та do-файли</string>
+    <string name="gs_step_load_data_1">Завантажте дані про автомобілі 1978 року, вбудовані в застосунок.</string>
+    <string name="gs_step_load_data_2">Перегляньте змінні з типами та мітками.</string>
+    <string name="gs_step_load_data_3">Відкрийте таблицю, щоб переглянути спостереження.</string>
+    <string name="gs_step_first_regression_1">Завантажте приклад даних.</string>
+    <string name="gs_step_first_regression_2">Перегляньте змінні, перш ніж будувати модель.</string>
+    <string name="gs_step_first_regression_3">Оцініть залежність ціни від пробігу та ваги методом найменших квадратів.</string>
+    <string name="gs_step_first_regression_4">Збережіть прогнозні значення як нову змінну.</string>
+    <string name="gs_step_make_graph_1">Завантажте приклад даних.</string>
+    <string name="gs_step_make_graph_2">Побудуйте ціну відносно ваги; торкніться графіка, щоб збільшити й експортувати його.</string>
+    <string name="gs_step_make_graph_3">Накладіть лінію тренду з довірчою смугою та додайте заголовок.</string>
+    <string name="gs_step_panel_data_1">Завантажте панель заробітків: 400 жінок у п\'яти хвилях.</string>
+    <string name="gs_step_panel_data_2">Оголосіть панель: яка змінна — одиниця, а яка — час.</string>
+    <string name="gs_step_panel_data_3">Оцініть модель логарифма заробітку з фіксованими ефектами.</string>
+    <string name="gs_step_write_script_1">Цикл виконує ту саму команду для кожної змінної зі списку.</string>
+    <string name="gs_step_write_script_2">Збережіть команди у .do-файлі в редакторі скриптів і виконайте їх разом.</string>
+    <string name="gs_steps_count">Кроків: %1$d</string>
+    <string name="gs_btn_run_all">Виконати в консолі</string>
+    <string name="gs_btn_type_first">Ввести перший крок</string>
+    <string name="gs_btn_open_editor">Відкрити редактор скриптів</string>
+    <string name="gs_sample_auto">auto · 74 автомобілі, 1978</string>
+    <string name="gs_sample_census">census · 50 штатів США</string>
+    <string name="gs_sample_nlsw_panel">nlsw_panel · 400 жінок × 5 хвиль</string>
+    <string name="gs_sample_tsmacro">tsmacro · 120 кварталів, 1995–2024</string>
+    <string name="gs_tip_title">Порада дня</string>
+    <string name="gs_tip_next">Наступна порада</string>
+    <string name="gs_tip_try">Спробувати</string>
+    <string-array name="gs_tips">
+        <item>Введіть help та назву команди, щоб відкрити її сторінку; торкніться прикладу, щоб виконати його.</item>
+        <item>Скорочення працюють: reg — це regress, su — summarize, tab — tabulate.</item>
+        <item>Утримуйте назву команди в командному рядку, щоб відкрити її довідку.</item>
+        <item>Додайте , robust до regress, щоб отримати стійкі до гетероскедастичності похибки.</item>
+        <item>i.rep78 перетворює категоріальну змінну на індикатори в будь-якій моделі.</item>
+        <item>bysort повторює команду для кожної групи.</item>
+        <item>Зберігайте моделі через estimates store і порівнюйте їх поруч за допомогою esttab.</item>
+        <item>Торкніться будь-якого графіка в консолі, щоб відкрити його на весь екран і експортувати.</item>
+        <item>Натисніть Ctrl+K, щоб побачити клавіатурні скорочення.</item>
+    </string-array>
+
     <!-- Project safety and publication readiness -->
     <string name="menu_privacy_policy">Політика конфіденційності</string>
     <string name="msg_privacy_browser_unavailable">Браузер недоступний. Політику конфіденційності можна прочитати за адресою:\n%1$s</string>

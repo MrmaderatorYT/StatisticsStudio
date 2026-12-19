@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One example on a help page: the command, what running it will do first, and the
+  three things a reader wants to do with it.
+-->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.StatisticStudio.ResultCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/space_2">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurfaceContainer"
+            android:scrollbars="none">
+
+            <TextView
+                android:id="@+id/tvHelpExampleCode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/space_3"
+                android:fontFamily="monospace"
+                android:textSize="@dimen/text_mono"
+                android:textColor="?attr/colorOnSurface"
+                android:textIsSelectable="true"
+                tools:text="regress price mpg weight" />
+        </HorizontalScrollView>
+
+        <TextView
+            android:id="@+id/tvHelpExampleNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_3"
+            android:paddingEnd="@dimen/space_3"
+            android:paddingTop="@dimen/space_2"
+            android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="end|center_vertical"
+            android:paddingStart="@dimen/space_2"
+            android:paddingEnd="@dimen/space_2">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHelpExampleCopy"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/help_action_copy"
+                app:icon="@drawable/ic_content_copy_20" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHelpExampleInsert"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/help_action_insert"
+                app:icon="@drawable/ic_keyboard_20" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnHelpExampleRun"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/help_action_run"
+                app:icon="@drawable/ic_play_arrow_24" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One command in the help index: its name as typed, and what it does. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/touch_target"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:paddingStart="@dimen/space_3"
+    android:paddingEnd="@dimen/space_3"
+    android:paddingTop="@dimen/space_2"
+    android:paddingBottom="@dimen/space_2"
+    android:background="@drawable/bg_review_row"
+    android:clickable="true"
+    android:focusable="true">
+
+    <TextView
+        android:id="@+id/tvHelpTopicName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textSize="@dimen/text_body"
+        android:textStyle="bold"
+        android:textColor="?attr/colorPrimary"
+        tools:text="regress" />
+
+    <TextView
+        android:id="@+id/tvHelpTopicTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="@dimen/text_control"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        tools:text="Linear regression" />
+</LinearLayout>

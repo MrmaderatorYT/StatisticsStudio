@@ -162,7 +162,27 @@
         </LinearLayout>
     </HorizontalScrollView>
 
+    <!--
+      Getting started, the search field and the projects scroll together: on a phone in
+      landscape, or with the keyboard up, a fixed block above the list would leave the
+      projects no room at all.
+    -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollWelcomeBody"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
     <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+    <include layout="@layout/view_getting_started" />
+
+    <LinearLayout
+        android:id="@+id/rowSearchProjects"
         android:layout_width="match_parent"
         android:layout_height="@dimen/touch_target"
         android:layout_marginStart="@dimen/space_4"
@@ -199,14 +219,14 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_2">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvWelcomeProjects"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
             android:clipToPadding="false"
             android:paddingStart="@dimen/space_4"
             android:paddingEnd="@dimen/space_4"
@@ -247,6 +267,8 @@
                 android:textAppearance="@style/TextAppearance.StatisticStudio.Caption" />
         </LinearLayout>
     </FrameLayout>
+    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Actions sit at the bottom, in thumb reach. -->
     <LinearLayout

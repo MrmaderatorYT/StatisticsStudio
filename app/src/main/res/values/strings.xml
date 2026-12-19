@@ -312,6 +312,96 @@
     <string name="msg_cell_updated">%1$s[%2$d] updated</string>
     <string name="btn_set_missing">Set missing (.)</string>
 
+    <!-- Interactive help: browser, getting started, console links -->
+    <string name="help_title">Help</string>
+    <string name="help_search_hint">Search commands and topics</string>
+    <string name="help_filter_all">All</string>
+    <string name="help_cat_data">Data management</string>
+    <string name="help_cat_descriptive">Descriptive statistics</string>
+    <string name="help_cat_tests">Statistical tests</string>
+    <string name="help_cat_regression">Regression</string>
+    <string name="help_cat_panel">Panel data</string>
+    <string name="help_cat_timeseries">Time series</string>
+    <string name="help_cat_graphs">Graphs</string>
+    <string name="help_cat_postestimation">Postestimation</string>
+    <string name="help_cat_programming">Programming and session</string>
+    <string name="help_cat_files">Import, export and files</string>
+    <string name="help_section_syntax">Syntax</string>
+    <string name="help_section_description">Description</string>
+    <string name="help_section_options">Options</string>
+    <string name="help_section_examples">Examples</string>
+    <string name="help_section_see_also">See also</string>
+    <string name="help_action_run">Run</string>
+    <string name="help_action_insert">Insert</string>
+    <string name="help_action_copy">Copy</string>
+    <string name="help_action_run_all">Run all examples</string>
+    <string name="help_plan_loads">Loads %1$s first</string>
+    <string name="help_plan_setup">Replays the lines above it that it depends on</string>
+    <string name="help_plan_illustrative">Illustrative variable names: adapt them to your data</string>
+    <string name="help_no_results">No pages match \"%1$s\"</string>
+    <string name="help_copied">Example copied</string>
+    <string name="help_action_insert_script">Insert into script</string>
+    <string name="help_plan_replaces">Replaces the data in memory with %1$s</string>
+    <string name="help_replace_data_title">Replace the data in memory?</string>
+    <string name="help_replace_data_message">This loads the %1$s sample in place of the data in memory (%2$d variables). Changes you have not saved will be lost.</string>
+    <string name="help_replace_data_clear">This clears the data in memory (%1$d variables). Changes you have not saved will be lost.</string>
+    <string name="help_replace_data_confirm">Replace</string>
+    <string name="help_pick_topic">Choose a command to read its page</string>
+    <string name="desc_help_back">Back</string>
+    <string name="desc_help_clear_search">Clear search</string>
+    <string name="help_open_page">Open in Help</string>
+    <string name="msg_help_not_found">No help page for \"%1$s\"</string>
+    <string name="gs_title">Getting started</string>
+    <string name="desc_gs_toggle">Show or hide getting started</string>
+    <string name="gs_browse_help">All commands</string>
+    <string name="gs_guide_load_data_title">Load sample data</string>
+    <string name="gs_guide_load_data_sub">Open a dataset and look at it</string>
+    <string name="gs_guide_first_regression_title">First regression</string>
+    <string name="gs_guide_first_regression_sub">Summarise, fit, predict</string>
+    <string name="gs_guide_make_graph_title">Make a graph</string>
+    <string name="gs_guide_make_graph_sub">A scatter plot with a fitted line</string>
+    <string name="gs_guide_panel_data_title">Panel data</string>
+    <string name="gs_guide_panel_data_sub">Fixed effects in three commands</string>
+    <string name="gs_guide_write_script_title">Write a script</string>
+    <string name="gs_guide_write_script_sub">Loops and do-files</string>
+    <string name="gs_step_load_data_1">Load the 1978 automobile data that ships with the app.</string>
+    <string name="gs_step_load_data_2">List the variables with their types and labels.</string>
+    <string name="gs_step_load_data_3">Open the spreadsheet view to scroll through the observations.</string>
+    <string name="gs_step_first_regression_1">Load the example data.</string>
+    <string name="gs_step_first_regression_2">Look at the variables before modelling them.</string>
+    <string name="gs_step_first_regression_3">Fit price on mileage and weight by least squares.</string>
+    <string name="gs_step_first_regression_4">Save the fitted values as a new variable.</string>
+    <string name="gs_step_make_graph_1">Load the example data.</string>
+    <string name="gs_step_make_graph_2">Plot price against weight; tap the plot to enlarge and export it.</string>
+    <string name="gs_step_make_graph_3">Overlay a fitted line with its confidence band, and add a title.</string>
+    <string name="gs_step_panel_data_1">Load a wage panel: 400 women observed in five waves.</string>
+    <string name="gs_step_panel_data_2">Declare the panel: which variable is the unit and which is time.</string>
+    <string name="gs_step_panel_data_3">Fit a fixed-effects model of log wages.</string>
+    <string name="gs_step_write_script_1">A loop runs the same command for every variable in a list.</string>
+    <string name="gs_step_write_script_2">Save commands in a .do file in the script editor and run them all at once.</string>
+    <string name="gs_steps_count">Steps: %1$d</string>
+    <string name="gs_btn_run_all">Run in console</string>
+    <string name="gs_btn_type_first">Type the first step</string>
+    <string name="gs_btn_open_editor">Open the script editor</string>
+    <string name="gs_sample_auto">auto · 74 cars, 1978</string>
+    <string name="gs_sample_census">census · 50 US states</string>
+    <string name="gs_sample_nlsw_panel">nlsw_panel · 400 women × 5 waves</string>
+    <string name="gs_sample_tsmacro">tsmacro · 120 quarters, 1995–2024</string>
+    <string name="gs_tip_title">Tip of the day</string>
+    <string name="gs_tip_next">Next tip</string>
+    <string name="gs_tip_try">Try it</string>
+    <string-array name="gs_tips">
+        <item>Type help and a command name to open its page; tap an example there to run it.</item>
+        <item>Abbreviations work: reg is regress, su is summarize, tab is tabulate.</item>
+        <item>Long-press a command name in the command line to open its help page.</item>
+        <item>Add , robust to regress for heteroskedasticity-robust standard errors.</item>
+        <item>i.rep78 turns a categorical variable into indicators inside any model.</item>
+        <item>bysort repeats a command once for every group.</item>
+        <item>Store models with estimates store, then compare them side by side with esttab.</item>
+        <item>Tap any graph in the console to open it full size and export it.</item>
+        <item>Press Ctrl+K for the keyboard shortcuts.</item>
+    </string-array>
+
     <!-- Project safety and publication readiness -->
     <string name="menu_privacy_policy">Privacy policy</string>
     <string name="msg_privacy_browser_unavailable">No browser is available. You can read the privacy policy at:\n%1$s</string>

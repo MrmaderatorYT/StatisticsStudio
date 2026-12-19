@@ -37,6 +37,8 @@ import com.ccs.statisticstudio.project.Project;
 import com.ccs.statisticstudio.project.ProjectManager;
 import com.ccs.statisticstudio.project.ProjectMessages;
 import com.ccs.statisticstudio.theme.ThemeManager;
+import com.ccs.statisticstudio.ui.help.GettingStartedController;
+import com.ccs.statisticstudio.ui.help.HelpLauncher;
 import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
@@ -105,6 +107,7 @@ public class WelcomeActivity extends AppCompatActivity implements WelcomeProject
         setupButtons();
         setupMousePointers();
         setupCsvLauncher();
+        GettingStartedController.attach(this);
     }
 
     @Override
@@ -139,6 +142,16 @@ public class WelcomeActivity extends AppCompatActivity implements WelcomeProject
     }
 
     private void setupSearch() {
+        // In the phone layout the search field scrolls with Getting started above it. With
+        // the keyboard up, bring the field to the top so the matching projects show below.
+        View scroll = findViewById(R.id.scrollWelcomeBody);
+        View searchRow = findViewById(R.id.rowSearchProjects);
+        if (scroll instanceof androidx.core.widget.NestedScrollView && searchRow != null) {
+            androidx.core.widget.NestedScrollView body = (androidx.core.widget.NestedScrollView) scroll;
+            etSearch.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) body.postDelayed(() -> body.smoothScrollTo(0, searchRow.getTop()), 250);
+            });
+        }
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -189,24 +202,8 @@ public class WelcomeActivity extends AppCompatActivity implements WelcomeProject
         navItemSamples.setOnClickListener(v -> showSamplesDialog());
         navItemPrivacyPolicy.setOnClickListener(v -> PrivacyPolicy.open(this));
 
-        navItemDocs.setOnClickListener(v -> {
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle(R.string.nav_documentation);
-            builder.setMessage(
-                    "Statistics Studio CLI Syntax & Commands:\n\n" +
-                    "· sysuse auto - Load built-in 1978 Automobile dataset\n" +
-                    "· summarize [varlist] - Detailed summary statistics (Mean, SD, Min, Max)\n" +
-                    "· regress depvar indepvars [, robust] - OLS regression with SE\n" +
-                    "· ttest varname, by(group) - Two-sample t-test\n" +
-                    "· scatter yvar xvar - Interactive scatter plot\n" +
-                    "· histogram varname - Distribution histogram\n" +
-                    "· browse - Full-screen Data Browser\n" +
-                    "· pwd / dir / cd - Project workspace directory management\n" +
-                    "· theme [dark|light|amoled|classic] - Instant visual scheme switcher"
-            );
-            builder.setPositiveButton(android.R.string.ok, null);
-            builder.show();
-        });
+        // The documentation is the interactive help browser, not a static list.
+        navItemDocs.setOnClickListener(v -> HelpLauncher.openHelp(this, null));
     }
 
     private void setupMousePointers() {

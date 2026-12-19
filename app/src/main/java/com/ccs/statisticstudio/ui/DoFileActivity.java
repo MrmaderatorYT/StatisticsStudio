@@ -43,6 +43,18 @@ public class DoFileActivity extends AppCompatActivity {
     private float scriptFontSize = 13.0f;
     private ThemeManager.OnThemeChangeListener themeListener;
 
+    /** Help opened over the editor; hands back an example to insert at the caret. */
+    private final androidx.activity.result.ActivityResultLauncher<Intent> helpLauncher =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        Intent data = result.getData();
+                        if (result.getResultCode() != RESULT_OK || data == null) return;
+                        String example = data.getStringExtra(
+                                com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_INSERT_COMMAND);
+                        if (example != null) insertAtCaret(example);
+                    });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ThemeManager.applyTheme(this);
@@ -131,6 +143,20 @@ public class DoFileActivity extends AppCompatActivity {
         finish();
     }
 
+    /** Puts {@code code} on lines of its own at the caret, and leaves the caret after it. */
+    private void insertAtCaret(String code) {
+        android.text.Editable text = etDoScript.getText();
+        if (text == null) return;
+        int at = Math.max(0, etDoScript.getSelectionStart());
+        StringBuilder piece = new StringBuilder();
+        if (at > 0 && text.charAt(at - 1) != '\n') piece.append('\n');
+        piece.append(code);
+        if (at >= text.length() || text.charAt(at) != '\n') piece.append('\n');
+        text.insert(at, piece);
+        etDoScript.setSelection(Math.min(text.length(), at + piece.length()));
+        etDoScript.requestFocus();
+    }
+
     private void adjustScriptFontSize(float delta) {
         scriptFontSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, scriptFontSize + delta));
         etDoScript.setTextSize(scriptFontSize);
@@ -170,6 +196,13 @@ public class DoFileActivity extends AppCompatActivity {
                         return true;
                     case KeyEvent.KEYCODE_K:
                         InputUtils.showShortcutsDialog(this);
+                        return true;
+                    case KeyEvent.KEYCODE_Q:
+                        // Quick documentation, as in IntelliJ: the page of the command at the
+                        // caret. Started for a result: an example comes back into the script,
+                        // where a trip to the console would have closed this editor.
+                        helpLauncher.launch(com.ccs.statisticstudio.ui.help.HelpLauncher.scriptHelpIntent(
+                                this, etDoScript.getText().toString(), etDoScript.getSelectionStart()));
                         return true;
                     case KeyEvent.KEYCODE_PLUS:
                     case KeyEvent.KEYCODE_EQUALS:

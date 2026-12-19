@@ -321,6 +321,97 @@ public class MainActivity extends AppCompatActivity
         ideController.onDatasetChanged(executionContext.getActiveDataFrame());
 
         InputUtils.applyHandPointer(btnRunCommand, btnCommandBuilder, btnDatasetMenu, tvProjectName);
+
+        setupHelpEntryPoints();
+        if (savedInstanceState == null) {
+            handleHelpIntent(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleHelpIntent(intent);
+    }
+
+    /**
+     * Runs or types what a help page or the welcome screen sent: an example, a quick-start
+     * guide, a sample dataset to open.
+     */
+    private void handleHelpIntent(Intent intent) {
+        if (intent == null || commandRunner == null) return;
+        String script = intent.getStringExtra(com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_RUN_SCRIPT);
+        String insert = intent.getStringExtra(com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_INSERT_COMMAND);
+        // Consumed once: a configuration change must not run the example a second time.
+        intent.removeExtra(com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_RUN_SCRIPT);
+        intent.removeExtra(com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_INSERT_COMMAND);
+        boolean openEditor = intent.getBooleanExtra(
+                com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_OPEN_SCRIPT_EDITOR, false);
+        intent.removeExtra(com.ccs.statisticstudio.ui.help.HelpLauncher.EXTRA_OPEN_SCRIPT_EDITOR);
+        if (openEditor) {
+            startActivityForResult(new Intent(this, DoFileActivity.class), REQUEST_DO_FILE);
+            return;
+        }
+        if (script != null && !script.trim().isEmpty()) {
+            runScript(script.trim());
+        }
+        // Both may come together: a tip loads the data it needs, then types its command.
+        if (insert != null && etCommandInput != null) {
+            etCommandInput.setText(insert);
+            etCommandInput.setSelection(insert.length());
+            etCommandInput.requestFocus();
+        }
+    }
+
+    /** One line through the normal path, so it lands in the history; several as a script. */
+    private void runScript(String script) {
+        if (!script.contains("\n")) {
+            dispatch(script);
+            return;
+        }
+        if (!commandRunner.submitScript(script, "help")) {
+            Toast.makeText(this, R.string.msg_command_busy, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * The ways into the help browser from the console: the Studio header's Help button, and
+     * a long press on a command name in the command line.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private void setupHelpEntryPoints() {
+        View headerHelp = findViewById(R.id.btnMenuHelp);
+        if (headerHelp != null) {
+            headerHelp.setOnClickListener(v -> openHelpForInput());
+            InputUtils.applyHandPointer(headerHelp);
+        }
+        if (etCommandInput == null) return;
+        final float[] lastTouch = new float[2];
+        etCommandInput.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                lastTouch[0] = event.getX();
+                lastTouch[1] = event.getY();
+            }
+            return false;
+        });
+        etCommandInput.setOnLongClickListener(v -> {
+            int offset = etCommandInput.getOffsetForPosition(lastTouch[0], lastTouch[1]);
+            String text = etCommandInput.getText().toString();
+            // Only a command word in command position: a variable or a qualifier such as
+            // `if' keeps the ordinary long press, which selects it.
+            String topic = com.ccs.statisticstudio.help.HelpCatalog.commandAt(text, offset);
+            if (topic == null) return false;
+            com.ccs.statisticstudio.ui.help.HelpLauncher.openHelp(this, topic);
+            return true;
+        });
+    }
+
+    /** Opens help on the command being typed, or the index when the line is empty. */
+    private void openHelpForInput() {
+        String typed = etCommandInput != null ? etCommandInput.getText().toString() : "";
+        int caret = etCommandInput != null ? etCommandInput.getSelectionStart() : 0;
+        com.ccs.statisticstudio.ui.help.HelpLauncher.openHelpAt(this, typed, caret);
     }
 
     /** Builds the results list and routes what its cards ask for back into the session. */
@@ -349,6 +440,16 @@ public class MainActivity extends AppCompatActivity
             @Override
             public DataFrame getDataFrame() {
                 return executionContext.getActiveDataFrame();
+            }
+
+            @Override
+            public void onRunScript(String script) {
+                runScript(script);
+            }
+
+            @Override
+            public void onOpenHelp(String topic) {
+                com.ccs.statisticstudio.ui.help.HelpLauncher.openHelp(MainActivity.this, topic);
             }
         });
         consoleAdapter.setMonoTextSize(terminalFontSize);
@@ -487,7 +588,7 @@ public class MainActivity extends AppCompatActivity
             onClearConsole();
             return true;
         } else if (id == R.id.action_help) {
-            runCommandDirect("help");
+            openHelpForInput();
             return true;
         } else if (id == R.id.action_privacy_policy) {
             PrivacyPolicy.open(this);
@@ -646,6 +747,10 @@ public class MainActivity extends AppCompatActivity
                     return true;
                 } else if (keyCode == KeyEvent.KEYCODE_K) {
                     InputUtils.showShortcutsDialog(this);
+                    return true;
+                } else if (keyCode == KeyEvent.KEYCODE_Q) {
+                    // Quick documentation for the command being typed.
+                    openHelpForInput();
                     return true;
                 } else if (keyCode == KeyEvent.KEYCODE_F || keyCode == KeyEvent.KEYCODE_SLASH) {
                     etCommandInput.requestFocus();

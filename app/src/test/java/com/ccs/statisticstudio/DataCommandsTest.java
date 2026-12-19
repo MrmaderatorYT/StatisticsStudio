@@ -356,4 +356,33 @@ public class DataCommandsTest extends CommandTestBase {
         run("assert price > 100000");
         assertErrorContains("r(9)");
     }
+
+    @Test
+    public void assertKeepsQualifierWordsInsideAString() {
+        // " in " inside the literal is text, not the in qualifier.
+        run("assert make != \"Fiat in red\"");
+        assertNoErrors();
+        run("assert make != \"Fiat in red\" in 1/10");
+        assertNoErrors();
+    }
+
+    @Test
+    public void assertHonoursItsIfQualifier() {
+        run("assert foreign == 1 if foreign == 1");
+        assertNoErrors();
+        clearMessages();
+        run("assert foreign == 1 if price > 0");
+        assertErrorContains("r(9)");
+    }
+
+    @Test
+    public void assertTreatsMissingAsLargerThanEveryNumber() {
+        // As in Stata: . is above every number, so x < . means "x is not missing".
+        run("assert price < . if foreign == 1");
+        assertNoErrors();
+        clearMessages();
+        // rep78 is missing for five cars of the auto data.
+        run("assert rep78 < .");
+        assertErrorContains("5 contradictions");
+    }
 }

@@ -66,7 +66,7 @@ final class RegressionsHelp {
                 "Panel logit. " + panel + " Groups whose outcome never varies are dropped under fe.",
                 new String[]{"re - Random effects (default).", "fe - Conditional fixed effects.",
                         "intpoints(#) - Quadrature points."},
-                new String[]{"xtset id year", "xtlogit union age grade", "xtlogit union age grade, fe"}));
+                new String[]{"xtset idcode year", "xtlogit union age grade", "xtlogit union age grade, fe"}));
         pages.put("xtprobit", new AdvancedHelp.Page(
                 "Random-effects probit model",
                 "xtprobit depvar indepvars [if] [in] [, re intpoints(#)]",

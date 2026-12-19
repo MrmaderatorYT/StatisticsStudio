@@ -59,6 +59,14 @@
             android:text="@string/nav_script"
             android:textSize="@dimen/text_control" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMenuHelp"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/desc_btn_help"
+            android:textSize="@dimen/text_control" />
+
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
