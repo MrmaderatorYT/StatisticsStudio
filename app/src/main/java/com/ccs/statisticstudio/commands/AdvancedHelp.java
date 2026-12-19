@@ -439,6 +439,20 @@ public final class AdvancedHelp {
                         "robust - Huber/White standard errors."},
                 new String[]{"mlogit occupation education age, baseoutcome(1)"}));
 
+        PAGES.put("regress", new Page(
+                "Linear regression",
+                "regress depvar [indepvars] [if] [in] [weight] [, robust vce(vcetype)]",
+                "Fits a linear model by ordinary least squares and reports the ANOVA table, R-squared, "
+                        + "coefficients, standard errors, t statistics and confidence intervals. "
+                        + "Results are kept in e() for predict, test, estat and esttab.",
+                new String[]{
+                        "robust - Huber/White heteroskedasticity-robust standard errors.",
+                        "vce(cluster v | bootstrap | jackknife) - Alternative variance estimators."},
+                new String[]{
+                        "regress price mpg weight",
+                        "regress price mpg foreign, robust",
+                        "regress price mpg, vce(bootstrap, reps(100) seed(1))"}));
+
         PAGES.put("ivregress", new Page(
                 "Instrumental-variables regression",
                 "ivregress 2sls depvar [exogvars] (endogvars = instruments) [if] [in] [, robust]",

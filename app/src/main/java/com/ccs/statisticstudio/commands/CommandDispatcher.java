@@ -1365,7 +1365,7 @@ public class CommandDispatcher {
             fileName += ".csv";
         }
 
-        File targetFile = new File(context.getWorkingDir(), fileName);
+        File targetFile = (new File(fileName).isAbsolute() ? new File(fileName) : new File(context.getWorkingDir(), fileName));
         boolean replace = cmd.getOptions().contains("replace");
         if (targetFile.exists() && !replace) {
             context.error("file " + targetFile.getName() + " already exists\nr(602);");
@@ -1397,7 +1397,7 @@ public class CommandDispatcher {
             fileName += dtaCandidate.exists() ? ".dta" : ".csv";
         }
 
-        File targetFile = new File(context.getWorkingDir(), fileName);
+        File targetFile = (new File(fileName).isAbsolute() ? new File(fileName) : new File(context.getWorkingDir(), fileName));
         if (!targetFile.exists()) {
             // Check project root or assets
             Context ctx = context.getAndroidContext();
@@ -1521,7 +1521,7 @@ public class CommandDispatcher {
             doName += ".do";
         }
 
-        File scriptFile = new File(context.getWorkingDir(), doName);
+        File scriptFile = (new File(doName).isAbsolute() ? new File(doName) : new File(context.getWorkingDir(), doName));
         if (!scriptFile.exists()) {
             context.error("file " + doName + " not found\nr(601);");
             return;

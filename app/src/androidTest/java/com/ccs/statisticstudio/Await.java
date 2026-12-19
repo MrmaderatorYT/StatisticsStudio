@@ -22,7 +22,11 @@ final class Await {
     private Await() {}
 
     static void until(String description, Condition condition) {
-        long deadline = System.currentTimeMillis() + TIMEOUT_MS;
+        until(description, TIMEOUT_MS, condition);
+    }
+
+    static void until(String description, long timeoutMs, Condition condition) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             if (condition.isMet()) {
@@ -35,6 +39,6 @@ final class Await {
                 throw new AssertionError("interrupted while waiting for " + description);
             }
         }
-        throw new AssertionError("timed out after " + TIMEOUT_MS + " ms waiting for " + description);
+        throw new AssertionError("timed out after " + timeoutMs + " ms waiting for " + description);
     }
 }

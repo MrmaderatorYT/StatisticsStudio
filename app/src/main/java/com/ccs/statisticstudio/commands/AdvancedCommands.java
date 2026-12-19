@@ -692,7 +692,7 @@ public final class AdvancedCommands {
             content = EsttabFormatter.formatText(models, opts);
         }
 
-        File target = new File(context.getWorkingDir(), outFile);
+        File target = (new File(outFile).isAbsolute() ? new File(outFile) : new File(context.getWorkingDir(), outFile));
         if (target.exists() && !cmd.hasOption("replace")) {
             context.error("file " + target.getName() + " already exists; specify replace\nr(602);");
             return;
@@ -787,7 +787,7 @@ public final class AdvancedCommands {
             return;
         }
 
-        File target = new File(context.getWorkingDir(), fileName);
+        File target = (new File(fileName).isAbsolute() ? new File(fileName) : new File(context.getWorkingDir(), fileName));
         if (target.exists() && !cmd.hasOption("replace")) {
             context.error("file " + target.getName() + " already exists; specify replace\nr(602);");
             return;

@@ -70,6 +70,10 @@ public final class DataIoCommands {
                     exportExcel(cmd, r, context);
                     return true;
                 }
+                if (sub.equals("json")) {
+                    exportJson(cmd, r, context);
+                    return true;
+                }
                 return false;
             }
             case "esttab": {
@@ -262,6 +266,88 @@ public final class DataIoCommands {
         opts.useValueLabels = !r.has("nolabel");
         XlsxIO.write(df, vars, rows, file, opts);
         context.log("file " + file.getAbsolutePath() + " saved");
+    }
+
+    // =====================================================================
+    // export json
+    // =====================================================================
+
+    /** {@code export json [varlist] using file [if] [in] [, replace]}: array of records. */
+    private static void exportJson(ParsedCommand cmd, Raw r, ExecutionContext context) throws Exception {
+        DataFrame df = context.getActiveDataFrame();
+        if (df == null || df.getColumnCount() == 0) {
+            context.error("no variables defined\nr(111);");
+            return;
+        }
+        List<String> toks = new ArrayList<>(r.tokens.subList(1, r.tokens.size()));
+        int u = indexOf(toks, "using");
+        String fname;
+        List<String> varTokens = new ArrayList<>();
+        if (u >= 0 && u + 1 < toks.size()) {
+            varTokens.addAll(toks.subList(0, u));
+            fname = unquote(toks.get(u + 1));
+        } else if (u < 0 && !toks.isEmpty()) {
+            fname = unquote(toks.get(0));
+        } else {
+            context.error("syntax: export json [varlist] using filename [if] [in] [, replace]\nr(100);");
+            return;
+        }
+        List<String> vars;
+        try {
+            vars = varTokens.isEmpty() ? new ArrayList<>(df.getColumnNames())
+                    : CommandSupport.expandVarList(varTokens, df);
+            CommandSupport.requireVars(df, vars);
+        } catch (IllegalArgumentException e) {
+            context.error(e.getMessage());
+            return;
+        }
+        File file = resolve(fname, context, ".json");
+        if (file.exists() && !r.has("replace")) {
+            context.error("file " + file.getAbsolutePath() + " already exists\nr(602);");
+            return;
+        }
+        int[] rows = CommandSupport.selectedRows(CommandSupport.sampleMask(cmd, df, context));
+        StringBuilder sb = new StringBuilder("[\n");
+        for (int i = 0; i < rows.length; i++) {
+            sb.append("  {");
+            for (int c = 0; c < vars.size(); c++) {
+                com.ccs.statisticstudio.model.Series s = df.getColumn(vars.get(c));
+                if (c > 0) sb.append(", ");
+                jsonString(sb, s.getName());
+                sb.append(": ");
+                if (s.isNumeric()) {
+                    double v = s.getDouble(rows[i]);
+                    if (Double.isNaN(v) || Double.isInfinite(v)) sb.append("null");
+                    else if (v == Math.rint(v) && Math.abs(v) < 1e15) sb.append((long) v);
+                    else sb.append(Double.toString(v));
+                } else {
+                    String v = s.getString(rows[i]);
+                    if (v == null) sb.append("null"); else jsonString(sb, v);
+                }
+            }
+            sb.append(i + 1 < rows.length ? "},\n" : "}\n");
+        }
+        sb.append("]\n");
+        Files.write(file.toPath(), sb.toString().getBytes(StandardCharsets.UTF_8));
+        context.log("file " + file.getAbsolutePath() + " saved");
+    }
+
+    private static void jsonString(StringBuilder sb, String s) {
+        sb.append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            switch (ch) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (ch < 0x20) sb.append(String.format(Locale.US, "\\u%04x", (int) ch));
+                    else sb.append(ch);
+            }
+        }
+        sb.append('"');
     }
 
     // =====================================================================

@@ -314,7 +314,7 @@ public final class RobustDescCommands {
                     + name + " _b: regress price mpg\"\nr(198);");
             return;
         }
-        String head = raw.substring(0, colon).trim().replaceFirst("(?i)^\\S+", "").trim();
+        String head = raw.substring(0, colon).trim().replaceFirst("^[A-Za-z_]+", "").trim();
         String inner = raw.substring(colon + 1).trim();
         if (inner.isEmpty()) {
             context.error("no command specified after the colon\nr(198);");
