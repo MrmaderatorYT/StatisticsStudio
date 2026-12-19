@@ -86,8 +86,12 @@ public class ThemeBottomSheet extends BottomSheetDialogFragment {
         @Override
         public void onBindViewHolder(@NonNull ThemeViewHolder holder, int position) {
             ThemeManager.AppTheme theme = themes[position];
-            holder.tvTitle.setText(theme.getTitle());
-            holder.tvDesc.setText(theme.getDescription());
+            // Localised names live in strings.xml (theme_<code>_title/_desc); the enum's
+            // own text is only a fallback.
+            android.content.Context ctx = holder.itemView.getContext();
+            int[] ids = themeStrings(theme);
+            holder.tvTitle.setText(ids != null ? ctx.getString(ids[0]) : theme.getTitle());
+            holder.tvDesc.setText(ids != null ? ctx.getString(ids[1]) : theme.getDescription());
 
             // Set preview color swatches
             setCircleColor(holder.viewBg, Color.parseColor(theme.getPreviewBg()));
@@ -151,6 +155,17 @@ public class ThemeBottomSheet extends BottomSheetDialogFragment {
                 tvDesc = itemView.findViewById(R.id.tvThemeDesc);
                 tvActiveBadge = itemView.findViewById(R.id.tvThemeActiveBadge);
             }
+        }
+    }
+
+    private static int[] themeStrings(ThemeManager.AppTheme theme) {
+        switch (theme) {
+            case DARK: return new int[]{R.string.theme_dark_title, R.string.theme_dark_desc};
+            case LIGHT: return new int[]{R.string.theme_light_title, R.string.theme_light_desc};
+            case AMOLED: return new int[]{R.string.theme_amoled_title, R.string.theme_amoled_desc};
+            case CLASSIC: return new int[]{R.string.theme_classic_title, R.string.theme_classic_desc};
+            case SYSTEM: return new int[]{R.string.theme_system_title, R.string.theme_system_desc};
+            default: return null;
         }
     }
 }

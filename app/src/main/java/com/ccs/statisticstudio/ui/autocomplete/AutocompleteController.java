@@ -55,6 +55,10 @@ public final class AutocompleteController implements AssistTarget.AssistListener
         if (oldFocus == AutocompleteController.this.edit() && newFocus != oldFocus) hideAll();
     };
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::reposition;
+    /** A menu, dialog or another app taking window focus closes the list. */
+    private final ViewTreeObserver.OnWindowFocusChangeListener windowFocusListener = hasFocus -> {
+        if (!hasFocus) dismiss();
+    };
     private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::reposition;
 
     private AutocompleteController(EditText edit, boolean multiLine) {
@@ -115,6 +119,7 @@ public final class AutocompleteController implements AssistTarget.AssistListener
         vto.addOnGlobalFocusChangeListener(focusListener);
         vto.addOnGlobalLayoutListener(layoutListener);
         vto.addOnScrollChangedListener(scrollListener);
+        vto.addOnWindowFocusChangeListener(windowFocusListener);
     }
 
     private void removeTreeListeners(ViewTreeObserver vto) {
@@ -122,6 +127,7 @@ public final class AutocompleteController implements AssistTarget.AssistListener
         vto.removeOnGlobalFocusChangeListener(focusListener);
         vto.removeOnGlobalLayoutListener(layoutListener);
         vto.removeOnScrollChangedListener(scrollListener);
+        vto.removeOnWindowFocusChangeListener(windowFocusListener);
     }
 
     private boolean isUkrainian() {
@@ -148,6 +154,7 @@ public final class AutocompleteController implements AssistTarget.AssistListener
 
     /** Closes the list and the parameter info; the inline hint stays. */
     public void dismiss() {
+        handler.removeCallbacks(updateTask);
         infoMode = false;
         popup.dismiss();
     }

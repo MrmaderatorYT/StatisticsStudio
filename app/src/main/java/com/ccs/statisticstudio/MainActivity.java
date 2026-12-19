@@ -562,6 +562,7 @@ public class MainActivity extends AppCompatActivity
 
     /** Opens the same menu from the navigation bar's "More" destination. */
     public void showOverflowMenu(View anchor) {
+        if (autocomplete != null) autocomplete.dismiss();
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.inflate(R.menu.menu_main_overflow);
         syncAutocompleteMenuItem(menu);
@@ -1149,5 +1150,11 @@ public class MainActivity extends AppCompatActivity
         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                 | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
+    }
+
+    @Override
+    protected void onPause() {
+        if (autocomplete != null) autocomplete.dismiss();
+        super.onPause();
     }
 }
