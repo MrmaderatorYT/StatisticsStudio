@@ -73,7 +73,14 @@ final class TimeSeriesHelp {
                         + "arima(p,d,q) differences depvar and indepvars d times and includes AR "
                         + "lags 1..p and MA lags 1..q; ar() and ma() accept arbitrary lag lists. "
                         + "Standard errors are OPG by default, as in Stata. Results are stored in "
-                        + "e(): e(ll), e(sigma), e(b), e(V), _b[ar_L1], _b[ma_L1].",
+                        + "e(): e(ll), e(sigma), e(b), e(V), _b[ar_L1], _b[ma_L1]. Afterwards, "
+                        + "predict newvar [if] [in] [, xb y residuals yresiduals mse structural "
+                        + "dynamic(time) t0(time)] gives Kalman-filter one-step predictions: xb "
+                        + "(default) on the differenced scale, y on the level scale, residuals "
+                        + "(innovations), yresiduals, and mse (one-step MSE of xb). dynamic(time) "
+                        + "uses predictions instead of observed values from that period on, which "
+                        + "with tsappend gives out-of-sample forecasts (missing regressors give "
+                        + "missing forecasts).",
                 new String[]{
                         "arima(#p,#d,#q) - Orders of the ARIMA model.",
                         "ar(numlist) - Autoregressive lags.",
@@ -90,7 +97,9 @@ final class TimeSeriesHelp {
                         + "estimator. Reports log likelihood, FPE, det(Sigma_ml), AIC, HQIC and SBIC, "
                         + "per-equation fit and coefficients with large-sample standard errors. "
                         + "Stores e(b), e(V), e(Sigma), e(ll), e(aic), e(sbic), e(hqic). Use irf "
-                        + "afterwards for impulse responses.",
+                        + "afterwards for impulse responses, predict newvar [, equation(#n|name) "
+                        + "xb residuals stdp] for fitted values (default: xb of equation 1), and "
+                        + "fcast compute / fcast graph for dynamic forecasts.",
                 new String[]{
                         "lags(numlist) - Lags to include; default lags(1 2).",
                         "noconstant - Suppress the constants."},
@@ -114,5 +123,37 @@ final class TimeSeriesHelp {
                 new String[]{"var gdp inflation, lags(1/2)", "irf create order1, step(10)",
                         "irf table oirf, impulse(gdp) response(inflation)",
                         "irf graph oirf, impulse(gdp)"}));
+    
+        pages.put("tsappend", new AdvancedHelp.Page(
+                "Add observations to a time-series dataset",
+                "tsappend, add(#) | last(time)",
+                "Appends # periods after the last value of the tsset time variable (or up to "
+                        + "the period last()). The time variable is filled in; every other variable "
+                        + "is missing. Use it before predict ..., dynamic() after arima to forecast "
+                        + "out of sample.",
+                new String[]{
+                        "add(#) - Number of periods to add.",
+                        "last(time) - Add periods up to and including this time."},
+                new String[]{"tsappend, add(8)", "predict f, y dynamic(121)"}));
+
+        pages.put("fcast", new AdvancedHelp.Page(
+                "Dynamic forecasts after var",
+                "fcast compute prefix [, step(#) dynamic(time) replace]\n"
+                        + "fcast graph varlist [, observed]",
+                "fcast compute produces dynamic forecasts of every endogenous variable of the "
+                        + "last var, starting the period after the estimation sample (or at "
+                        + "dynamic()) for step(#) periods (default 1), adding observations with "
+                        + "tsappend semantics when needed. It creates prefix<var> and "
+                        + "prefix<var>_SE, _LB, _UB: the forecast, its standard error from the "
+                        + "asymptotic MSE sum Phi_i Sigma_ml Phi_i', and a 95% interval. The "
+                        + "intervals ignore parameter uncertainty. fcast graph plots forecasts "
+                        + "with their intervals; observed adds the actual values.",
+                new String[]{
+                        "step(#) - Forecast horizon.",
+                        "dynamic(time) - First forecast period.",
+                        "replace - Replace existing forecast variables.",
+                        "observed - (fcast graph) Also plot the observed values."},
+                new String[]{"var gdp inflation, lags(1/2)", "fcast compute f_, step(8)",
+                        "fcast graph f_gdp f_inflation, observed"}));
     }
 }

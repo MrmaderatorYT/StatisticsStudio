@@ -611,7 +611,10 @@ public final class AdvancedHelp {
                         + "prediction is produced wherever they are complete — including "
                         + "observations the model was not fitted on. The regression diagnostics "
                         + "are defined through the hat matrix of least squares and are therefore "
-                        + "available only after a linear fit.",
+                        + "available only after a linear fit. After arima and var, predict uses "
+                        + "the time-series predictor: see help arima (xb, y, residuals, "
+                        + "yresiduals, mse, dynamic(), t0(), structural) and help var "
+                        + "(equation(), xb, residuals, stdp).",
                 new String[]{
                         "xb - Linear prediction.",
                         "pr - Predicted probability; with outcome(#) after an ordered or multinomial model.",

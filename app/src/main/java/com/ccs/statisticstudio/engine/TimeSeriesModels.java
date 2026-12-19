@@ -583,6 +583,77 @@ public final class TimeSeriesModels {
         }
     }
 
+    /**
+     * One-step-ahead predictions of a zero-mean ARMA process from the Kalman filter, with
+     * missing values allowed: a {@code NaN} in {@code z} is not observed, so the filter only
+     * predicts through it (this is how dynamic, multi-step forecasts are produced).
+     * {@code arma} holds the AR coefficients for {@code spec.arLags} followed by the MA
+     * coefficients for {@code spec.maLags}. Returns {prediction, mse} for every t.
+     */
+    public static double[][] armaPredict(double[] z, ArimaSpec spec, double[] arma, double sigma) {
+        int n = z.length;
+        int p = spec.arLags.length == 0 ? 0 : spec.arLags[spec.arLags.length - 1];
+        int q = spec.maLags.length == 0 ? 0 : spec.maLags[spec.maLags.length - 1];
+        double[] phi = new double[p];
+        double[] th = new double[q];
+        for (int j = 0; j < spec.arLags.length; j++) phi[spec.arLags[j] - 1] = arma[j];
+        for (int j = 0; j < spec.maLags.length; j++) th[spec.maLags[j] - 1] = arma[spec.arLags.length + j];
+        double s2 = sigma * sigma;
+        int r = Math.max(p, q + 1);
+        double[] Rv = new double[r];
+        Rv[0] = 1;
+        for (int j = 1; j < r; j++) Rv[j] = (j - 1 < q) ? th[j - 1] : 0;
+        double[] phiR = new double[r];
+        for (int j = 0; j < p; j++) phiR[j] = phi[j];
+        double[][] P = stationaryCov(phiR, Rv, r);
+        if (P == null) throw new IllegalStateException("AR part of the model is not stationary\nr(498);");
+        double[] a = new double[r];
+        double[][] out = new double[2][n];
+        for (int t = 0; t < n; t++) {
+            double F = P[0][0];
+            out[0][t] = a[0];
+            out[1][t] = s2 * F;
+            double[] au = a.clone();
+            double[][] Pu = new double[r][];
+            for (int i = 0; i < r; i++) Pu[i] = P[i].clone();
+            if (!Double.isNaN(z[t]) && F > 0) {
+                double v = z[t] - a[0];
+                double[] K = new double[r];
+                for (int i = 0; i < r; i++) K[i] = P[i][0] / F;
+                for (int i = 0; i < r; i++) au[i] = a[i] + K[i] * v;
+                for (int i = 0; i < r; i++)
+                    for (int j = 0; j < r; j++) Pu[i][j] = P[i][j] - K[i] * P[0][j];
+            }
+            double[] an = new double[r];
+            for (int i = 0; i < r; i++) an[i] = phiR[i] * au[0] + ((i + 1 < r) ? au[i + 1] : 0);
+            double[][] TP = new double[r][r];
+            for (int i = 0; i < r; i++)
+                for (int j = 0; j < r; j++)
+                    TP[i][j] = phiR[i] * Pu[0][j] + ((i + 1 < r) ? Pu[i + 1][j] : 0);
+            double[][] Pn = new double[r][r];
+            for (int i = 0; i < r; i++)
+                for (int j = 0; j < r; j++)
+                    Pn[i][j] = TP[i][0] * phiR[j] + ((j + 1 < r) ? TP[i][j + 1] : 0) + Rv[i] * Rv[j];
+            a = an;
+            P = Pn;
+        }
+        return out;
+    }
+
+    /** Moving-average matrices Phi_0..Phi_steps of a VAR (Phi_0 = I). */
+    public static double[][][] varMa(VarResult v, int steps) {
+        int K = v.endog.size();
+        int p = v.A.length - 1;
+        double[][][] phi = new double[steps + 1][K][K];
+        for (int i = 0; i < K; i++) phi[0][i][i] = 1;
+        for (int s = 1; s <= steps; s++)
+            for (int j = 1; j <= Math.min(s, p); j++) {
+                double[][] prod = LinAlg.multiply(v.A[j], phi[s - j]);
+                for (int a = 0; a < K; a++) for (int b = 0; b < K; b++) phi[s][a][b] += prod[a][b];
+            }
+        return phi;
+    }
+
     static final class KalmanOut {
         final double[] ll;
         final double[] v;

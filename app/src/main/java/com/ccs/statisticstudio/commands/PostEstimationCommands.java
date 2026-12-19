@@ -77,6 +77,8 @@ public final class PostEstimationCommands {
     // =====================================================================
 
     private static void handlePredict(ParsedCommand cmd, ExecutionContext context) {
+        // After arima and var, predict is the time-series (Kalman / VAR) prediction.
+        if (TimeSeriesCommands.predict(cmd, context)) return;
         ModelFit fit = requireFit(context);
         DataFrame df = context.getActiveDataFrame();
         if (df == null || df.getRowCount() == 0) {
