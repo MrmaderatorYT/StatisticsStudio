@@ -280,4 +280,12 @@
     <string name="title_export_csv">Експортувати датасет як CSV</string>
     <string name="dialog_cell_title">%1$s (Рядок %2$d)</string>
     <string name="clipboard_cell_value">Значення клітинки</string>
+    <!-- Project backup / restore (data_io) -->
+    <string name="btn_backup_project">Резервна копія</string>
+    <string name="btn_restore_project">Відновити</string>
+    <string name="msg_backup_no_project">Немає активного проєкту для резервного копіювання</string>
+    <string name="msg_backup_done">Проєкт \"%1$s\" збережено (файлів: %2$d)</string>
+    <string name="msg_backup_failed">Не вдалося створити резервну копію: %1$s</string>
+    <string name="msg_restore_done">Проєкт \"%1$s\" відновлено</string>
+    <string name="msg_restore_failed">Не вдалося відновити: %1$s</string>
 </resources>

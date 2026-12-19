@@ -327,4 +327,12 @@
     <string name="title_export_csv">Export dataset as CSV</string>
     <string name="dialog_cell_title">%1$s (Row %2$d)</string>
     <string name="clipboard_cell_value">Cell value</string>
+    <!-- Project backup / restore (data_io) -->
+    <string name="btn_backup_project">Back up</string>
+    <string name="btn_restore_project">Restore</string>
+    <string name="msg_backup_no_project">No active project to back up</string>
+    <string name="msg_backup_done">Project \"%1$s\" backed up (%2$d files)</string>
+    <string name="msg_backup_failed">Backup failed: %1$s</string>
+    <string name="msg_restore_done">Project \"%1$s\" restored</string>
+    <string name="msg_restore_failed">Restore failed: %1$s</string>
 </resources>
