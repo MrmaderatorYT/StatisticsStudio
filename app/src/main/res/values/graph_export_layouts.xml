@@ -2,4 +2,7 @@
 <!-- Wide screens put the graph export preview beside its options instead of above them. -->
 <resources>
     <bool name="graph_export_wide">false</bool>
+    <!-- Text on the graph viewers' header buttons; phones show icons only, so the title
+         and the Close button keep their room. -->
+    <bool name="graph_viewer_labelled_actions">false</bool>
 </resources>

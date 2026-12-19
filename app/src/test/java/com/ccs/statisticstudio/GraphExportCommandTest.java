@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.ccs.statisticstudio.graph.GraphExport;
 import com.ccs.statisticstudio.graph.GraphExportOptions;
+import com.ccs.statisticstudio.graph.GraphPalette;
 import com.ccs.statisticstudio.graph.GraphSpec;
 import com.ccs.statisticstudio.graph.GraphStyle;
 import com.ccs.statisticstudio.graph.LegendPosition;
@@ -161,6 +162,55 @@ public class GraphExportCommandTest extends CommandTestBase {
         run("twoway (scatter price weight)");
         run("graph export fig.pdf, background(none) replace");
         assertErrorContains("PDF does not support a transparent background");
+    }
+
+    /**
+     * graph/gr belongs to GraphCommands; its export must reach the shared options, not a
+     * light-palette-only writer, for the roadmap's painter graphs as well.
+     */
+    @Test
+    public void barChartExportHonoursBackgroundSchemeAndGrid() throws Exception {
+        run("graph bar price mpg, over(foreign)");
+        run("graph export bars.svg, background(none) scheme(okabeito) nogrid replace");
+        assertNoErrors();
+        String svg = read("bars.svg");
+        assertFalse(svg.contains("id=\"background\""));
+        assertTrue(svg.contains("#0072B2"));
+        assertTrue(svg.contains("#E69F00"));
+        assertFalse("nogrid leaves out the dashed grid", svg.contains("stroke-dasharray"));
+        assertTrue(lastOutput().contains("transparent"));
+
+        run("gr export bars2.svg, replace");
+        assertNoErrors();
+        assertTrue(read("bars2.svg").contains("stroke-dasharray"));
+    }
+
+    @Test
+    public void pngExportOfAPainterGraphGoesThroughTheHost() throws Exception {
+        RecordingHost host = new RecordingHost();
+        GraphExport.setHost(host);
+        run("graph pie, over(rep78)");
+        run("graph export pie.png, background(none) scheme(mono) replace");
+        assertNoErrors();
+        assertNotNull(host.spec.getPainter());
+        assertSame(GraphStyle.Background.TRANSPARENT, host.options.style.background);
+        assertSame(PaletteScheme.MONOCHROME, host.options.style.scheme);
+    }
+
+    /** A transparent figure is pasted on white paper: Auto text must stay dark in a dark theme. */
+    @Test
+    public void transparentExportInDarkThemeKeepsDarkText() throws Exception {
+        GraphExport.setHost(new RecordingHost());
+        run("twoway (scatter price weight)");
+        run("graph export clear.svg, background(none) replace");
+        assertNoErrors();
+        String svg = read("clear.svg");
+        assertTrue(svg.contains(hex(GraphPalette.light().text)));
+        assertFalse(svg.contains(hex(GraphPalette.dark().text)));
+    }
+
+    private static String hex(int argb) {
+        return String.format("#%06X", argb & 0xFFFFFF);
     }
 
     /** Stands in for the Android encoder, recording what it was asked to draw. */

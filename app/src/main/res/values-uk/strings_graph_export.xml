@@ -54,6 +54,10 @@
     <string name="graph_export_failed">Не вдалося експортувати графік: %1$s</string>
     <string name="graph_export_bad_size">Ширина й висота мають бути від %1$d до %2$d px</string>
     <string name="graph_export_too_large">Для такого розміру забракне пам\'яті; виберіть менший</string>
+    <string name="graph_export_err_downloads">папка «Завантаження» недоступна</string>
+    <string name="graph_export_err_open">не вдалося відкрити місце збереження для запису</string>
+    <string name="graph_export_err_folder">не вдалося створити папку %1$s</string>
+    <string name="graph_export_err_unknown">невідома помилка</string>
     <string name="graph_export_no_graph">Немає графіка для експорту</string>
     <string name="color_picker_title">Виберіть колір</string>
     <string name="color_picker_hex">Hex-колір</string>

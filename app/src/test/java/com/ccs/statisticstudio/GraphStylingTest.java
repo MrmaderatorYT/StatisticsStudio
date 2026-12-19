@@ -199,14 +199,69 @@ public class GraphStylingTest {
         GraphStyle s = new GraphStyle();
         s.scheme = PaletteScheme.OKABE_ITO;
         s.setSeriesColor(1, 0xFF123456);
-        int[] series = s.toPalette(false).series;
-        assertEquals(0xFF0072B2, series[0]);
-        assertEquals(0xFF123456, series[1]);
-        assertEquals(0xFF009E73, series[2]);
+        GraphPalette p = s.toPalette(false);
+        assertEquals(0xFF0072B2, p.seriesColor(0));
+        assertEquals(0xFF123456, p.seriesColor(1));
+        assertEquals(0xFF009E73, p.seriesColor(2));
 
         s.setSeriesColor(1, 0);
         assertFalse(s.hasSeriesOverrides());
-        assertEquals(0xFFE69F00, s.toPalette(false).series[1]);
+        assertEquals(0xFFE69F00, s.toPalette(false).seriesColor(1));
+    }
+
+    /** An override colours its own layer only, on screen exactly as in the file and swatches. */
+    @Test
+    public void seriesOverrideDoesNotLeakIntoOtherLayers() {
+        GraphStyle mono = new GraphStyle();
+        mono.scheme = PaletteScheme.MONOCHROME;
+        mono.background = GraphStyle.Background.WHITE;
+        mono.setSeriesColor(0, 0xFFFF0000);
+        GraphPalette screen = mono.toPalette(false);
+        GraphPalette file = GraphExport.palette(twoLayerSpec(), optionsFor(mono), false);
+        int[] swatches = mono.resolveSeries(false, 3, true);
+        assertEquals(0xFFFF0000, screen.seriesColor(0));
+        for (int layer = 1; layer < 3; layer++) {
+            assertEquals(GraphColors.BLACK, screen.seriesColor(layer));
+            assertEquals(screen.seriesColor(layer), file.seriesColor(layer));
+            assertEquals(swatches[layer], screen.seriesColor(layer));
+        }
+
+        GraphStyle def = new GraphStyle();
+        def.background = GraphStyle.Background.WHITE;
+        def.setSeriesColor(0, 0xFF00AA00);
+        int[] cycle = PaletteScheme.DEFAULT.colors(false);
+        GraphPalette onScreen = def.toPalette(false);
+        GraphPalette inFile = GraphExport.palette(twoLayerSpec(), optionsFor(def), false);
+        for (int layer = 1; layer < 3 * cycle.length; layer++) {
+            assertEquals("layer " + layer, cycle[layer % cycle.length], onScreen.seriesColor(layer));
+            assertEquals("layer " + layer, onScreen.seriesColor(layer), inFile.seriesColor(layer));
+        }
+        assertEquals(0xFF00AA00, onScreen.seriesColor(0));
+        assertEquals(cycle[0], onScreen.seriesColor(cycle.length));
+    }
+
+    /** A transparent file goes on a white page, so Auto text stays dark in a dark theme. */
+    @Test
+    public void transparentFileUsesDarkTextInDarkTheme() {
+        GraphStyle s = new GraphStyle();
+        s.background = GraphStyle.Background.TRANSPARENT;
+        GraphPalette file = s.toFilePalette(true);
+        assertEquals(GraphPalette.light().text, file.text);
+        assertEquals(GraphPalette.light().title, file.title);
+        assertEquals(PaletteScheme.DEFAULT.colors(false)[0], file.seriesColor(0));
+        assertEquals(0, GraphColors.alpha(file.background));
+        GraphPalette exported = GraphExport.palette(twoLayerSpec(), optionsFor(s), true);
+        assertEquals(GraphPalette.light().text, exported.text);
+        // Explicit tones still win.
+        s.textTone = GraphStyle.TextTone.LIGHT;
+        assertEquals(GraphPalette.dark().text, s.toFilePalette(false).text);
+    }
+
+    private static GraphExportOptions optionsFor(GraphStyle style) {
+        GraphExportOptions o = new GraphExportOptions();
+        o.format = GraphExportOptions.Format.SVG;
+        o.style = style.copy();
+        return o;
     }
 
     @Test
@@ -687,6 +742,55 @@ public class GraphStylingTest {
     // =====================================================================
     // Helpers
     // =====================================================================
+
+    // =====================================================================
+    // Painter graphs (graph bar/pie/matrix, coefplot, marginsplot)
+    // =====================================================================
+
+    private static GraphSpec barSpec() {
+        return new GraphSpec().setTitle("bars").setPainter(new com.ccs.statisticstudio.graph.ChartPainters.Bar(
+                new String[]{"Domestic", "Foreign"}, new String[]{"mean of price", "mean of mpg"},
+                new double[][]{{6000, 6400}, {20, 25}}, false, "mean"));
+    }
+
+    @Test
+    public void painterGraphsFollowGridFontAndLegendSettings() {
+        GraphStyle s = new GraphStyle();
+        RecordingSurface normal = new RecordingSurface();
+        GraphRenderer.render(barSpec(), normal, s.toPalette(false), 900, 600);
+        assertTrue(normal.dashedLines > 0);
+        assertTrue(normal.texts.contains("mean of price"));
+
+        s.grid = false;
+        s.fontScale = 2f;
+        s.legend = LegendPosition.HIDDEN;
+        RecordingSurface styled = new RecordingSurface();
+        GraphRenderer.render(barSpec(), styled, s.toPalette(false), 900, 600);
+        assertEquals(0, styled.dashedLines);
+        assertTrue(styled.maxTextSize > normal.maxTextSize * 1.5f);
+        assertFalse(styled.texts.contains("mean of price"));
+
+        s.legend = LegendPosition.RIGHT;
+        RecordingSurface right = new RecordingSurface();
+        GraphRenderer.render(barSpec(), right, s.toPalette(false), 900, 600);
+        assertTrue(right.texts.contains("mean of price"));
+    }
+
+    @Test
+    public void painterGraphsUseSchemeAndOverrides() {
+        GraphStyle s = new GraphStyle();
+        s.scheme = PaletteScheme.OKABE_ITO;
+        s.setSeriesColor(1, 0xFF123456);
+        String svg = renderSvg(barSpec(), s.toFilePalette(false));
+        assertTrue(svg.contains("#0072B2"));
+        assertTrue(svg.contains("#123456"));
+    }
+
+    private static String renderSvg(GraphSpec spec, GraphPalette p) {
+        SvgSurface surface = new SvgSurface(900, 600);
+        GraphRenderer.render(spec, surface, p, 900, 600);
+        return surface.toSvg();
+    }
 
     private static GraphSpec twoLayerSpec() {
         GraphLayer points = new GraphLayer(GraphLayer.Kind.SCATTER, "y", "x");

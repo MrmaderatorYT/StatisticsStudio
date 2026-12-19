@@ -54,6 +54,10 @@
     <string name="graph_export_failed">Could not export the graph: %1$s</string>
     <string name="graph_export_bad_size">Width and height must be between %1$d and %2$d px</string>
     <string name="graph_export_too_large">This size needs too much memory; choose a smaller one</string>
+    <string name="graph_export_err_downloads">the Downloads folder is not available</string>
+    <string name="graph_export_err_open">the destination could not be opened for writing</string>
+    <string name="graph_export_err_folder">the folder %1$s could not be created</string>
+    <string name="graph_export_err_unknown">unknown error</string>
     <string name="graph_export_no_graph">There is no graph to export</string>
     <string name="color_picker_title">Choose a colour</string>
     <string name="color_picker_hex">Hex colour</string>

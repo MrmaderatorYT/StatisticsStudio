@@ -32,6 +32,7 @@ public class GraphSettingsSheet extends BottomSheetDialogFragment {
 
     private GraphStyle style;
     private MultiLayerChartView preview;
+    private GraphStyleControls controls;
 
     public static GraphSettingsSheet newInstance() {
         return new GraphSettingsSheet();
@@ -68,8 +69,8 @@ public class GraphSettingsSheet extends BottomSheetDialogFragment {
         GraphSpec sample = sampleGraph(getString(R.string.graph_sample_title));
         preview.setSpec(sample);
 
-        GraphStyleControls controls = new GraphStyleControls(view, style,
-                ThemeManager.isDarkMode(requireContext()));
+        controls = new GraphStyleControls(view, style,
+                ThemeManager.isDarkMode(requireContext()), false);
         controls.setSpec(sample);
 
         MaterialButton clearSeries = view.findViewById(R.id.btnGraphSettingsClearSeries);
@@ -106,6 +107,13 @@ public class GraphSettingsSheet extends BottomSheetDialogFragment {
             updateClear.run();
         });
         return view;
+    }
+
+    @Override
+    public void onDestroyView() {
+        // A colour picker left open would leak its window when the activity restarts.
+        if (controls != null) controls.dismissPopups();
+        super.onDestroyView();
     }
 
     private void persist() {

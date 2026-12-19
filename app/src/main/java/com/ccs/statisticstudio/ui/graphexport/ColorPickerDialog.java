@@ -50,13 +50,38 @@ public final class ColorPickerDialog {
     private ColorPickerDialog() {
     }
 
+    /** Columns of the swatch grid: one palette per row. */
+    static final int GRID_COLUMNS = 8;
+    private static final int MAX_CELL_DP = 32;
+    private static final int MIN_CELL_DP = 20;
+    static final int CELL_MARGIN_DP = 3;
+    /** Horizontal padding of the dialog content, each side. */
+    static final int CONTENT_PADDING_DP = 24;
+    /** Space the alert dialog window leaves to each screen edge. */
+    private static final int WINDOW_INSET_DP = 24;
+    /** Widest an alert dialog window gets on large screens. */
+    private static final int MAX_WINDOW_DP = 560;
+
+    /**
+     * Side of one swatch, in dp, so that a full row of {@link #GRID_COLUMNS} fits inside the
+     * dialog on a screen {@code screenWidthDp} wide (on a 360dp phone the window leaves
+     * about 264dp for the grid, less than eight 32dp swatches with their margins).
+     */
+    static int swatchCellDp(int screenWidthDp) {
+        int window = Math.min(MAX_WINDOW_DP, Math.max(0, screenWidthDp - 2 * WINDOW_INSET_DP));
+        int available = window - 2 * CONTENT_PADDING_DP;
+        int cell = available / GRID_COLUMNS - 2 * CELL_MARGIN_DP;
+        return Math.max(MIN_CELL_DP, Math.min(MAX_CELL_DP, cell));
+    }
+
     /**
      * @param showDefault offers a "Default" button that reports 0
+     * @return the dialog, already showing, so its owner can dismiss it with itself
      */
-    public static void show(Context context, CharSequence title, int initial, boolean showDefault,
-                            Listener listener) {
+    public static androidx.appcompat.app.AlertDialog show(Context context, CharSequence title, int initial,
+                                                          boolean showDefault, Listener listener) {
         float density = context.getResources().getDisplayMetrics().density;
-        int pad = Math.round(24 * density);
+        int pad = Math.round(CONTENT_PADDING_DP * density);
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -91,13 +116,13 @@ public final class ColorPickerDialog {
         hex.setText(GraphColors.toHex(chosen[0]));
 
         GridLayout grid = new GridLayout(context);
-        grid.setColumnCount(8);
+        grid.setColumnCount(GRID_COLUMNS);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         glp.topMargin = Math.round(12 * density);
         glp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        int cell = Math.round(32 * density);
-        int margin = Math.round(3 * density);
+        int cell = Math.round(swatchCellDp(context.getResources().getConfiguration().screenWidthDp) * density);
+        int margin = Math.round(CELL_MARGIN_DP * density);
         for (int color : SWATCHES) {
             View swatch = new View(context);
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
@@ -153,6 +178,7 @@ public final class ColorPickerDialog {
                     dialog.dismiss();
                 }));
         dialog.show();
+        return dialog;
     }
 
     @Nullable

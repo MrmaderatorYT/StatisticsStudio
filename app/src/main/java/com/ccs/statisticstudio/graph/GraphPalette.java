@@ -18,6 +18,12 @@ public class GraphPalette {
     public int title;
     /** Series colours, cycled through as layers are added. */
     public int[] series;
+    /**
+     * Per-series colours that win over {@link #series} for the layer with that colour
+     * index; 0 entries (and indices past the end) fall back to the cycle. Never wrapped,
+     * so an override applies to its own layer only. Never null.
+     */
+    public int[] seriesOverrides = new int[0];
     /** Fill colour of a confidence band, drawn semi-transparent under its fit line. */
     public int band;
 
@@ -43,8 +49,12 @@ public class GraphPalette {
     }
 
     public int seriesColor(int index) {
+        int i = Math.abs(index);
+        if (seriesOverrides != null && i < seriesOverrides.length && seriesOverrides[i] != 0) {
+            return seriesOverrides[i];
+        }
         if (series == null || series.length == 0) return axis;
-        return series[Math.abs(index) % series.length];
+        return series[i % series.length];
     }
 
     /** True when the background paints nothing, leaving the canvas see-through. */

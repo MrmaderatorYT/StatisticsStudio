@@ -59,6 +59,7 @@ public class MultiLayerGraphDialog extends Dialog {
         MaterialButton btnReset = findViewById(R.id.btnMultiGraphReset);
 
         InputUtils.applyHandPointer(btnClose, btnShare, btnSvg, btnReset);
+        com.ccs.statisticstudio.ui.graphexport.HeaderActions.compactIfNarrow(btnSvg, btnShare);
 
         chart.setSpec(spec);
         if (spec != null && !spec.getTitle().isEmpty()) {

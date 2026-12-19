@@ -24,12 +24,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.ComponentActivity;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
 
 import com.ccs.statisticstudio.R;
 import com.ccs.statisticstudio.graph.GraphExportOptions;
@@ -62,8 +61,16 @@ import java.util.concurrent.Executors;
  * code that writes the file, so what is shown is what is saved. The file can go to a
  * location the user picks, straight to Downloads, to the share sheet or into the active
  * project folder.
+ *
+ * <p>Normally shown through {@link GraphExportDialogFragment} (see {@link #open}), which
+ * keeps the choices and a pending "Save as" across an activity restart such as rotation.
  */
 public class GraphExportDialog extends Dialog {
+
+    /** Asks the system file picker for a destination; the answer comes back through {@link #writeToDocument}. */
+    public interface DocumentPicker {
+        void pick(GraphExportOptions snapshot, String fileName);
+    }
 
     private static final float[] SCALE_CHOICES = {0f, 1f, 1.5f, 2f, 3f};
     private static final long PREVIEW_DELAY_MS = 90;
@@ -94,20 +101,38 @@ public class GraphExportDialog extends Dialog {
     private View[] actionButtons;
     private Bitmap previewBitmap;
     private boolean syncingSize;
+    /**
+     * False while the width/height fields hold something unusable. {@link #options} then
+     * still has the last valid size, so nothing may be previewed or written from it.
+     */
+    private boolean sizeFieldsValid = true;
+    /** Exports in flight; the actions stay disabled until they finish. */
+    private int exportsRunning;
     @Nullable
-    private ActivityResultLauncher<String> createDocument;
+    private final DocumentPicker documentPicker;
 
     /**
      * @param projectDirectory where "To project" copies the file; null hides that action
      */
     public GraphExportDialog(@NonNull Context context, @NonNull GraphSpec spec,
                              @Nullable File projectDirectory) {
+        this(context, spec, projectDirectory, null, null);
+    }
+
+    /**
+     * @param initial        choices to start from (restored state); null uses the saved defaults
+     * @param documentPicker opens the system "Save as" picker; null makes Save write to Downloads
+     */
+    public GraphExportDialog(@NonNull Context context, @NonNull GraphSpec spec,
+                             @Nullable File projectDirectory, @Nullable GraphExportOptions initial,
+                             @Nullable DocumentPicker documentPicker) {
         super(context, R.style.ThemeOverlay_StatisticStudio_FullScreenDialog);
         this.spec = spec;
         this.projectDirectory = projectDirectory;
         this.baseName = GraphExportOptions.baseNameFor(spec.getTitle());
         this.darkTheme = ThemeManager.isDarkMode(context);
-        this.options = GraphSettings.exportDefaults(context);
+        this.options = (initial != null) ? initial.copy() : GraphSettings.exportDefaults(context);
+        this.documentPicker = documentPicker;
     }
 
     /** Opens the dialog, or explains why it cannot when there is nothing to export. */
@@ -116,7 +141,20 @@ public class GraphExportDialog extends Dialog {
             Toast.makeText(context, R.string.graph_export_no_graph, Toast.LENGTH_SHORT).show();
             return;
         }
+        FragmentActivity activity = findActivity(context);
+        if (activity != null) {
+            FragmentManager fm = activity.getSupportFragmentManager();
+            if (!fm.isStateSaved()) {
+                GraphExportDialogFragment.show(fm, spec, projectDirectory);
+            }
+            return;
+        }
         new GraphExportDialog(context, spec, projectDirectory).show();
+    }
+
+    /** The current choices, for saving the dialog's state. */
+    public GraphExportOptions getOptions() {
+        return options.copy();
     }
 
     @Override
@@ -146,7 +184,7 @@ public class GraphExportDialog extends Dialog {
         bindFileOptions();
 
         styleControls = new GraphStyleControls(findViewById(R.id.groupGxScheme).getRootView(),
-                options.style, darkTheme);
+                options.style, darkTheme, true);
         styleControls.setSpec(spec);
         styleControls.setOnChange(this::optionsChanged);
 
@@ -161,13 +199,25 @@ public class GraphExportDialog extends Dialog {
 
     @Override
     public void dismiss() {
-        main.removeCallbacks(previewTask);
-        if (createDocument != null) {
-            createDocument.unregister();
-            createDocument = null;
-        }
-        worker.shutdown();
+        release();
         super.dismiss();
+    }
+
+    /**
+     * Also reached when the activity goes away without dismissing the dialog: without this
+     * the idle worker thread would keep the dialog, and through it the old activity, alive.
+     */
+    @Override
+    public void onDetachedFromWindow() {
+        release();
+        super.onDetachedFromWindow();
+    }
+
+    private void release() {
+        main.removeCallbacks(previewTask);
+        if (styleControls != null) styleControls.dismissPopups();
+        // Running exports finish; the thread then ends instead of idling forever.
+        worker.shutdown();
     }
 
     /** Keeps the content clear of the status and navigation bars on edge-to-edge windows. */
@@ -289,6 +339,7 @@ public class GraphExportDialog extends Dialog {
     }
 
     private void syncSizeFields() {
+        sizeFieldsValid = true;
         syncingSize = true;
         try {
             widthField.setText(String.valueOf(options.width));
@@ -321,31 +372,21 @@ public class GraphExportDialog extends Dialog {
     }
 
     private void readSizeFields() {
-        int w = parseInt(widthField.getText());
-        int h = parseInt(heightField.getText());
-        String error = getContext().getString(R.string.graph_export_bad_size,
-                GraphExportOptions.MIN_SIDE, GraphExportOptions.MAX_SIDE);
-        boolean wOk = w >= GraphExportOptions.MIN_SIDE && w <= GraphExportOptions.MAX_SIDE;
-        boolean hOk = h >= GraphExportOptions.MIN_SIDE && h <= GraphExportOptions.MAX_SIDE;
-        widthLayout.setError(wOk ? null : " ");
-        heightLayout.setError(hOk ? null : " ");
-        if (!wOk || !hOk) {
-            info.setText(error);
-            setActionsEnabled(false);
+        int w = GraphExportOptions.parseSideField(widthField.getText());
+        int h = GraphExportOptions.parseSideField(heightField.getText());
+        widthLayout.setError(w > 0 ? null : " ");
+        heightLayout.setError(h > 0 ? null : " ");
+        sizeFieldsValid = w > 0 && h > 0;
+        if (!sizeFieldsValid) {
+            // A preview queued by an earlier keystroke must not bring the old size back.
+            main.removeCallbacks(previewTask);
+            updateInfo();
             return;
         }
         options.width = w;
         options.height = h;
         syncSizeChips();
         optionsChanged();
-    }
-
-    private static int parseInt(CharSequence s) {
-        try {
-            return (s == null) ? -1 : Integer.parseInt(s.toString().trim());
-        } catch (NumberFormatException e) {
-            return -1;
-        }
     }
 
     private void updateFormatDependentUi() {
@@ -362,7 +403,12 @@ public class GraphExportDialog extends Dialog {
     }
 
     private void updateInfo() {
-        if (!options.hasValidSize()) return;
+        if (!sizeFieldsValid || !options.hasValidSize()) {
+            info.setText(getContext().getString(R.string.graph_export_bad_size,
+                    GraphExportOptions.MIN_SIDE, GraphExportOptions.MAX_SIDE));
+            refreshActions();
+            return;
+        }
         StringBuilder sb = new StringBuilder(getContext().getString(R.string.graph_export_info,
                 options.width, options.height, options.format.name(), options.dpi));
         GraphStyle effective = options.effectiveStyle();
@@ -374,7 +420,7 @@ public class GraphExportDialog extends Dialog {
         boolean tooLarge = options.exceedsMemoryBudget();
         if (tooLarge) sb.append('\n').append(getContext().getString(R.string.graph_export_too_large));
         info.setText(sb);
-        setActionsEnabled(!tooLarge);
+        refreshActions();
     }
 
     // ---------------------------------------------------------------------
@@ -391,7 +437,7 @@ public class GraphExportDialog extends Dialog {
      * to fit the frame, over a checkerboard so a transparent background shows as one.
      */
     private void renderPreview() {
-        if (!options.hasValidSize() || previewFrame == null) return;
+        if (!sizeFieldsValid || !options.hasValidSize() || previewFrame == null) return;
         int frameW = previewFrame.getWidth() - previewFrame.getPaddingLeft() - previewFrame.getPaddingRight();
         int frameH = previewFrame.getHeight() - previewFrame.getPaddingTop() - previewFrame.getPaddingBottom();
         if (frameW <= 0 || frameH <= 0) return;
@@ -408,14 +454,11 @@ public class GraphExportDialog extends Dialog {
         int bw = Math.max(1, Math.round(pw * shrink));
         int bh = Math.max(1, Math.round(ph * shrink));
 
-        GraphExportOptions preview = options.copy();
-        preview.width = bw;
-        preview.height = bh;
-        preview.scale = options.effectiveScale() * bw / options.width;
-
+        // The file's own logical canvas, only scaled down: a scale() field would be clamped
+        // for large exports and make the preview's text bigger than the file's.
         Bitmap bitmap;
         try {
-            bitmap = GraphImageExporter.renderBitmap(spec, preview, darkTheme);
+            bitmap = GraphImageExporter.renderBitmap(spec, options, darkTheme, bw, bh);
         } catch (OutOfMemoryError e) {
             return;
         }
@@ -454,40 +497,37 @@ public class GraphExportDialog extends Dialog {
         for (View b : actionButtons) b.setEnabled(enabled);
     }
 
+    /** Enables the actions only for a size the fields really show, and not mid-export. */
+    private void refreshActions() {
+        setActionsEnabled(exportsRunning == 0 && options.canExport(sizeFieldsValid));
+    }
+
     private String fileName() {
         return options.fileName(baseName);
     }
 
     /** Lets the user pick any location through the system file picker. */
     private void saveAs() {
-        ComponentActivity activity = findActivity(getContext());
-        if (activity == null) {
+        if (!sizeFieldsValid) return;
+        GraphExportOptions snapshot = options.copy();
+        if (documentPicker == null) {
             saveToDownloads();
             return;
         }
-        if (createDocument != null) createDocument.unregister();
-        GraphExportOptions snapshot = options.copy();
-        createDocument = activity.getActivityResultRegistry().register(
-                "graph_export_" + System.identityHashCode(this),
-                new ActivityResultContracts.CreateDocument(snapshot.format.getMimeType()),
-                uri -> {
-                    if (uri != null) {
-                        runExport(snapshot, () -> {
-                            ContentResolver resolver = getContext().getContentResolver();
-                            try (OutputStream out = resolver.openOutputStream(uri, "wt")) {
-                                if (out == null) throw new IOException("cannot open " + uri);
-                                GraphImageExporter.write(spec, snapshot, darkTheme, out);
-                            }
-                            return getContext().getString(R.string.graph_export_done,
-                                    displayName(uri, snapshot.fileName(baseName)));
-                        });
-                    }
-                    if (createDocument != null) {
-                        createDocument.unregister();
-                        createDocument = null;
-                    }
-                });
-        createDocument.launch(fileName());
+        documentPicker.pick(snapshot, snapshot.fileName(baseName));
+    }
+
+    /** Writes {@code snapshot} to a document the system picker returned. */
+    public void writeToDocument(Uri uri, GraphExportOptions snapshot) {
+        runExport(snapshot, () -> {
+            ContentResolver resolver = getContext().getContentResolver();
+            try (OutputStream out = resolver.openOutputStream(uri, "wt")) {
+                if (out == null) throw new IOException(getContext().getString(R.string.graph_export_err_open));
+                GraphImageExporter.write(spec, snapshot, darkTheme, out);
+            }
+            return getContext().getString(R.string.graph_export_done,
+                    displayName(uri, snapshot.fileName(baseName)));
+        });
     }
 
     /** Writes into the public Downloads folder through MediaStore; no permission needed. */
@@ -503,9 +543,9 @@ public class GraphExportDialog extends Dialog {
                     Environment.DIRECTORY_DOWNLOADS + "/Statistics Studio");
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) throw new IOException("Downloads is not available");
+            if (uri == null) throw new IOException(getContext().getString(R.string.graph_export_err_downloads));
             try (OutputStream out = resolver.openOutputStream(uri)) {
-                if (out == null) throw new IOException("cannot open " + uri);
+                if (out == null) throw new IOException(getContext().getString(R.string.graph_export_err_open));
                 GraphImageExporter.write(spec, snapshot, darkTheme, out);
             } catch (IOException | RuntimeException e) {
                 resolver.delete(uri, null, null);
@@ -526,7 +566,7 @@ public class GraphExportDialog extends Dialog {
         runExport(snapshot, () -> {
             File folder = new File(getContext().getCacheDir(), "images");
             if (!folder.isDirectory() && !folder.mkdirs()) {
-                throw new IOException("cannot create cache directory");
+                throw new IOException(getContext().getString(R.string.graph_export_err_folder, folder.getName()));
             }
             File file = new File(folder, name);
             try (OutputStream out = new FileOutputStream(file)) {
@@ -550,7 +590,8 @@ public class GraphExportDialog extends Dialog {
         GraphExportOptions snapshot = options.copy();
         runExport(snapshot, () -> {
             if (!projectDirectory.isDirectory() && !projectDirectory.mkdirs()) {
-                throw new IOException("cannot create " + projectDirectory.getName());
+                throw new IOException(getContext().getString(R.string.graph_export_err_folder,
+                        projectDirectory.getName()));
             }
             File target = uniqueFile(projectDirectory, snapshot.fileName(baseName));
             try (OutputStream out = new FileOutputStream(target)) {
@@ -593,42 +634,52 @@ public class GraphExportDialog extends Dialog {
 
     /** Runs {@code job} off the main thread with the progress bar showing. */
     private void runExport(GraphExportOptions snapshot, ExportJob job) {
-        if (!snapshot.hasValidSize() || snapshot.exceedsMemoryBudget()) {
+        if (!snapshot.hasValidSize()) {
+            Toast.makeText(getContext(), getContext().getString(R.string.graph_export_bad_size,
+                    GraphExportOptions.MIN_SIDE, GraphExportOptions.MAX_SIDE), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (snapshot.exceedsMemoryBudget()) {
             Toast.makeText(getContext(), R.string.graph_export_too_large, Toast.LENGTH_SHORT).show();
             return;
         }
         GraphSettings.rememberExport(getContext(), snapshot);
         progress.setVisibility(View.VISIBLE);
-        setActionsEnabled(false);
-        Context appContext = getContext();
+        exportsRunning++;
+        refreshActions();
+        Context appContext = getContext().getApplicationContext();
         try {
             worker.execute(() -> {
                 String message;
                 try {
                     message = job.run();
                 } catch (IOException | RuntimeException e) {
-                    message = appContext.getString(R.string.graph_export_failed, String.valueOf(e.getMessage()));
+                    String reason = (e.getMessage() != null) ? e.getMessage()
+                            : appContext.getString(R.string.graph_export_err_unknown);
+                    message = appContext.getString(R.string.graph_export_failed, reason);
                 } catch (OutOfMemoryError e) {
                     message = appContext.getString(R.string.graph_export_too_large);
                 }
                 String shown = message;
                 main.post(() -> {
-                    if (progress != null) progress.setVisibility(View.GONE);
-                    setActionsEnabled(true);
+                    exportsRunning = Math.max(0, exportsRunning - 1);
+                    if (exportsRunning == 0 && progress != null) progress.setVisibility(View.GONE);
+                    refreshActions();
                     if (shown != null) Toast.makeText(appContext, shown, Toast.LENGTH_LONG).show();
                 });
             });
         } catch (java.util.concurrent.RejectedExecutionException e) {
-            progress.setVisibility(View.GONE);
-            setActionsEnabled(true);
+            exportsRunning = Math.max(0, exportsRunning - 1);
+            if (exportsRunning == 0) progress.setVisibility(View.GONE);
+            refreshActions();
         }
     }
 
     @Nullable
-    static ComponentActivity findActivity(Context context) {
+    static FragmentActivity findActivity(Context context) {
         Context c = context;
         while (c instanceof ContextWrapper) {
-            if (c instanceof ComponentActivity) return (ComponentActivity) c;
+            if (c instanceof FragmentActivity) return (FragmentActivity) c;
             c = ((ContextWrapper) c).getBaseContext();
         }
         return null;

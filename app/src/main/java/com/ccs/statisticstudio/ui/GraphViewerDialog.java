@@ -69,6 +69,9 @@ public class GraphViewerDialog extends Dialog {
         btnClose.setOnClickListener(v -> dismiss());
 
         Button btnDownload = findViewById(R.id.btnDownloadGraph);
+        com.ccs.statisticstudio.ui.graphexport.HeaderActions.compactIfNarrow(
+                (com.google.android.material.button.MaterialButton) btnDownload,
+                (com.google.android.material.button.MaterialButton) btnShare);
         btnDownload.setOnClickListener(v -> com.ccs.statisticstudio.ui.graphexport.GraphExportDialog.open(
                 getContext(),
                 com.ccs.statisticstudio.graph.LegacyGraphs.build(df, type, yVar, xVar, slope, intercept),

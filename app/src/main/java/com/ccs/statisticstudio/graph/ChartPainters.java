@@ -78,8 +78,8 @@ public final class ChartPainters {
 
     /** Where the legend goes; HIDDEN when there is nothing to tell apart or it is turned off. */
     static LegendPosition legendPosition(GraphSpec spec, GraphPalette p, String[] names) {
-        if (names == null || names.length < 2) return LegendPosition.HIDDEN;
-        return GraphRenderer.legendPosition(spec, p);
+        if (names == null || names.length < 2 || !spec.isLegendRequested()) return LegendPosition.HIDDEN;
+        return (p == null || p.legend == null) ? LegendPosition.BOTTOM : p.legend;
     }
 
     static void titles(GraphSpec spec, GraphSurface s, GraphPalette p, float w) {

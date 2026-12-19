@@ -96,6 +96,11 @@ public class GraphSpec implements Serializable {
         return showLegend && layers.size() > 1;
     }
 
+    /** The {@code nolegend} switch alone, for painters whose series are not layers. */
+    public boolean isLegendRequested() {
+        return showLegend;
+    }
+
     public GraphSpec setShowLegend(boolean showLegend) {
         this.showLegend = showLegend;
         return this;

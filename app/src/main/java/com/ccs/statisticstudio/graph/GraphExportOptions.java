@@ -104,6 +104,94 @@ public final class GraphExportOptions {
         return c;
     }
 
+    /**
+     * A one-line form of every choice, for keeping the export dialog's state across an
+     * activity restart. The style goes last because its own text contains {@code ;}.
+     */
+    public String serialize() {
+        return "format=" + format.name()
+                + "|w=" + width
+                + "|h=" + height
+                + "|scale=" + String.format(Locale.US, "%.3f", scale)
+                + "|dpi=" + dpi
+                + "|style=" + style.serialize();
+    }
+
+    /** Reads {@link #serialize()} output; missing or malformed fields keep {@code fallback}'s. */
+    public static GraphExportOptions parse(String text, GraphExportOptions fallback) {
+        GraphExportOptions o = (fallback != null) ? fallback.copy() : new GraphExportOptions();
+        if (text == null) return o;
+        for (String part : text.split("\\|")) {
+            int eq = part.indexOf('=');
+            if (eq <= 0) continue;
+            String key = part.substring(0, eq);
+            String value = part.substring(eq + 1);
+            try {
+                switch (key) {
+                    case "format":
+                        o.format = Format.valueOf(value);
+                        break;
+                    case "w":
+                        o.width = clampSide(Integer.parseInt(value));
+                        break;
+                    case "h":
+                        o.height = clampSide(Integer.parseInt(value));
+                        break;
+                    case "scale": {
+                        float sc = Float.parseFloat(value);
+                        o.scale = (sc >= 0f && sc <= 8f) ? sc : 0f;
+                        break;
+                    }
+                    case "dpi":
+                        o.dpi = Math.max(36, Math.min(2400, Integer.parseInt(value)));
+                        break;
+                    case "style":
+                        o.style = GraphStyle.parse(value);
+                        break;
+                    default:
+                        // Unknown key from a newer build: ignore.
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Malformed value: keep the fallback's.
+            }
+        }
+        return o;
+    }
+
+    /**
+     * Parses a width or height field; -1 when it is empty, not a whole number or outside
+     * {@link #MIN_SIDE}..{@link #MAX_SIDE}.
+     */
+    public static int parseSideField(CharSequence text) {
+        if (text == null) return -1;
+        try {
+            int v = Integer.parseInt(text.toString().trim());
+            return (v >= MIN_SIDE && v <= MAX_SIDE) ? v : -1;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Whether the export actions may run. {@code fieldsValid} is false while the size
+     * fields hold something unusable; the options then still carry the last valid size,
+     * which must not be written as if it were what the fields show.
+     */
+    public boolean canExport(boolean fieldsValid) {
+        return fieldsValid && hasValidSize() && !exceedsMemoryBudget();
+    }
+
+    /**
+     * Pixels per layout unit when the file's logical canvas ({@link #logicalWidth()}) is
+     * drawn into a bitmap {@code bitmapWidth} pixels wide: {@link #effectiveScale()} for
+     * the file itself, less for the dialog's preview. The preview is only scaled down, never
+     * laid out afresh, so its text and lines keep the file's proportions at any export size;
+     * unlike {@link #scale} this is not clamped.
+     */
+    public float pixelScaleFor(int bitmapWidth) {
+        return Math.max(1, bitmapWidth) / logicalWidth();
+    }
+
     /** The scale actually used: {@link #scale}, or the automatic one when it is 0. */
     public float effectiveScale() {
         if (scale > 0f) return Math.max(0.05f, Math.min(8f, scale));

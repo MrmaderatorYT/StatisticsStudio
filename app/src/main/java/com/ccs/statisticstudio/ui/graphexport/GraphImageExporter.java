@@ -61,15 +61,25 @@ public final class GraphImageExporter implements GraphExport.Host {
      * alpha 0.
      */
     public static Bitmap renderBitmap(GraphSpec spec, GraphExportOptions options, boolean darkTheme) {
-        Bitmap bitmap = Bitmap.createBitmap(options.width, options.height, Bitmap.Config.ARGB_8888);
+        return renderBitmap(spec, options, darkTheme, options.width, options.height);
+    }
+
+    /**
+     * Renders the file's layout ({@code options}' logical canvas, so the same text and line
+     * proportions) scaled into a {@code bitmapWidth x bitmapHeight} bitmap. The export
+     * dialog's preview uses this with the frame's size.
+     */
+    public static Bitmap renderBitmap(GraphSpec spec, GraphExportOptions options, boolean darkTheme,
+                                      int bitmapWidth, int bitmapHeight) {
+        Bitmap bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888);
         bitmap.setHasAlpha(true);
         bitmap.eraseColor(0);
         Canvas canvas = new Canvas(bitmap);
         GraphPalette palette = GraphExport.palette(spec, options, darkTheme);
-        float scale = options.effectiveScale();
-        canvas.scale(scale, scale);
-        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette,
-                options.logicalWidth(), options.logicalHeight());
+        float lw = options.logicalWidth();
+        float lh = options.logicalHeight();
+        canvas.scale(options.pixelScaleFor(bitmapWidth), bitmapHeight / lh);
+        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette, lw, lh);
         return bitmap;
     }
 

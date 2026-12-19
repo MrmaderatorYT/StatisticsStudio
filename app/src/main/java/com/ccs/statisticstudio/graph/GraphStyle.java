@@ -154,10 +154,19 @@ public final class GraphStyle {
     }
 
     /**
-     * Whether the text, axes and series should be drawn for a dark surface. A transparent
-     * canvas is judged against the theme, since that is what it is first seen on.
+     * Whether the text, axes and series should be drawn for a dark surface, on screen. A
+     * transparent canvas is judged against the theme, since that is what shows through.
      */
     public boolean isDarkSurface(boolean darkTheme) {
+        return isDarkSurface(darkTheme, false);
+    }
+
+    /**
+     * As {@link #isDarkSurface(boolean)}, but for a file when {@code forFile}: a transparent
+     * file is judged against a white page, where it normally ends up (Word, LaTeX, slides),
+     * not against whatever theme the app happens to be showing.
+     */
+    public boolean isDarkSurface(boolean darkTheme, boolean forFile) {
         switch (textTone) {
             case DARK:
                 return false;
@@ -165,14 +174,23 @@ public final class GraphStyle {
                 return true;
             case AUTO:
             default:
-                if (background == Background.TRANSPARENT) return darkTheme;
+                if (background == Background.TRANSPARENT) return !forFile && darkTheme;
                 return GraphColors.isDark(resolveBackground(darkTheme));
         }
     }
 
-    /** Series colours after the scheme and the per-series overrides are applied. */
+    /** On-screen series colours after the scheme and the per-series overrides are applied. */
     public int[] resolveSeries(boolean darkTheme, int minimumCount) {
-        int[] base = scheme.colors(isDarkSurface(darkTheme));
+        return resolveSeries(darkTheme, minimumCount, false);
+    }
+
+    /**
+     * Series colours after the scheme and the per-series overrides are applied, at least
+     * {@code minimumCount} of them. Entry {@code i} is what {@link GraphPalette#seriesColor}
+     * returns for layer {@code i}: the override, else the scheme colour cycled by index.
+     */
+    public int[] resolveSeries(boolean darkTheme, int minimumCount, boolean forFile) {
+        int[] base = scheme.colors(isDarkSurface(darkTheme, forFile));
         int n = Math.max(Math.max(base.length, seriesOverrides.length), minimumCount);
         int[] out = new int[n];
         for (int i = 0; i < n; i++) {
@@ -182,13 +200,27 @@ public final class GraphStyle {
         return out;
     }
 
-    /** The concrete palette {@link GraphRenderer} draws with. */
+    /** The concrete palette {@link GraphRenderer} draws on-screen charts with. */
     public GraphPalette toPalette(boolean darkTheme) {
-        boolean darkSurface = isDarkSurface(darkTheme);
+        return toPalette(darkTheme, false);
+    }
+
+    /** The palette a file is drawn with; see {@link #isDarkSurface(boolean, boolean)}. */
+    public GraphPalette toFilePalette(boolean darkTheme) {
+        return toPalette(darkTheme, true);
+    }
+
+    private GraphPalette toPalette(boolean darkTheme, boolean forFile) {
+        boolean darkSurface = isDarkSurface(darkTheme, forFile);
         GraphPalette neutrals = darkSurface ? GraphPalette.dark() : GraphPalette.light();
-        int[] series = resolveSeries(darkTheme, 0);
+        // The scheme's own cycle plus the sparse overrides, so a layer without an override
+        // gets the scheme colour for its index however many layers the graph has. Folding
+        // the overrides into the cycle would make them repeat on later layers.
+        int[] cycle = scheme.colors(darkSurface);
         GraphPalette p = new GraphPalette(resolveBackground(darkTheme), neutrals.axis, neutrals.grid,
-                neutrals.text, neutrals.title, series, series[0]);
+                neutrals.text, neutrals.title, cycle, cycle[0]);
+        p.seriesOverrides = seriesOverrides.clone();
+        p.band = p.seriesColor(0);
         p.showGrid = grid;
         p.lineScale = clamp(lineScale, MIN_LINE_SCALE, MAX_LINE_SCALE);
         p.fontScale = clamp(fontScale, MIN_FONT_SCALE, MAX_FONT_SCALE);

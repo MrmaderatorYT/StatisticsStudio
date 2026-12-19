@@ -41,16 +41,12 @@ public final class GraphExport {
     }
 
     /**
-     * The palette a file is drawn with: the options' style resolved for the theme, with
-     * enough series colours for every layer of {@code spec}.
+     * The palette a file is drawn with: the options' style resolved for a file. Series
+     * colours match {@link GraphStyle#resolveSeries(boolean, int, boolean)} with
+     * {@code forFile}, which is what the export dialog's swatches show.
      */
     public static GraphPalette palette(GraphSpec spec, GraphExportOptions options, boolean darkTheme) {
-        GraphStyle style = options.effectiveStyle();
-        GraphPalette p = style.toPalette(darkTheme);
-        int layers = (spec != null) ? spec.getLayers().size() : 0;
-        p.series = style.resolveSeries(darkTheme, layers);
-        p.band = p.series[0];
-        return p;
+        return options.effectiveStyle().toFilePalette(darkTheme);
     }
 
     /** The finished SVG document for {@code spec} at the options' size and style. */

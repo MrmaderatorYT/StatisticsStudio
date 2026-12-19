@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wide windows have room for labelled header buttons in the graph viewers. -->
+<resources>
+    <bool name="graph_viewer_labelled_actions">true</bool>
+</resources>

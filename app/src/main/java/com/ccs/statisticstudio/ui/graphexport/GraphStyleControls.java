@@ -38,6 +38,8 @@ public final class GraphStyleControls {
     private final View root;
     private final GraphStyle style;
     private final boolean darkTheme;
+    /** Swatches show file colours (export dialog) rather than on-screen ones (settings). */
+    private final boolean forFile;
     private GraphSpec spec;
     private Runnable onChange = () -> { };
     private boolean binding;
@@ -55,12 +57,19 @@ public final class GraphStyleControls {
     private final MaterialSwitch gridSwitch;
     private final MaterialSwitch antialiasSwitch;
     private Chip customBackgroundChip;
+    /** The colour picker on screen, if any; dismissed with the controls' owner. */
+    private android.app.Dialog picker;
 
-    public GraphStyleControls(View root, GraphStyle style, boolean darkTheme) {
+    /**
+     * @param forFile true in the export dialog, where the swatches show the colours the
+     *                file gets; false in the rendering settings, where they show the screen's
+     */
+    public GraphStyleControls(View root, GraphStyle style, boolean darkTheme, boolean forFile) {
         this.context = root.getContext();
         this.root = root;
         this.style = style;
         this.darkTheme = darkTheme;
+        this.forFile = forFile;
 
         schemeGroup = root.findViewById(R.id.groupGxScheme);
         backgroundGroup = root.findViewById(R.id.groupGxBackground);
@@ -129,6 +138,22 @@ public final class GraphStyleControls {
         return root;
     }
 
+    private void showPicker(android.app.Dialog dialog) {
+        dismissPopups();
+        picker = dialog;
+    }
+
+    /**
+     * Closes a colour picker opened from these controls. Their owner calls this when it
+     * goes away (dismissal, activity restart), so the picker's window does not leak.
+     */
+    public void dismissPopups() {
+        if (picker != null) {
+            if (picker.isShowing()) picker.dismiss();
+            picker = null;
+        }
+    }
+
     private void changed() {
         if (binding) return;
         buildSeriesSwatches();
@@ -162,13 +187,13 @@ public final class GraphStyleControls {
         customBackgroundChip.setOnClickListener(v -> {
             // Keep the previous choice checked until a colour is actually picked.
             refresh();
-            ColorPickerDialog.show(context, context.getString(R.string.graph_bg_custom),
+            showPicker(ColorPickerDialog.show(context, context.getString(R.string.graph_bg_custom),
                     style.customBackground, false, color -> {
                         style.background = GraphStyle.Background.CUSTOM;
                         style.customBackground = color;
                         changed();
                         refresh();
-                    });
+                    }));
         });
 
         addChoice(toneGroup, R.string.graph_text_auto, () -> style.textTone == GraphStyle.TextTone.AUTO,
@@ -264,7 +289,7 @@ public final class GraphStyleControls {
         seriesRow.removeAllViews();
         List<GraphLayer> layers = (spec != null) ? spec.getLayers() : null;
         int count = (layers != null && !layers.isEmpty()) ? layers.size() : DEFAULT_SWATCHES;
-        int[] colors = style.resolveSeries(darkTheme, count);
+        int[] colors = style.resolveSeries(darkTheme, count, forFile);
         float density = context.getResources().getDisplayMetrics().density;
         int size = Math.round(36 * density);
 
@@ -301,10 +326,10 @@ public final class GraphStyleControls {
             item.addView(text, tlp);
 
             final int seriesIndex = index;
-            item.setOnClickListener(v -> ColorPickerDialog.show(context, label, color, true, picked -> {
+            item.setOnClickListener(v -> showPicker(ColorPickerDialog.show(context, label, color, true, picked -> {
                 style.setSeriesColor(seriesIndex, picked);
                 changed();
-            }));
+            })));
             seriesRow.addView(item);
         }
         resetSeries.setVisibility(style.hasSeriesOverrides() ? View.VISIBLE : View.INVISIBLE);
