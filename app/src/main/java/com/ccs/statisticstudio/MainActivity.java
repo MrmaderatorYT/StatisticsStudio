@@ -625,7 +625,7 @@ public class MainActivity extends AppCompatActivity
     private void showWelcomeBanner() {
         boolean isNdk = NativeStatEngine.isAvailable();
         String engineName = isNdk ? "C++ NDK Acceleration Active" : "Java Statistical Engine";
-        String banner = "Statistics Studio v1.0\n" + engineName;
+        String banner = "Statistics Studio v" + BuildConfig.VERSION_NAME + "\n" + engineName;
         sConsoleLog.appendBanner(banner);
         consoleAdapter.notifyDataSetChanged();
     }
