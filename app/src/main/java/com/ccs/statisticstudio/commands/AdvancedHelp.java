@@ -855,6 +855,7 @@ public final class AdvancedHelp {
     static {
         TimeSeriesHelp.register(PAGES);
         RegressionsHelp.register(PAGES);
+        DataIoHelp.addPages(PAGES);
     }
 
     private AdvancedHelp() {

@@ -315,6 +315,7 @@ public class CommandDispatcher {
                     EgenCommands.execute(cmd, context);
                     break;
                 default:
+                    if (DataIoCommands.execute(cmd, context)) break;
                     if (PostEstimationCommands.execute(cmd, context)) break;
                     if (DataCommands.execute(cmd, context)) break;
                     if (SessionCommands.execute(cmd, context)) break;
