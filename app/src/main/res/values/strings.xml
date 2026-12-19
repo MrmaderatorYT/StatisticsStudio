@@ -335,4 +335,10 @@
     <string name="msg_backup_failed">Backup failed: %1$s</string>
     <string name="msg_restore_done">Project \"%1$s\" restored</string>
     <string name="msg_restore_failed">Restore failed: %1$s</string>
+    <string name="menu_example_scripts">Example scripts…</string>
+    <string name="title_example_scripts">Example do-files</string>
+    <string name="msg_no_examples">No example scripts are bundled</string>
+    <string name="widget_recent_project_label">Recent project</string>
+    <string name="widget_recent_project_desc">Opens the most recently used Statistics Studio project</string>
+    <string name="widget_no_project">No project yet</string>
 </resources>

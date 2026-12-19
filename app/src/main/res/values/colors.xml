@@ -80,4 +80,8 @@
     <color name="classic_container_low">#E2E8F0</color>
     <color name="classic_container">#CBD5E1</color>
     <color name="classic_container_highest">#94A3B8</color>
+    <!-- Home-screen widget (RemoteViews cannot resolve theme attributes) -->
+    <color name="widget_background">#E61E2A3A</color>
+    <color name="widget_text_primary">#FFFFFFFF</color>
+    <color name="widget_text_secondary">#B0FFFFFF</color>
 </resources>

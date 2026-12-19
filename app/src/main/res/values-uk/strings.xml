@@ -288,4 +288,10 @@
     <string name="msg_backup_failed">Не вдалося створити резервну копію: %1$s</string>
     <string name="msg_restore_done">Проєкт \"%1$s\" відновлено</string>
     <string name="msg_restore_failed">Не вдалося відновити: %1$s</string>
+    <string name="menu_example_scripts">Приклади скриптів…</string>
+    <string name="title_example_scripts">Приклади do-файлів</string>
+    <string name="msg_no_examples">Приклади скриптів відсутні</string>
+    <string name="widget_recent_project_label">Останній проєкт</string>
+    <string name="widget_recent_project_desc">Відкриває останній використаний проєкт Statistics Studio</string>
+    <string name="widget_no_project">Проєктів ще немає</string>
 </resources>

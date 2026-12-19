@@ -877,6 +877,11 @@ public final class AdvancedHelp {
         return lines;
     }
 
+    /** Every command that has a reference page, in registration order. */
+    public static java.util.List<String> topics() {
+        return new java.util.ArrayList<>(PAGES.keySet());
+    }
+
     /** True when a reference page exists for {@code command}. */
     public static boolean has(String command) {
         return command != null && PAGES.containsKey(command.trim().toLowerCase(Locale.US));
@@ -886,7 +891,7 @@ public final class AdvancedHelp {
     public static String page(String command) {
         if (command == null) return null;
         String key = command.trim().toLowerCase(Locale.US);
-        Page p = PAGES.get(key);
+        Page p = AdvancedHelpUk.localize(key, PAGES.get(key));
         return (p != null) ? p.render(key) : null;
     }
 
