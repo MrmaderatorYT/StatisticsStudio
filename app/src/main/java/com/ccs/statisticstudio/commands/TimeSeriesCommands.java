@@ -879,14 +879,24 @@ public final class TimeSeriesCommands {
         if (count > 1) throw new IllegalArgumentException("only one statistic may be specified\nr(198);");
         if (hasAny(cmd, "stdp")) throw new IllegalArgumentException("option stdp not allowed after arima\nr(198);");
         boolean structural = cmd.hasOption("structural");
-        int d = f.d;
+        // Difference operators written on the dependent variable (arima D.y) also count
+        // toward integration: y and yresiduals are always in levels of the base variable.
+        int depD = 0;
+        String base = f.depVar;
+        java.util.regex.Matcher dm = java.util.regex.Pattern.compile("(?i)^((?:D\\d*)+)\\.(.+)$").matcher(base);
+        if (dm.matches()) {
+            java.util.regex.Matcher op = java.util.regex.Pattern.compile("(?i)D(\\d*)").matcher(dm.group(1));
+            while (op.find()) depD += op.group(1).isEmpty() ? 1 : Integer.parseInt(op.group(1));
+            base = dm.group(2);
+        }
+        int d = f.d + depD;
         int G = g.G;
-        double[] ylev = onGrid(context, g, f.depVar);
+        double[] ylev = onGrid(context, g, base);
         double[] ydiff = difference(ylev, d);
         int nx = f.xVars.size();
         double[] mean = new double[G];
         double[][] xs = new double[nx][];
-        for (int j = 0; j < nx; j++) xs[j] = difference(onGrid(context, g, f.xVars.get(j)), d);
+        for (int j = 0; j < nx; j++) xs[j] = difference(onGrid(context, g, f.xVars.get(j)), f.d);
         for (int t = 0; t < G; t++) {
             double m = f.spec.constant ? f.theta[nx] : 0;
             for (int j = 0; j < nx; j++) m += f.theta[j] * xs[j][t];
@@ -894,7 +904,11 @@ public final class TimeSeriesCommands {
         }
         String dynV = optVal(cmd, "dynamic", "dyn");
         String t0V = optVal(cmd, "t0");
-        int dyn = dynV == null ? Integer.MAX_VALUE : Math.max(0, g.index(timeConstant(context, dynV, "dynamic")));
+        int dyn = Integer.MAX_VALUE;
+        if (dynV != null) {
+            dyn = g.index(timeConstant(context, dynV, "dynamic"));
+            if (dyn < 0 || dyn >= G) throw new IllegalArgumentException("dynamic() is outside the range of the data\nr(198);");
+        }
         int start = 0;
         if (t0V != null) start = Math.max(0, g.index(timeConstant(context, t0V, "t0")));
         // The filter starts at the first period with a usable observation.
@@ -942,7 +956,7 @@ public final class TimeSeriesCommands {
         }
         double[] out = new double[G];
         String label;
-        String dep = (d == 0 ? "" : (d == 1 ? "D." : "D" + d + ".")) + f.depVar;
+        String dep = (f.d == 0 ? "" : (f.d == 1 ? "D." : "D" + f.d + ".")) + f.depVar;
         switch (stat) {
             case "y":
                 out = yhat;

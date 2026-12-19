@@ -3,6 +3,7 @@ package com.ccs.statisticstudio;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.ccs.statisticstudio.data.CsvManager;
@@ -161,5 +162,27 @@ public class TimeSeriesPredictTest extends CommandTestBase {
         assertNoErrors();
         double[] b = context().getLastRegressionResult().getCoefficients();
         assertEquals(b[0] * v("inflation", 5) + b[1], v("yhat", 5), 1e-9);
+    }
+
+    @Test
+    public void differencedDepVarYPredictsLevels() {
+        runAll("arima D.gdp, ar(1)", "predict xb", "predict yh, y", "predict yr, yresiduals");
+        assertNoErrors();
+        for (int t = 2; t < N; t++) {
+            assertEquals(v("gdp", t - 1) + v("xb", t), v("yh", t), 1e-9);
+            assertEquals(v("gdp", t) - v("yh", t), v("yr", t), 1e-9);
+        }
+        runAll("arima gdp, arima(1,1,0)", "predict yh2, y");
+        assertEquals(v("yh2", 6), v("yh", 6), 1e-4);
+    }
+
+    @Test
+    public void dynamicOutsideDataIsAnError() {
+        run("arima interest, ar(1)");
+        clearMessages();
+        run("predict p4, dynamic(-5)");
+        assertNull(df().getColumn("p4"));
+        run("predict p3, dynamic(500)");
+        assertNull(df().getColumn("p3"));
     }
 }
