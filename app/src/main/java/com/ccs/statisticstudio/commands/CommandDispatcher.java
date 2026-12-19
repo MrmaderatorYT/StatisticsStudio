@@ -66,6 +66,7 @@ public class CommandDispatcher {
                     "ologit", "oprobit", "tobit", "ivregress", "areg", "codebook",
                     "inspect", "collapse", "assert"));
     static { SAMPLE_RESTRICTED.addAll(TimeSeriesCommands.SAMPLE_RESTRICTED); }
+    static { SAMPLE_RESTRICTED.addAll(NonparamCommands.SAMPLE_RESTRICTED); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -314,6 +315,7 @@ public class CommandDispatcher {
                     if (SessionCommands.execute(cmd, context)) break;
                     if (ModelCommands.execute(cmd, context)) break;
                     if (TimeSeriesCommands.execute(cmd, context)) break;
+                    if (NonparamCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }
@@ -836,6 +838,7 @@ public class CommandDispatcher {
     }
 
     private static void handleTabulate(ParsedCommand cmd, ExecutionContext context) {
+        if (NonparamCommands.tabulateStats(cmd, context)) return;
         DataFrame df = context.getActiveDataFrame();
         if (df == null || df.getRowCount() == 0) {
             context.error("no dataset loaded\nr(111);");
