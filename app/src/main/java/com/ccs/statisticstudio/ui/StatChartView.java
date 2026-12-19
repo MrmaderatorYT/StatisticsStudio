@@ -514,12 +514,6 @@ public class StatChartView extends View {
     }
 
     private String formatTick(double val) {
-        if (Math.abs(val) >= 1000) {
-            return String.format(Locale.US, "%.0f", val);
-        } else if (Math.abs(val) >= 1) {
-            return String.format(Locale.US, "%.1f", val);
-        } else {
-            return String.format(Locale.US, "%.2f", val);
-        }
+        return com.ccs.statisticstudio.graph.GraphRenderer.formatTick(val);
     }
 }

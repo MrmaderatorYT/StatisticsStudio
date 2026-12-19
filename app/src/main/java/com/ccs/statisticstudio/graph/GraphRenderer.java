@@ -304,6 +304,9 @@ public final class GraphRenderer {
         }
         if (a >= 1000) return String.format(Locale.US, "%.0f", v);
         if (a >= 1) return String.format(Locale.US, "%.1f", v);
-        return String.format(Locale.US, "%.2f", v);
+        if (a == 0) return "0";
+        if (a >= 0.01) return String.format(Locale.US, "%.2f", v);
+        // Densities and similar small scales: keep three significant digits.
+        return String.format(Locale.US, "%.3g", v);
     }
 }
