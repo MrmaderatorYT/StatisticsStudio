@@ -89,7 +89,9 @@ public class CommandSignaturesTest {
         }
         assertEquals("help pages without a signature", Collections.emptyList(), missing);
         // Only pages that document something other than a command may lack one.
-        assertEquals(Collections.singletonList("vce"), SIGS.helpTopics());
+        // (vce, and tsoperators from the help browser's time-series pages.)
+        assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList("tsoperators", "vce")),
+                new java.util.TreeSet<>(SIGS.helpTopics()));
     }
 
     @Test

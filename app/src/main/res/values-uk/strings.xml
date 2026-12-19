@@ -138,6 +138,7 @@
     <string name="ac_shortcut_ctrl_space">Показати варіанти доповнення</string>
     <string name="ac_shortcut_ctrl_p">Інформація про параметри команди, що вводиться</string>
     <string name="ac_shortcut_accept">Прийняти доповнення або сіру підказку параметрів</string>
+    <string name="ac_shortcut_long_press">Довге натискання на доповнення: відкрити його сторінку довідки</string>
     <string name="ac_shortcut_escape">Закрити список доповнень</string>
     <string name="menu_edit_cell">Редагувати значення клітинки</string>
     <string name="menu_copy_cell">Копіювати значення</string>

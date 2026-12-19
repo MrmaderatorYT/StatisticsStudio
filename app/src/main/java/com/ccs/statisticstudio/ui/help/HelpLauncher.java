@@ -77,8 +77,12 @@ public final class HelpLauncher {
      * example the user picks comes back in {@link #EXTRA_INSERT_COMMAND}.
      */
     public static Intent scriptHelpIntent(Context context, String text, int offset) {
+        return scriptHelpIntent(context, HelpCatalog.topicAt(text, offset));
+    }
+
+    /** Help on {@code topic} for the script editor; see {@link #scriptHelpIntent(Context, String, int)}. */
+    public static Intent scriptHelpIntent(Context context, String topic) {
         Intent intent = new Intent(context, HelpActivity.class);
-        String topic = HelpCatalog.topicAt(text, offset);
         if (topic != null) intent.putExtra(EXTRA_TOPIC, topic);
         intent.putExtra(EXTRA_FOR_SCRIPT, true);
         return intent;

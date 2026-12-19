@@ -39,6 +39,11 @@ final class AutocompletePopup {
 
     interface Listener {
         void onItemChosen(CompletionItem item);
+
+        /** A long press on a row: open the help page behind it. False leaves the press unhandled. */
+        default boolean onItemHelp(CompletionItem item) {
+            return false;
+        }
     }
 
     private static final int VISIBLE_ROWS = 7;
@@ -72,6 +77,10 @@ final class AutocompletePopup {
         list.setOnItemClickListener((parent, view, position, id) -> {
             CompletionItem item = adapter.getItem(position);
             if (item != null) this.listener.onItemChosen(item);
+        });
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            CompletionItem item = adapter.getItem(position);
+            return item != null && this.listener.onItemHelp(item);
         });
 
         colorText = MaterialColors.getColor(root, com.google.android.material.R.attr.colorOnSurface);

@@ -40,14 +40,8 @@ public final class AdvancedHelpUk {
         return cmd != null && UK.containsKey(cmd.toLowerCase(Locale.ROOT));
     }
 
-    /** The Ukrainian title of {@code cmd}'s page, or {@code null}; ignores the UI locale. */
-    public static String title(String cmd) {
-        String[] tr = cmd != null ? UK.get(cmd.toLowerCase(Locale.ROOT)) : null;
-        return tr != null ? tr[0] : null;
-    }
-
     /** The Ukrainian description of {@code cmd}'s page, or {@code null}; ignores the UI locale. */
-    public static String description(String cmd) {
+    public static synchronized String description(String cmd) {
         String[] tr = cmd != null ? UK.get(cmd.toLowerCase(Locale.ROOT)) : null;
         return tr != null ? tr[1] : null;
     }

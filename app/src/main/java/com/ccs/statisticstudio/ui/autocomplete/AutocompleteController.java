@@ -64,7 +64,17 @@ public final class AutocompleteController implements AssistTarget.AssistListener
         Context ctx = edit.getContext();
         this.engine = new AutocompleteEngine(CommandSignatures.get(), new AndroidDataSource(ctx),
                 AutocompleteSettings.usage(ctx));
-        this.popup = new AutocompletePopup(ctx, this::accept);
+        this.popup = new AutocompletePopup(ctx, new AutocompletePopup.Listener() {
+            @Override
+            public void onItemChosen(CompletionItem item) {
+                accept(item);
+            }
+
+            @Override
+            public boolean onItemHelp(CompletionItem item) {
+                return openHelpFor(item);
+            }
+        });
         this.enabled = AutocompleteSettings.isEnabled(ctx);
         engine.setUkrainian(isUkrainian());
     }
@@ -402,6 +412,47 @@ public final class AutocompleteController implements AssistTarget.AssistListener
     }
 
     // ---- accepting ------------------------------------------------------------------
+
+    /** Opens a help page for a topic; the do-file editor routes it so examples come back into the script. */
+    public interface HelpHandler {
+        void openHelp(String topic);
+    }
+
+    private HelpHandler helpHandler;
+
+    /**
+     * Where a long press on a completion row sends its help page. By default the help
+     * browser is started directly; null restores that.
+     */
+    public void setHelpHandler(HelpHandler handler) {
+        this.helpHandler = handler;
+    }
+
+    /**
+     * The help page behind a completion row: the command's own page for a command row,
+     * otherwise the page of the command the row belongs to (an option, a variable, a file).
+     */
+    static String helpTopicFor(CompletionItem item, String lineText, int caret) {
+        if (item == null) return null;
+        if (item.kind == CompletionItem.Kind.COMMAND) {
+            String own = com.ccs.statisticstudio.help.HelpCatalog.resolveName(item.label);
+            if (own != null) return own;
+        }
+        return com.ccs.statisticstudio.help.HelpCatalog.topicAt(lineText, caret);
+    }
+
+    private boolean openHelpFor(CompletionItem item) {
+        Line line = currentLine();
+        String topic = helpTopicFor(item, line.text, line.caret);
+        if (topic == null) return false;
+        dismiss();
+        if (helpHandler != null) {
+            helpHandler.openHelp(topic);
+        } else {
+            com.ccs.statisticstudio.ui.help.HelpLauncher.openHelp(edit.getContext(), topic);
+        }
+        return true;
+    }
 
     private void accept(CompletionItem item) {
         if (item == null) return;

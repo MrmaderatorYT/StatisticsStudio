@@ -602,6 +602,10 @@ public class MainActivity extends AppCompatActivity
         } else if (id == R.id.action_privacy_policy) {
             PrivacyPolicy.open(this);
             return true;
+        } else if (id == R.id.action_graph_settings) {
+            com.ccs.statisticstudio.ui.graphexport.GraphSettingsSheet.newInstance()
+                    .show(getSupportFragmentManager(), "graph_settings");
+            return true;
         } else if (id == R.id.action_autocomplete) {
             boolean enable = !AutocompleteSettings.isEnabled(this);
             AutocompleteSettings.setEnabled(this, enable);

@@ -146,6 +146,7 @@ public class InputUtils {
                         "Ctrl + P  \u2192  " + context.getString(R.string.ac_shortcut_ctrl_p),
                         "Tab / \u2192  \u2192  " + context.getString(R.string.ac_shortcut_accept),
                         "Esc  \u2192  " + context.getString(R.string.ac_shortcut_escape),
+                        context.getString(R.string.ac_shortcut_long_press),
                         "Ctrl + + / Ctrl + -  \u2192  " + context.getString(R.string.shortcuts_ctrl_zoom_desc),
                         "Ctrl + 0  \u2192  " + context.getString(R.string.shortcuts_ctrl_zero_desc),
                         "PageUp / PageDown  \u2192  " + context.getString(R.string.shortcuts_page_scroll_desc)});

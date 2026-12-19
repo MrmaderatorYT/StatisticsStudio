@@ -138,6 +138,7 @@
     <string name="ac_shortcut_ctrl_space">Show completions</string>
     <string name="ac_shortcut_ctrl_p">Parameter info for the command being typed</string>
     <string name="ac_shortcut_accept">Accept the completion or the gray parameter hint</string>
+    <string name="ac_shortcut_long_press">Long-press a completion: open its help page</string>
     <string name="ac_shortcut_escape">Close the completion list</string>
     <string name="menu_edit_cell">Edit Cell Value</string>
     <string name="menu_copy_cell">Copy Value</string>

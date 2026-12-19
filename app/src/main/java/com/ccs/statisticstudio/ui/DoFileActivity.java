@@ -118,7 +118,10 @@ public class DoFileActivity extends AppCompatActivity {
         NavigationBar.attach(this, NavigationBar.Destination.SCRIPT);
 
         // Completion, parameter hints and parameter info for the line under the caret.
-        AutocompleteController.attach(etDoScript, true);
+        // A long press on a completion row opens its help page over the editor, so a chosen
+        // example comes back into the script like Ctrl+Q.
+        AutocompleteController.attach(etDoScript, true).setHelpHandler(topic ->
+                helpLauncher.launch(com.ccs.statisticstudio.ui.help.HelpLauncher.scriptHelpIntent(this, topic)));
     }
 
     @Override
