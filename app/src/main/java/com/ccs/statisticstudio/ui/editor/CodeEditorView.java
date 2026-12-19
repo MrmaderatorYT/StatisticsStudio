@@ -39,7 +39,6 @@ public class CodeEditorView extends AppCompatEditText implements AssistTarget {
     /** Draws the gray parameter hint after the caret; set up lazily, see {@link #ghost()}. */
     private GhostTextRenderer ghostHints;
     private AssistListener assistListener;
-    private boolean ghostPressed;
 
     public CodeEditorView(@NonNull Context context) {
         super(context);
@@ -225,33 +224,14 @@ public class CodeEditorView extends AppCompatEditText implements AssistTarget {
         return super.dispatchKeyEvent(event);
     }
 
+    // super.onTouchEvent performs the click; the hint only watches the same events.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (assistListener != null && ghostHints != null) {
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN && ghostHints.hit(event.getX(), event.getY())) {
-                ghostPressed = true;
-                return true;
-            }
-            if (ghostPressed) {
-                if (action == MotionEvent.ACTION_UP) {
-                    ghostPressed = false;
-                    if (ghostHints.hit(event.getX(), event.getY())) {
-                        performClick();
-                        assistListener.onGhostTapped();
-                    }
-                } else if (action == MotionEvent.ACTION_CANCEL) {
-                    ghostPressed = false;
-                }
-                return true;
-            }
-        }
-        return super.onTouchEvent(event);
-    }
-
-    @Override
-    public boolean performClick() {
-        return super.performClick();
+        boolean handled = super.onTouchEvent(event);
+        // Taps on the hint accept it; everything else (long-press, handles) stays the editor's.
+        if (assistListener != null && ghostHints != null) ghostHints.trackTouch(event, assistListener::onGhostTapped);
+        return handled;
     }
 
     @Override

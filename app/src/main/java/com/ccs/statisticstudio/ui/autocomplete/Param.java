@@ -90,6 +90,20 @@ public final class Param {
         return false;
     }
 
+    /**
+     * The first word of this keyword or choice slot that starts with {@code prefix}
+     * (ignoring case), or null when none does or the slot is not a literal one.
+     */
+    public String literalStartingWith(String prefix) {
+        if (prefix == null || (kind != ParamKind.KEYWORD && kind != ParamKind.CHOICE)) return null;
+        String p = prefix.toLowerCase(Locale.ROOT);
+        List<String> words = kind == ParamKind.KEYWORD ? Collections.singletonList(literal()) : choices;
+        for (String w : words) {
+            if (w.toLowerCase(Locale.ROOT).startsWith(p)) return w;
+        }
+        return null;
+    }
+
     @Override
     public String toString() {
         return display() + ":" + kind;

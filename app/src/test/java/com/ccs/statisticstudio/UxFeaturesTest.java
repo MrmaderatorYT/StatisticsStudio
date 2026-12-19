@@ -77,7 +77,7 @@ public class UxFeaturesTest extends CommandTestBase {
     @Test
     public void commandListIncludesHelpTopics() {
         CommandSignatures sigs = CommandSignatures.get();
-        for (String t : AdvancedHelp.topics()) assertNotNull(t, sigs.find(t));
+        for (String t : AdvancedHelp.topics()) assertTrue(t, sigs.find(t) != null || sigs.helpTopics().contains(t));
         assertNotNull(sigs.find("xtreg"));
         assertNotNull(sigs.find("sysuse"));
     }

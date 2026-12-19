@@ -48,17 +48,48 @@ final class AndroidDataSource implements AutocompleteEngine.DataSource {
         return "uk".equals(app.getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
 
-    @Override
-    public List<AutocompleteEngine.VariableInfo> variables() {
-        ExecutionContext ctx = session();
-        DataFrame df = ctx == null ? null : ctx.getActiveDataFrame();
-        if (df == null) return Collections.emptyList();
-        List<AutocompleteEngine.VariableInfo> out = new ArrayList<>();
-        for (Series s : df.getColumns()) {
-            String label = s.getMeta() == null ? null : s.getMeta().getLabel();
-            out.add(new AutocompleteEngine.VariableInfo(s.getName(), typeName(s.getType()), label));
+    /** Reads session state that the command thread may be changing; see {@link #read}. */
+    interface Reader<T> {
+        List<T> read();
+    }
+
+    private List<AutocompleteEngine.VariableInfo> lastVariables = Collections.emptyList();
+    private List<String> lastPrograms = Collections.emptyList();
+    private List<String> lastEstimates = Collections.emptyList();
+
+    /**
+     * The session's dataset, programs and stored models belong to the command thread, which
+     * keeps running while the user types. Copying them here can race with a command that
+     * adds or drops variables and fail half-way (ConcurrentModificationException and the
+     * like); the copy is then retried once, and otherwise the last good list is kept, so a
+     * busy script never takes the typing thread down.
+     */
+    static <T> List<T> read(Reader<T> reader, List<T> last) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                return reader.read();
+            } catch (RuntimeException e) {
+                // Changed under us; try again, then fall back.
+            }
         }
-        return out;
+        return last;
+    }
+
+    @Override
+    public synchronized List<AutocompleteEngine.VariableInfo> variables() {
+        lastVariables = read(() -> {
+            ExecutionContext ctx = session();
+            DataFrame df = ctx == null ? null : ctx.getActiveDataFrame();
+            if (df == null) return Collections.<AutocompleteEngine.VariableInfo>emptyList();
+            List<AutocompleteEngine.VariableInfo> out = new ArrayList<>();
+            for (Series s : df.getColumns()) {
+                if (s == null) continue;
+                String label = s.getMeta() == null ? null : s.getMeta().getLabel();
+                out.add(new AutocompleteEngine.VariableInfo(s.getName(), typeName(s.getType()), label));
+            }
+            return out;
+        }, lastVariables);
+        return lastVariables;
     }
 
     private static String typeName(ColumnType type) {
@@ -144,18 +175,27 @@ final class AndroidDataSource implements AutocompleteEngine.DataSource {
     }
 
     @Override
-    public List<String> estimates() {
-        ExecutionContext ctx = session();
-        if (ctx == null || ctx.getEstimates() == null) return Collections.emptyList();
-        return ctx.getEstimates().names();
+    public synchronized List<String> estimates() {
+        lastEstimates = read(() -> {
+            ExecutionContext ctx = session();
+            if (ctx == null || ctx.getEstimates() == null) return Collections.<String>emptyList();
+            return ctx.getEstimates().names();
+        }, lastEstimates);
+        return lastEstimates;
     }
 
     @Override
-    public List<String> programs() {
-        ExecutionContext ctx = session();
-        if (ctx == null) return Collections.emptyList();
-        List<String> out = new ArrayList<>(ctx.getPrograms().keySet());
-        Collections.sort(out);
-        return out;
+    public synchronized List<String> programs() {
+        lastPrograms = read(() -> {
+            ExecutionContext ctx = session();
+            if (ctx == null) return Collections.<String>emptyList();
+            List<String> out = new ArrayList<>();
+            for (String name : ctx.getPrograms().keySet()) {
+                if (name != null) out.add(name);
+            }
+            Collections.sort(out);
+            return out;
+        }, lastPrograms);
+        return lastPrograms;
     }
 }

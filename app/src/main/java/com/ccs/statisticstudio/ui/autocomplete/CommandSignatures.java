@@ -1,6 +1,7 @@
 package com.ccs.statisticstudio.ui.autocomplete;
 
 import com.ccs.statisticstudio.commands.AdvancedHelp;
+import com.ccs.statisticstudio.commands.AdvancedHelpUk;
 import com.ccs.statisticstudio.parser.CommandParser;
 
 import java.util.ArrayList;
@@ -41,9 +42,11 @@ public final class CommandSignatures {
         private final List<Signature> variants;
         private final List<OptionSpec> options;
         private final List<String> extensions;
+        private final Map<String, List<String>> variantExtensions;
 
         Command(String name, Category category, String descEn, String descUk, List<String> aliases,
-                List<Signature> variants, List<OptionSpec> options, List<String> extensions) {
+                List<Signature> variants, List<OptionSpec> options, List<String> extensions,
+                Map<String, List<String>> variantExtensions) {
             this.name = name;
             this.category = category;
             this.descEn = descEn;
@@ -52,6 +55,7 @@ public final class CommandSignatures {
             this.variants = Collections.unmodifiableList(variants);
             this.options = Collections.unmodifiableList(options);
             this.extensions = Collections.unmodifiableList(extensions);
+            this.variantExtensions = variantExtensions;
         }
 
         public String description(boolean ukrainian) {
@@ -75,6 +79,26 @@ public final class CommandSignatures {
             return extensions;
         }
 
+        /**
+         * The extensions for the file slot of one variant: {@code import excel} reads
+         * spreadsheets, {@code import delimited} text. A variant is told apart by its
+         * leading subcommand; variants without their own list use {@link #fileExtensions()}.
+         */
+        public List<String> fileExtensions(Signature variant) {
+            if (variant != null && !variant.params.isEmpty() && !variantExtensions.isEmpty()) {
+                Param first = variant.params.get(0);
+                if (first.kind == ParamKind.KEYWORD || first.kind == ParamKind.CHOICE) {
+                    List<String> words = first.kind == ParamKind.KEYWORD
+                            ? Collections.singletonList(first.literal()) : first.choices;
+                    for (String w : words) {
+                        List<String> l = variantExtensions.get(w.toLowerCase(Locale.ROOT));
+                        if (l != null) return l;
+                    }
+                }
+            }
+            return extensions;
+        }
+
         @Override
         public String toString() {
             return name;
@@ -85,6 +109,8 @@ public final class CommandSignatures {
 
     private final Map<String, Command> commands = new LinkedHashMap<>();
     private final Map<String, String> aliases = new HashMap<>();
+    /** Help pages that are not commands of their own ({@code help vce}). */
+    private final List<String> helpTopics = new ArrayList<>();
 
     public static CommandSignatures get() {
         CommandSignatures local = instance;
@@ -103,6 +129,11 @@ public final class CommandSignatures {
     /** All commands, in the order the table lists them (the commonest first). */
     public Collection<Command> all() {
         return Collections.unmodifiableCollection(commands.values());
+    }
+
+    /** Help pages about something other than a command, offered after {@code help}. */
+    public List<String> helpTopics() {
+        return Collections.unmodifiableList(helpTopics);
     }
 
     /** The command a name or abbreviation stands for, or null. */
@@ -134,6 +165,7 @@ public final class CommandSignatures {
         final List<String> syntaxes = new ArrayList<>();
         final List<String> optionSpecs = new ArrayList<>();
         final List<String> exts = new ArrayList<>();
+        final Map<String, List<String>> variantExts = new HashMap<>();
 
         Def(String name, Category category, String en, String uk) {
             this.name = name;
@@ -159,6 +191,12 @@ public final class CommandSignatures {
 
         Def files(String... extensions) {
             exts.addAll(Arrays.asList(extensions));
+            return this;
+        }
+
+        /** Extensions for the variant that starts with {@code subcommand}. */
+        Def filesFor(String subcommand, String... extensions) {
+            variantExts.put(subcommand, Collections.unmodifiableList(Arrays.asList(extensions)));
             return this;
         }
     }
@@ -210,14 +248,26 @@ public final class CommandSignatures {
                 .alias("ls");
         def("mkdir", files, "Create a folder in the working folder", "Створити теку в робочій теці")
                 .syntax("\"dirname\"");
-        def("import", files, "Read a delimited text file or a spreadsheet",
-                "Імпортувати текстовий файл із роздільниками або таблицю")
+        def("import", files, "Read a text file, a spreadsheet, an SPSS or a JSON file",
+                "Імпортувати текстовий файл, таблицю, файл SPSS або JSON")
                 .syntax("delimited \"filename\" [, delimiter(char) varnames(nonames) clear]",
-                        "excel \"filename\" [, sheet(\"name\") firstrow clear]")
-                .files("csv", "txt", "tsv", "xlsx", "xls");
-        def("export", files, "Write the data to a delimited text file", "Експортувати дані в текстовий файл")
-                .syntax("delimited \"filename\" [, delimiter(char) nolabel novarnames replace]")
-                .files("csv", "txt", "tsv");
+                        "excel \"filename\" [, sheet(\"name\") cellrange(cells) firstrow case(preserve|lower|upper) allstring describe clear]",
+                        "spss \"filename\" [, clear]",
+                        "json \"filename\" [, clear]")
+                .files("csv", "txt", "tsv", "xlsx", "xls", "sav", "json")
+                .filesFor("delimited", "csv", "txt", "tsv")
+                .filesFor("excel", "xlsx", "xls")
+                .filesFor("spss", "sav")
+                .filesFor("json", "json");
+        def("export", files, "Write the data to a text file, a spreadsheet or JSON",
+                "Експортувати дані в текстовий файл, таблицю або JSON")
+                .syntax("delimited \"filename\" [, delimiter(char) nolabel novarnames replace]",
+                        "excel [varlist] using \"filename\" [if] [in] [, sheet(\"name\") firstrow(variables|varlabels) nolabel replace]",
+                        "json [varlist] using \"filename\" [if] [in] [, replace]")
+                .files("csv", "txt", "tsv", "xlsx", "json")
+                .filesFor("delimited", "csv", "txt", "tsv")
+                .filesFor("excel", "xlsx")
+                .filesFor("json", "json");
         def("help", session, "Show the help page of a command", "Показати довідку команди")
                 .alias("h").syntax("[command]");
 
@@ -295,8 +345,17 @@ public final class CommandSignatures {
                 .syntax("yvar xvar [if] [in]");
         def("qfitci", graph, "Quadratic fit with a confidence band", "Квадратична апроксимація з довірчою смугою")
                 .syntax("yvar xvar [if] [in]");
-        def("graph", graph, "Export the current graph", "Експортувати поточний графік")
-                .alias("gr").syntax("export \"filename\" [, replace]").files("svg", "png");
+        def("graph", graph, "Bar, pie and matrix graphs; export the current graph",
+                "Стовпчикові, кругові та матричні графіки; експорт поточного графіка")
+                .alias("gr")
+                .syntax("bar [(stat)] varlist [if] [in] [, over(varname) title(\"text\")]",
+                        "hbar [(stat)] varlist [if] [in] [, over(varname) title(\"text\")]",
+                        "pie [varlist] [if] [in] [, over(varname) title(\"text\")]",
+                        "matrix varlist [if] [in] [, half title(\"text\")]",
+                        "twoway (plottype yvar xvar) [(plottype yvar xvar) ...] [, options]",
+                        "export \"filename\" [, replace width(#) height(#) dpi(#)]")
+                .files("svg", "png", "pdf")
+                .filesFor("export", "svg", "png", "pdf");
 
         // ---- estimation ----
         def("logit", models, "Logistic regression", "Логістична регресія")
@@ -350,7 +409,7 @@ public final class CommandSignatures {
         def("esttab", post, "Table comparing stored models", "Порівняльна таблиця збережених моделей")
                 .alias("estout")
                 .syntax("[estname ...] [using \"filename\"] [, se t p nostar b(#) title(\"text\") mtitles(\"text\") replace]")
-                .files("tex", "csv", "rtf", "txt", "html");
+                .files("tex", "csv", "rtf", "txt", "html", "htm");
         def("outreg2", post, "Export a table of stored models", "Експортувати таблицю збережених моделей")
                 .alias("outreg")
                 .syntax("[estname ...] using \"filename\" [, se t p nostar b(#) title(\"text\") replace]")
@@ -395,6 +454,95 @@ public final class CommandSignatures {
         def("return", prog, "List the stored r() results", "Показати збережені результати r()").syntax("list");
         def("ereturn", prog, "List the stored e() results", "Показати збережені результати e()").syntax("list");
 
+        // ---- time series ----
+        def("dfuller", stats, "Augmented Dickey-Fuller unit-root test", "Розширений тест Дікі-Фуллера на одиничний корінь");
+        def("pperron", stats, "Phillips-Perron unit-root test", "Тест Філліпса-Перрона на одиничний корінь");
+        def("corrgram", stats, "Table of autocorrelations", "Таблиця автокореляцій");
+        def("ac", graph, "Graph of autocorrelations", "Графік автокореляцій");
+        def("pac", graph, "Graph of partial autocorrelations", "Графік часткових автокореляцій");
+        def("arima", models, "ARIMA, ARMAX and regression with ARMA errors",
+                "ARIMA, ARMAX і регресія з похибками ARMA")
+                .syntax("depvar [indepvars] [if] [in], arima(#p,#d,#q)",
+                        "depvar [indepvars] [if] [in], ar(numlist) ma(numlist)")
+                .options("noconstant", "vce(oim|opg)");
+        def("var", models, "Vector autoregression", "Векторна авторегресія")
+                .syntax("depvarlist [if] [in] [, lags(numlist) noconstant]");
+        def("irf", post, "Impulse-response functions after var", "Функції імпульсного відгуку після var")
+                .syntax("create irfname [, step(#) replace]",
+                        "table [{oirf|irf|cirf|coirf|fevd}] [, irf(irfname) impulse(varlist) response(varlist)]",
+                        "graph [{oirf|irf|cirf|coirf|fevd}] [, irf(irfname) impulse(varlist) response(varlist)]",
+                        "describe", "drop irfname");
+        def("tsappend", data, "Add periods to a time-series dataset", "Додати періоди до часового ряду")
+                .syntax(", add(#)", ", last(time)");
+        def("fcast", post, "Dynamic forecasts after var", "Динамічні прогнози після var")
+                .syntax("compute prefix [, step(#) dynamic(time) replace]", "graph varlist [, observed]");
+
+        // ---- nonparametric tests ----
+        def("ranksum", stats, "Wilcoxon rank-sum (Mann-Whitney) test", "Тест суми рангів Вілкоксона (Манна-Вітні)");
+        def("signrank", stats, "Wilcoxon matched-pairs signed-rank test", "Тест знакових рангів Вілкоксона");
+        def("kwallis", stats, "Kruskal-Wallis rank test", "Ранговий тест Краскела-Уолліса");
+        def("spearman", stats, "Spearman rank correlation", "Рангова кореляція Спірмена");
+        def("ktau", stats, "Kendall rank correlation", "Рангова кореляція Кендалла (тау)");
+        def("ksmirnov", stats, "Kolmogorov-Smirnov equality-of-distributions test", "Тест Колмогорова-Смирнова");
+        def("swilk", stats, "Shapiro-Wilk normality test", "Тест Шапіро-Уілка на нормальність");
+        def("prtest", stats, "Tests of proportions", "Тести для часток");
+        def("sdtest", stats, "Variance-comparison tests", "Тести рівності дисперсій");
+
+        // ---- more estimators ----
+        def("qreg", models, "Quantile regression", "Квантильна регресія");
+        def("heckman", models, "Heckman selection model", "Модель відбору Гекмана")
+                .syntax("depvar indepvars [if] [in], select(varlist) [twostep]");
+        def("cloglog", models, "Complementary log-log regression", "Комплементарна лог-лог регресія")
+                .syntax("depvar indepvars [if] [in]");
+        def("zip", models, "Zero-inflated Poisson regression", "Пуассонівська регресія з надлишком нулів")
+                .syntax("depvar indepvars [if] [in], inflate(varlist)");
+        def("zinb", models, "Zero-inflated negative binomial regression",
+                "Від’ємна біноміальна регресія з надлишком нулів")
+                .syntax("depvar indepvars [if] [in], inflate(varlist)");
+        def("xtlogit", models, "Random- and fixed-effects logit", "Панельна логіт-модель з випадковими або фіксованими ефектами");
+        def("xtprobit", models, "Random-effects probit", "Панельна пробіт-модель з випадковими ефектами");
+        def("xtpoisson", models, "Random- and fixed-effects Poisson", "Панельна модель Пуассона з випадковими або фіксованими ефектами");
+
+        // ---- resampling and tables ----
+        def("bootstrap", prog, "Bootstrap a statistic or an estimation command", "Бутстреп статистики або оцінювання")
+                .alias("bs")
+                .syntax("[exp_list] [, reps(#) seed(#) cluster(varname) nodots level(#)] : command");
+        def("jackknife", prog, "Jackknife a statistic or an estimation command", "Метод складаного ножа для статистики або оцінювання")
+                .alias("jk", "jknife")
+                .syntax("[exp_list] [, cluster(varname) nodots level(#)] : command");
+        def("tabstat", stats, "Compact table of summary statistics", "Компактна таблиця описових статистик")
+                .syntax("varlist [if] [in] [, options]")
+                .options("by(varname)", "columns(variables|statistics)", "nototal", "format(%fmt)",
+                        "statistics(mean|count|sum|min|max|range|sd|variance|cv|semean|skewness|kurtosis|median|p25|p50|p75|iqr|q)");
+        def("table", stats, "Table of frequencies and summary statistics", "Таблиця частот і описових статистик")
+                .syntax("[rowvar [colvar]] [if] [in] [, options]")
+                .options("nototals", "nformat(%fmt)",
+                        "statistic(frequency|percent|mean varlist|sd varlist|median varlist|min varlist|max varlist|sum varlist|count varlist)");
+        def("pwcorr", stats, "Pairwise correlation coefficients", "Попарні коефіцієнти кореляції");
+
+        // ---- more graphs ----
+        def("kdensity", graph, "Kernel density estimate", "Ядрова оцінка щільності")
+                .alias("kdens")
+                .syntax("varname [if] [in] [, options]")
+                .options("bwidth(#)", "n(#)", "normal", "title(\"text\")",
+                        "kernel(epanechnikov|epan2|gaussian|biweight|triangle|rectangle|cosine)");
+        def("qnorm", graph, "Quantile-normal plot", "Квантильний графік нормального розподілу");
+        def("pnorm", graph, "Standardized normal probability plot", "Стандартизований графік нормальних імовірностей");
+        def("coefplot", graph, "Plot the estimated coefficients", "Графік оцінених коефіцієнтів");
+        def("marginsplot", graph, "Graph the results of margins", "Графік результатів margins");
+        def("rvfplot", graph, "Residual-versus-fitted plot", "Графік залишків проти прогнозованих значень");
+
+        // ---- reports ----
+        def("putdocx", files, "Write a Word (.docx) report", "Створити звіт Word (.docx)")
+                .syntax("begin",
+                        "paragraph [, style(Title|Heading1|Heading2|Heading3)]",
+                        "@text (\"text\") [, bold italic underline]",
+                        "table tablename = etable",
+                        "table tablename = data(varlist)",
+                        "save \"filename\" [, replace]",
+                        "describe", "clear")
+                .files("docx");
+
         // ---- session ----
         def("set", session, "Change a session setting", "Змінити налаштування сеансу")
                 .syntax("seed #", "obs #", "{more|varabbrev|rmsg} {on|off}", "linesize #", "type {float|double}");
@@ -416,6 +564,18 @@ public final class CommandSignatures {
 
         for (Def d : defs) build(d);
         defs.clear();
+
+        // A help page added later still gets hints, read from the page alone; a page that
+        // documents something other than a command (help vce) is offered as a topic.
+        for (String topic : AdvancedHelp.topics()) {
+            if (resolve(topic) != null) continue;
+            HelpInfo help = HelpInfo.read(topic);
+            if (help != null && !help.syntaxFor(topic).isEmpty()) {
+                build(new Def(topic, Category.STATISTICS, null, null));
+            } else {
+                helpTopics.add(topic);
+            }
+        }
     }
 
     private void build(Def d) {
@@ -438,34 +598,40 @@ public final class CommandSignatures {
                     if (!SignatureParser.containsOption(options, o.name)) options.add(o);
                 }
             }
-            for (int i = 0; i < options.size(); i++) {
-                String doc = help.optionDocs.get(options.get(i).name);
-                if (doc != null && options.get(i).description == null) {
-                    options.set(i, options.get(i).withDescription(doc));
-                }
-            }
         }
+        for (int i = 0; i < options.size(); i++) options.set(i, document(d.name, options.get(i), help));
 
         List<Signature> variants = new ArrayList<>();
-        for (String s : syntaxes) {
-            Signature sig = SignatureParser.parse(d.name, s, options);
-            if (help != null) sig = withDocs(sig, help);
-            variants.add(sig);
-        }
+        for (String s : syntaxes) variants.add(withDocs(d.name, SignatureParser.parse(d.name, s, options), help));
 
-        String en = d.en != null ? d.en : (help != null ? help.title : d.name);
-        Command c = new Command(d.name, d.category, en, d.uk, d.aliasList, variants, options, d.exts);
+        String en = d.en != null ? d.en : (help != null && help.title != null ? help.title : d.name);
+        String uk = d.uk != null ? d.uk : AdvancedHelpUk.title(d.name);
+        Command c = new Command(d.name, d.category, en, uk, d.aliasList, variants, options, d.exts,
+                d.variantExts.isEmpty() ? Collections.<String, List<String>>emptyMap() : d.variantExts);
         commands.put(d.name, c);
         for (String a : d.aliasList) aliases.put(a.toLowerCase(Locale.ROOT), d.name);
     }
 
-    private static Signature withDocs(Signature sig, HelpInfo help) {
+    /** Adds the help page's explanation of an option and its Ukrainian translation. */
+    private static OptionSpec document(String command, OptionSpec o, HelpInfo help) {
+        if (help != null && o.description == null) {
+            String doc = help.optionDocs.get(o.name);
+            if (doc != null) o = o.withDescription(doc);
+        }
+        if (o.descriptionUk == null) {
+            String uk = OptionDocsUk.lookup(command, o.name);
+            if (uk != null) o = o.withDescriptionUk(uk);
+        }
+        return o;
+    }
+
+    private static Signature withDocs(String command, Signature sig, HelpInfo help) {
         boolean changed = false;
         List<OptionSpec> opts = new ArrayList<>(sig.options);
         for (int i = 0; i < opts.size(); i++) {
-            String doc = help.optionDocs.get(opts.get(i).name);
-            if (doc != null && opts.get(i).description == null) {
-                opts.set(i, opts.get(i).withDescription(doc));
+            OptionSpec o = document(command, opts.get(i), help);
+            if (o != opts.get(i)) {
+                opts.set(i, o);
                 changed = true;
             }
         }

@@ -34,19 +34,39 @@ public final class OptionSpec {
     public final List<Choice> choices;
     /** One-line explanation, when the help page has one. */
     public final String description;
+    /** The same in Ukrainian, or null. */
+    public final String descriptionUk;
 
     OptionSpec(String name, String argText, boolean argOptional, ParamKind argKind,
                List<Choice> choices, String description) {
+        this(name, argText, argOptional, argKind, choices, description, null);
+    }
+
+    private OptionSpec(String name, String argText, boolean argOptional, ParamKind argKind,
+                       List<Choice> choices, String description, String descriptionUk) {
         this.name = name;
         this.argText = argText;
         this.argOptional = argOptional;
         this.argKind = argKind;
         this.choices = choices == null ? Collections.emptyList() : Collections.unmodifiableList(choices);
         this.description = description;
+        this.descriptionUk = descriptionUk;
     }
 
     OptionSpec withDescription(String text) {
-        return new OptionSpec(name, argText, argOptional, argKind, choices, text);
+        return new OptionSpec(name, argText, argOptional, argKind, choices, text, descriptionUk);
+    }
+
+    OptionSpec withDescriptionUk(String text) {
+        return new OptionSpec(name, argText, argOptional, argKind, choices, description, text);
+    }
+
+    /**
+     * The explanation in the interface language. Without a Ukrainian text the English one
+     * is used, as on the help page; without either, null.
+     */
+    public String description(boolean ukrainian) {
+        return ukrainian && descriptionUk != null ? descriptionUk : description;
     }
 
     public boolean hasArgument() {

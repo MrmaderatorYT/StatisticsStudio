@@ -296,7 +296,12 @@ public final class AutocompleteEngine {
                     valueItem(ctx, col, CompletionItem.Kind.COMMAND, c.name, c.description(ukrainian), null,
                             c.name, base + i++);
                 }
-                for (String t : HELP_TOPICS) valueItem(ctx, col, CompletionItem.Kind.KEYWORD, t, "", null, t, base + i++);
+                if (ctx.command != null && ctx.command.name.equals("help")) {
+                    for (String t : HELP_TOPICS) valueItem(ctx, col, CompletionItem.Kind.KEYWORD, t, "", null, t, base + i++);
+                    for (String t : sigs.helpTopics()) {
+                        valueItem(ctx, col, CompletionItem.Kind.KEYWORD, t, "", null, t, base + i++);
+                    }
+                }
                 break;
             }
             case PROJECT: {
@@ -377,7 +382,7 @@ public final class AutocompleteEngine {
         String dirPrefix = slash >= 0 ? part.substring(0, slash + 1) : "";
         String namePart = part.substring(slash + 1);
         boolean quotedParam = ctx.currentParam != null && ctx.currentParam.quoted;
-        List<String> exts = cmd == null ? Collections.emptyList() : cmd.fileExtensions();
+        List<String> exts = cmd == null ? Collections.<String>emptyList() : cmd.fileExtensions(ctx.variant());
 
         int order = 0;
         for (FileInfo f : source.listFiles(dirPrefix)) {
@@ -439,7 +444,7 @@ public final class AutocompleteEngine {
             String insert = parens ? o.name + "()" : o.name;
             int caret = parens ? o.name.length() + 1 : insert.length();
             CompletionItem it = itemAt(ctx.replaceStart, ctx.replaceEnd, CompletionItem.Kind.OPTION, o.name, o.tail(),
-                    null, o.description, insert, caret, "opt:" + ctx.command.name + ":" + o.name, ctx.partial, order);
+                    null, o.description(ukrainian), insert, caret, "opt:" + ctx.command.name + ":" + o.name, ctx.partial, order);
             col.add(it);
         }
     }
@@ -515,18 +520,19 @@ public final class AutocompleteEngine {
             }
         }
         String tail = v.tail();
-        String text = remainder + (tail.isEmpty() ? "" : " " + tail);
+        String gap = tail.isEmpty() || tail.startsWith(",") ? "" : " ";
+        String text = remainder + gap + tail;
         if (text.isEmpty()) return null;
         Snippet s = snippet("", v, true);
         String insert = remainder + s.text;
         int hlStart = -1;
         int hlEnd = -1;
         if (!v.params.isEmpty()) {
-            hlStart = remainder.length() + 1;
+            hlStart = remainder.length() + gap.length();
             hlEnd = hlStart + v.params.get(0).display().length();
         }
         Replacement r = new Replacement(ctx.caret, ctx.caret, insert, ctx.caret + remainder.length() + s.caret);
-        return new GhostHint(text, hlStart, hlEnd, r, false);
+        return new GhostHint(text, hlStart, hlEnd, r, false, !remainder.isEmpty() || insert.indexOf('"') >= 0);
     }
 
     private GhostHint argumentGhost(LineContext ctx) {
@@ -546,6 +552,23 @@ public final class AutocompleteEngine {
             return null;
         }
         boolean typing = !ctx.partial.isEmpty() || !ctx.partialPrefix.isEmpty();
+        if (typing && !m.continuing() && ctx.partialPrefix.isEmpty() && m.current() < params.size()) {
+            Param cur = params.get(m.current());
+            if ((cur.kind == ParamKind.KEYWORD || cur.kind == ParamKind.CHOICE) && !cur.literal().equals("{")) {
+                // A subcommand being typed: the rest of the word, then that variant's slots.
+                String word = m.fits() ? cur.literalStartingWith(ctx.partial) : null;
+                if (word == null && !cur.optional) return null;
+                if (word != null) {
+                    String remainder = word.substring(ctx.partial.length());
+                    String rest = m.signature.join(m.current() + 1);
+                    String text = remainder + (rest.isEmpty() ? "" : " " + rest);
+                    if (text.trim().isEmpty()) return null;
+                    int caret = ctx.caret;
+                    Replacement r = new Replacement(caret, ctx.replaceEnd, remainder + " ", caret + remainder.length() + 1);
+                    return new GhostHint(text, -1, -1, r, false, !remainder.isEmpty());
+                }
+            }
+        }
         if (typing) {
             int from = m.continuing() ? m.next : m.current() + 1;
             String rest = m.signature.join(from);
@@ -572,13 +595,13 @@ public final class AutocompleteEngine {
         boolean highlight = !m.continuing();
         GhostHint accept = acceptFor(ctx, p);
         return new GhostHint(text, highlight ? 0 : -1, highlight ? head.length() : -1,
-                accept.accept, accept.openPopup);
+                accept.accept, accept.openPopup, accept.completesWord);
     }
 
     private GhostHint acceptFor(LineContext ctx, Param p) {
         int caret = ctx.caret;
         if (p.quoted) {
-            return new GhostHint("", -1, -1, new Replacement(caret, caret, "\"\"", caret + 1), true);
+            return new GhostHint("", -1, -1, new Replacement(caret, caret, "\"\"", caret + 1), true, true);
         }
         switch (p.kind) {
             case KEYWORD:
@@ -612,9 +635,9 @@ public final class AutocompleteEngine {
         if (ctx.partial.isEmpty() && ctx.currentParam != null && ctx.option == null) {
             String ph = ctx.currentParam.placeholder();
             boolean list = ctx.slotKind == ParamKind.FILE_PATH || ctx.slotKind == ParamKind.FOLDER;
-            return new GhostHint(ph + "\"", 0, ph.length(), list ? null : close, list);
+            return new GhostHint(ph + "\"", 0, ph.length(), list ? null : close, list, true);
         }
-        return new GhostHint("\"", -1, -1, close, false);
+        return new GhostHint("\"", -1, -1, close, false, true);
     }
 
     private GhostHint optionGhost(LineContext ctx) {
@@ -647,7 +670,8 @@ public final class AutocompleteEngine {
             if (text.isEmpty()) return null;
             String insert = remainder + (parens ? "()" : "");
             int caret = ctx.caret + remainder.length() + (parens ? 1 : 0);
-            return new GhostHint(text, -1, -1, new Replacement(ctx.caret, ctx.caret, insert, caret), parens);
+            return new GhostHint(text, -1, -1, new Replacement(ctx.caret, ctx.caret, insert, caret), parens,
+                    !remainder.isEmpty());
         }
         return null;
     }
@@ -683,7 +707,8 @@ public final class AutocompleteEngine {
         }
         String note = null;
         if (ctx.option != null) {
-            note = ctx.option.display() + (ctx.option.description != null ? " \u2014 " + ctx.option.description : "");
+            String doc = ctx.option.description(ukrainian);
+            note = ctx.option.display() + (doc != null ? " \u2014 " + doc : "");
         }
         return new ParameterInfo(lines, c.description(ukrainian), note);
     }

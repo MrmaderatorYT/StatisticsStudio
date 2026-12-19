@@ -23,7 +23,8 @@ import java.util.List;
  *
  * <p>Keys reach the controller before the field: with the list open, Up/Down move through
  * it, Enter/Tab accept and Esc closes it; otherwise Tab or Right at the end of the line
- * accepts the hint, and the field's own handling (history, indentation) is left alone.
+ * accepts the hint in the console (in the editor only Tab, and only for a hint that
+ * finishes a word), and the field's own handling (history, indentation) is left alone.
  *
  * <p>For the do-file editor only the line holding the caret is analysed.
  */
@@ -249,6 +250,13 @@ public final class AutocompleteController implements AssistTarget.AssistListener
         }
     }
 
+    private static boolean wouldChange(List<CompletionItem> items, String line) {
+        for (CompletionItem item : items) {
+            if (!changesNothing(item, line)) return true;
+        }
+        return false;
+    }
+
     private static boolean changesNothing(CompletionItem item, String line) {
         int start = Math.max(0, Math.min(item.replaceStart, line.length()));
         int end = Math.max(start, Math.min(item.replaceEnd, line.length()));
@@ -348,8 +356,7 @@ public final class AutocompleteController implements AssistTarget.AssistListener
         }
 
         GhostHint g = target.getGhostHint();
-        if (g != null && g.isActionable() && !event.isShiftPressed()
-                && (code == KeyEvent.KEYCODE_TAB || (code == KeyEvent.KEYCODE_DPAD_RIGHT && caretAtLineEnd()))) {
+        if (g != null && !event.isShiftPressed() && acceptsGhost(g, code)) {
             acceptGhost();
             return true;
         }
@@ -361,14 +368,22 @@ public final class AutocompleteController implements AssistTarget.AssistListener
                 runNow();
                 return true;
             }
-            // In the editor Tab indents, unless there is a word to complete.
+            // In the editor Tab indents, unless there is a word to complete: one that is
+            // already whole ("summarize" at the end of a line) leaves Tab to indent.
             LineContext ctx = engine.analyze(line.text, line.caret);
-            if (!ctx.partial().isEmpty() && !engine.complete(line.text, line.caret).isEmpty()) {
+            if (!ctx.partial().isEmpty() && wouldChange(engine.complete(line.text, line.caret), line.text)) {
                 explicitRequest = true;
                 runNow();
                 return true;
             }
         }
+        return false;
+    }
+
+    /** Whether {@code code} accepts the inline hint; see {@link GhostHint#acceptedBy}. */
+    private boolean acceptsGhost(GhostHint g, int code) {
+        if (code == KeyEvent.KEYCODE_TAB) return g.acceptedBy(GhostHint.Key.TAB, multiLine, caretAtLineEnd());
+        if (code == KeyEvent.KEYCODE_DPAD_RIGHT) return g.acceptedBy(GhostHint.Key.RIGHT, multiLine, caretAtLineEnd());
         return false;
     }
 

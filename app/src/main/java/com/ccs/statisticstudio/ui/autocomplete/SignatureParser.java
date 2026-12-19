@@ -29,12 +29,12 @@ public final class SignatureParser {
     static {
         for (String w : new String[]{"depvar", "varname", "response", "groupvar", "panelvar",
                 "timevar", "oldname", "clustvar", "yvar", "xvar", "var", "existingvar", "keyvar",
-                "byvar"}) {
+                "byvar", "rowvar", "colvar", "depvar_s"}) {
             KINDS.put(w, ParamKind.VARNAME);
         }
         for (String w : new String[]{"varlist", "indepvars", "exogvars", "vars", "sortvars",
                 "stubnames", "term", "idvars", "groupvars", "oldnames", "keyvars", "endogvars",
-                "instruments", "*"}) {
+                "instruments", "*", "depvarlist", "depvars", "varlist_s"}) {
             KINDS.put(w, ParamKind.VARLIST);
         }
         for (String w : new String[]{"newvar", "newname", "newnames", "stub", "newvarname"}) {
@@ -49,9 +49,11 @@ public final class SignatureParser {
         for (String w : new String[]{"folder", "directory"}) {
             KINDS.put(w, ParamKind.FOLDER);
         }
-        for (String w : new String[]{"name", "names", "lname", "dirname", "setting", "a", "macroname"}) {
+        for (String w : new String[]{"name", "names", "lname", "dirname", "setting", "a", "macroname",
+                "irfname", "tablename", "prefix"}) {
             KINDS.put(w, ParamKind.NAME);
         }
+        KINDS.put("exp_list", ParamKind.EXPRESSION);
         KINDS.put("dataset", ParamKind.DATASET);
         KINDS.put("command", ParamKind.COMMAND);
         KINDS.put("cmd", ParamKind.COMMAND);
@@ -62,7 +64,7 @@ public final class SignatureParser {
             KINDS.put(w, ParamKind.NUMLIST);
         }
         for (String w : new String[]{"text", "label", "%fmt", "chars", "char", "statistic", "items",
-                "arguments", "..."}) {
+                "arguments", "...", "time", "stat", "statname", "cells"}) {
             KINDS.put(w, ParamKind.TEXT);
         }
         KINDS.put("project", ParamKind.PROJECT);
@@ -93,6 +95,8 @@ public final class SignatureParser {
         }
         if (w.startsWith("filename.")) return ParamKind.FILE_PATH;
         if (w.startsWith("%")) return ParamKind.TEXT;
+        // #p, #p,#d,#q: numbers named after what they mean.
+        if (w.startsWith("#")) return w.indexOf(',') >= 0 ? ParamKind.NUMLIST : ParamKind.NUMBER;
         return null;
     }
 
@@ -390,7 +394,10 @@ public final class SignatureParser {
         }
         if (w.startsWith("(") && w.endsWith(")")) {
             String inner = w.substring(1, w.length() - 1).trim();
-            if (inner.equals("stat")) {
+            if (inner.startsWith("\"")) {
+                // ("text"): a quoted string in parentheses (putdocx text).
+                out.add(new Param(w, ParamKind.TEXT, optional, false, false, null));
+            } else if (inner.equals("stat")) {
                 out.add(new Param(w, ParamKind.CHOICE, optional, false, false, COLLAPSE_STATS));
             } else if (inner.startsWith("plottype")) {
                 out.add(new Param(w, ParamKind.PLOT, optional, false, false, null));
@@ -400,7 +407,11 @@ public final class SignatureParser {
             return;
         }
         if (w.contains("(") && w.endsWith(")")) {
-            out.add(new Param(w, ParamKind.FUNCTION, optional, false, false, null));
+            // fcn(arguments) is a function slot (egen); data(varlist) and the like are
+            // written as shown, with nothing to complete from.
+            String head = w.substring(0, w.indexOf('('));
+            ParamKind k = head.equals("fcn") || head.equals("function") ? ParamKind.FUNCTION : ParamKind.TEXT;
+            out.add(new Param(w, k, optional, false, false, null));
             return;
         }
         ParamKind k = kindOf(w);

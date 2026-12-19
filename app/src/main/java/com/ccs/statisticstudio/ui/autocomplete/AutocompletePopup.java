@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
@@ -52,6 +53,8 @@ final class AutocompletePopup {
     private final Listener listener;
     private ParameterInfo info;
     private int selected;
+    /** True when the header had to be cut down to the variants that fit, for lack of room. */
+    private boolean compactHeader;
 
     private final int colorText;
     private final int colorMuted;
@@ -134,6 +137,8 @@ final class AutocompletePopup {
             }
         }
         info = parameterInfo;
+        compactHeader = false;
+        header.setMaxLines(Integer.MAX_VALUE);
         bindHeader();
         list.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
         if (items.isEmpty() && header.getVisibility() != View.VISIBLE) {
@@ -169,13 +174,37 @@ final class AutocompletePopup {
         boolean above = preferAbove
                 ? spaceAbove >= height || spaceAbove >= spaceBelow
                 : spaceBelow < height && spaceAbove > spaceBelow;
-        int available = Math.max(rowHeight * 2, above ? spaceAbove : spaceBelow);
+        // The popup has to stay clear of the caret's line, so it never grows past this.
+        int available = Math.max(0, above ? spaceAbove : spaceBelow);
         if (height > available && rows > 0) {
-            // Not enough room: shrink the list, never the parameter info.
+            // Not enough room: shrink the list first, down to one row.
             int headerHeight = height - listHeight;
-            int newList = Math.max(rowHeight, available - headerHeight);
-            list.getLayoutParams().height = newList;
-            height = headerHeight + newList;
+            listHeight = Math.max(rowHeight, available - headerHeight);
+            list.getLayoutParams().height = listHeight;
+            height = headerHeight + listHeight;
+        }
+        if (height > available && header.getVisibility() == View.VISIBLE) {
+            // The parameter info alone is too tall (a command with many variants, a phone in
+            // landscape with the keyboard open): keep the variants that fit what is typed and
+            // as many lines of them as there is room for.
+            int chrome = height - listHeight - header.getMeasuredHeight()
+                    + header.getPaddingTop() + header.getPaddingBottom();
+            compactHeader = true;
+            bindHeader();
+            int lineHeight = Math.max(1, header.getLineHeight());
+            header.setEllipsize(TextUtils.TruncateAt.END);
+            header.setMaxLines(Math.max(1, (available - listHeight - chrome) / lineHeight));
+            root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(frame.height(), View.MeasureSpec.AT_MOST));
+            height = root.getMeasuredHeight();
+        }
+        if (height > available) {
+            if (available < rowHeight) {
+                // Not even one line fits beside the caret: better no popup than one over the text.
+                dismiss();
+                return;
+            }
+            height = available;
         }
         int y = above ? lineTopInWindow - height : lineBottomInWindow;
 
@@ -202,7 +231,7 @@ final class AutocompletePopup {
     private void bindHeader() {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         if (info != null) {
-            for (ParameterInfo.Line line : info.lines) {
+            for (ParameterInfo.Line line : headerLines()) {
                 if (sb.length() > 0) sb.append('\n');
                 int start = sb.length();
                 sb.append(line.text);
@@ -230,6 +259,24 @@ final class AutocompletePopup {
         boolean visible = sb.length() > 0;
         header.setVisibility(visible ? View.VISIBLE : View.GONE);
         divider.setVisibility(visible && adapter.getCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** Every variant, or in compact mode only the ones that fit what has been typed. */
+    private List<ParameterInfo.Line> headerLines() {
+        if (!compactHeader) return info.lines;
+        List<ParameterInfo.Line> out = new ArrayList<>();
+        for (ParameterInfo.Line line : info.lines) {
+            if (line.fits && line.hasHighlight()) out.add(line);
+        }
+        if (out.isEmpty()) {
+            for (ParameterInfo.Line line : info.lines) {
+                if (line.fits) {
+                    out.add(line);
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     private void appendNote(SpannableStringBuilder sb, String note) {

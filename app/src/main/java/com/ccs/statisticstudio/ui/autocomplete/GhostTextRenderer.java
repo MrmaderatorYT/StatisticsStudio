@@ -6,6 +6,8 @@ import android.graphics.RectF;
 import android.text.Layout;
 import android.text.TextPaint;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.widget.TextView;
 
 /**
@@ -21,6 +23,9 @@ public final class GhostTextRenderer {
     private final RectF bounds = new RectF();
     private GhostHint hint;
     private boolean drawn;
+    private boolean pressed;
+    private float downX;
+    private float downY;
 
     public GhostTextRenderer(TextView view) {
         this.view = view;
@@ -96,6 +101,43 @@ public final class GhostTextRenderer {
         float slop = view.getResources().getDisplayMetrics().density * 8;
         return cx >= bounds.left - slop && cx <= bounds.right + slop
                 && cy >= bounds.top - slop && cy <= bounds.bottom + slop;
+    }
+
+    /**
+     * Watches a touch event the field has already handled and runs {@code onTap} after a
+     * short tap that started and ended on the hint. The event is never consumed here, so
+     * long-press (the paste and selection menu), the selection handles and caret placement
+     * work on the hint's area exactly as they do on the rest of the field.
+     */
+    public void trackTouch(MotionEvent event, Runnable onTap) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                pressed = hit(event.getX(), event.getY());
+                downX = event.getX();
+                downY = event.getY();
+                break;
+            case MotionEvent.ACTION_MOVE: {
+                if (!pressed) break;
+                float slop = ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
+                if (Math.abs(event.getX() - downX) > slop || Math.abs(event.getY() - downY) > slop) pressed = false;
+                break;
+            }
+            case MotionEvent.ACTION_UP: {
+                boolean tap = pressed && hit(event.getX(), event.getY())
+                        && event.getEventTime() - event.getDownTime() < ViewConfiguration.getLongPressTimeout()
+                        && !view.hasSelection();
+                pressed = false;
+                // Posted, so the caret the field just placed is settled and the hint follows it.
+                if (tap) view.post(onTap);
+                break;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_CANCEL:
+                pressed = false;
+                break;
+            default:
+                break;
+        }
     }
 
     /** The offset TextView adds to center its text vertically; not exposed by the framework. */

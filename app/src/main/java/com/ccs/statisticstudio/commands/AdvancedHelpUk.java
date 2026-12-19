@@ -29,6 +29,13 @@ public final class AdvancedHelpUk {
         t(cmd.toLowerCase(Locale.ROOT), title, description);
     }
 
+    /** The Ukrainian title of {@code cmd}'s page whatever the current locale, or null. */
+    public static synchronized String title(String cmd) {
+        if (cmd == null) return null;
+        String[] tr = UK.get(cmd.toLowerCase(Locale.ROOT));
+        return tr == null ? null : tr[0];
+    }
+
     public static boolean hasTranslation(String cmd) {
         return cmd != null && UK.containsKey(cmd.toLowerCase(Locale.ROOT));
     }

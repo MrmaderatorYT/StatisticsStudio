@@ -48,10 +48,17 @@ public class CommandSignaturesTest {
         File dir = commandsDir();
         names.addAll(casesBetween(read(new File(dir, "CommandDispatcher.java")),
                 "private static void dispatch(", "default:"));
-        for (String f : new String[]{"DataCommands.java", "SessionCommands.java", "ModelCommands.java",
-                "AdvancedCommands.java", "PostEstimationCommands.java"}) {
-            names.addAll(casesBetween(read(new File(dir, f)), "static boolean execute(", "default:"));
+        // Every command group the dispatcher delegates to, including ones added later.
+        File[] groups = dir.listFiles((d, n) -> n.endsWith(".java"));
+        assertNotNull(groups);
+        int scanned = 0;
+        for (File f : groups) {
+            String src = read(f);
+            if (!src.contains("static boolean execute(")) continue;
+            names.addAll(casesBetween(src, "static boolean execute(", "default:"));
+            scanned++;
         }
+        assertTrue("found only " + scanned + " command groups", scanned >= 10);
         String dispatcher = read(new File(dir, "CommandDispatcher.java"));
         Matcher kw = Pattern.compile("SCRIPT_KEYWORDS = [^;]*;", Pattern.DOTALL).matcher(dispatcher);
         assertTrue(kw.find());
@@ -61,7 +68,7 @@ public class CommandSignaturesTest {
         names.add("bysort");
         names.add("egen");
 
-        assertTrue("source scan found too few commands: " + names, names.size() > 90);
+        assertTrue("source scan found too few commands: " + names, names.size() > 140);
         List<String> missing = new ArrayList<>();
         for (String n : names) {
             if (SIGS.find(n) == null) missing.add(n);
@@ -77,9 +84,12 @@ public class CommandSignaturesTest {
         assertFalse(pages.isEmpty());
         List<String> missing = new ArrayList<>();
         for (Object key : pages.keySet()) {
-            if (SIGS.find(key.toString()) == null) missing.add(key.toString());
+            String k = key.toString();
+            if (SIGS.find(k) == null && !SIGS.helpTopics().contains(k)) missing.add(k);
         }
         assertEquals("help pages without a signature", Collections.emptyList(), missing);
+        // Only pages that document something other than a command may lack one.
+        assertEquals(Collections.singletonList("vce"), SIGS.helpTopics());
     }
 
     @Test

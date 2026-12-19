@@ -21,6 +21,9 @@ import java.util.Set;
 public final class LineAnalyzer {
 
     private static final Set<String> PREFIXES = new HashSet<>(Arrays.asList("quietly", "capture", "noisily"));
+    /** Prefixes that end with a colon: {@code by g:}, {@code bootstrap r(mean), reps(50):}. */
+    private static final Set<String> COLON_PREFIXES = new HashSet<>(Arrays.asList(
+            "by", "bysort", "bootstrap", "jackknife"));
 
     private LineAnalyzer() {
     }
@@ -68,7 +71,7 @@ public final class LineAnalyzer {
                 if (pos < before.length() && before.charAt(pos) == ':') pos = skipWs(before, pos + 1);
                 continue;
             }
-            if (c != null && (c.name.equals("by") || c.name.equals("bysort"))) {
+            if (c != null && COLON_PREFIXES.contains(c.name)) {
                 int colon = topLevelIndexOf(before, ':', wEnd);
                 if (colon >= 0) {
                     ctx.prefixCommand = c;
@@ -168,6 +171,9 @@ public final class LineAnalyzer {
         int qualifier = qualifiers ? qualifierIndex(ctx.tokens) : -1;
         List<String> positional = qualifier < 0 ? ctx.tokens : ctx.tokens.subList(0, qualifier);
         matchVariants(ctx, positional);
+        if (!inQuote && comma < 0 && qualifier < 0 && bracketOpen < 0 && parens.isEmpty()) {
+            dropVariantsNotStartingWith(ctx, partialTok);
+        }
 
         if (inQuote) {
             ctx.state = LineContext.State.QUOTED;
@@ -323,6 +329,41 @@ public final class LineAnalyzer {
             if (best == null || better(m, best)) best = m;
         }
         ctx.best = best;
+    }
+
+    /**
+     * While a subcommand is being typed ({@code graph tw}), the variants whose required
+     * word there cannot start with it no longer fit, so hints and parameter info follow
+     * {@code graph twoway} rather than the first variant.
+     */
+    private static void dropVariantsNotStartingWith(LineContext ctx, String partial) {
+        if (partial.isEmpty() || !isIdentWord(partial)) return;
+        boolean changed = false;
+        for (LineContext.VariantMatch m : ctx.matches) {
+            if (!m.fits() || m.continuing()) continue;
+            List<Param> ps = m.signature.params;
+            int c = m.current();
+            if (c >= ps.size()) continue;
+            Param p = ps.get(c);
+            if ((p.kind == ParamKind.KEYWORD || p.kind == ParamKind.CHOICE) && !p.optional
+                    && !p.literal().equals("{") && p.literalStartingWith(partial) == null) {
+                m.mismatches++;
+                changed = true;
+            }
+        }
+        if (!changed) return;
+        LineContext.VariantMatch best = null;
+        for (LineContext.VariantMatch m : ctx.matches) {
+            if (best == null || better(m, best)) best = m;
+        }
+        ctx.best = best;
+    }
+
+    private static boolean isIdentWord(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (!isIdent(s.charAt(i))) return false;
+        }
+        return true;
     }
 
     private static boolean better(LineContext.VariantMatch a, LineContext.VariantMatch b) {

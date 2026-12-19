@@ -56,7 +56,9 @@ public class AutocompleteEngineTest {
                         new AutocompleteEngine.FileInfo("auto.dta", false),
                         new AutocompleteEngine.FileInfo("sales 2024.csv", false),
                         new AutocompleteEngine.FileInfo("analysis.do", false),
-                        new AutocompleteEngine.FileInfo("notes.txt", false));
+                        new AutocompleteEngine.FileInfo("notes.txt", false),
+                        new AutocompleteEngine.FileInfo("budget.xlsx", false),
+                        new AutocompleteEngine.FileInfo("survey.sav", false));
             }
             if (dir.equals("data/")) {
                 return Collections.singletonList(new AutocompleteEngine.FileInfo("panel.csv", false));
@@ -232,7 +234,7 @@ public class AutocompleteEngineTest {
 
     @Test
     public void ghostOffersKeywordAlternativesAndOptions() {
-        assertEquals("{delimited|excel} \"filename\" [, options]", ghost("import ").text);
+        assertEquals("{delimited|excel|spss|json} \"filename\" [, options]", ghost("import ").text);
         assertEquals("import delimited |", ghost("import ").accept.preview("import "));
         assertTrue(ghost("regress price mpg, ").text.startsWith("robust vce(robust|cluster clustvar) cluster(varname)"));
         GhostHint opt = ghost("regress price mpg, vc");
@@ -404,7 +406,7 @@ public class AutocompleteEngineTest {
         ParameterInfo opt = engine.parameterInfo("regress price, vce(", 19);
         ParameterInfo.Line ol = opt.lines.get(0);
         assertEquals("[, options]", ol.text.substring(ol.highlightStart, ol.highlightEnd));
-        assertEquals("vce(robust|cluster clustvar)", opt.optionNote);
+        assertEquals("vce(robust|cluster clustvar) \u2014 Alternative variance estimators.", opt.optionNote);
 
         ParameterInfo est = engine.parameterInfo("estimates store ", 16);
         assertTrue(est.lines.get(0).fits);
@@ -424,5 +426,103 @@ public class AutocompleteEngineTest {
         assertTrue(back.score("cmd:tabulate") > back.score("var:price") - 1);
         assertTrue(back.score("cmd:tabulate") > 0);
         assertEquals(0.0, back.score("cmd:never"), 0.0);
+    }
+
+    // ---- review fixes -------------------------------------------------------------------
+
+    @Test
+    public void roadmapCommandsGetHintsAndOptions() {
+        // Time series, nonparametric, resampling, graphs and reports added after the table.
+        assertEquals("depvar [indepvars] [if] [in], arima(#p,#d,#q)", ghost("arima ").text);
+        assertEquals("depvarlist [if] [in] [, lags(numlist) noconstant]", ghost("var ").text);
+        assertTrue(labels("var price mpg, ").containsAll(Arrays.asList("lags", "noconstant")));
+        assertTrue(labels("arima price, ").containsAll(Arrays.asList("arima", "ar", "ma", "noconstant")));
+        assertEquals(Arrays.asList("create", "table", "graph", "describe", "drop"), labels("irf "));
+        assertEquals(Arrays.asList("compute", "graph"), labels("fcast "));
+        assertEquals("add(#)", ghost("tsappend, ").text);
+        assertEquals("varname [if] [in] [, options]", ghost("dfuller ").text);
+        assertTrue(labels("dfuller price, ").containsAll(Arrays.asList("trend", "drift", "lags")));
+        assertEquals("varname [if] [in], by(groupvar) porder", ghost("ranksum ").text);
+        assertTrue(labels("tabstat price, statistics(").containsAll(Arrays.asList("mean", "sd", "p50", "iqr")));
+        assertTrue(labels("kdensity price, kernel(").contains("gaussian"));
+        assertTrue(labels("putdocx ").contains("text"));
+        for (String c : new String[]{"qreg", "heckman", "cloglog", "zip", "zinb", "swilk", "spearman", "ktau",
+                "kwallis", "ksmirnov", "prtest", "sdtest", "signrank", "pwcorr", "table", "corrgram", "ac", "pac",
+                "pperron", "qnorm", "pnorm", "coefplot", "marginsplot", "rvfplot", "xtlogit", "xtprobit", "xtpoisson"}) {
+            assertNotNull(c, engine.parameterInfo(c + " ", c.length() + 1));
+            assertEquals(c, CompletionItem.Kind.COMMAND, items(c).get(0).kind);
+        }
+    }
+
+    @Test
+    public void resamplingPrefixCompletesTheCommandAfterTheColon() {
+        String line = "bootstrap r(mean), reps(50): su";
+        assertEquals(LineContext.State.COMMAND_NAME, at(line).state());
+        assertTrue(labels(line).contains("summarize"));
+        assertEquals("summarize", at("jackknife: summarize ").command().name);
+        assertEquals("bootstrap", engine.signatures().resolve("bs"));
+    }
+
+    @Test
+    public void helpOffersTopicsThatAreNotCommands() {
+        assertTrue(labels("help vc").contains("vce"));
+        assertFalse(labels("vc").contains("vce"));
+    }
+
+    @Test
+    public void subcommandBeingTypedPicksItsVariant() {
+        // graph tw is graph twoway: its hint, not the first variant's tail.
+        GhostHint tw = ghost("graph tw");
+        assertTrue(tw.text, tw.text.startsWith("oway (plottype yvar xvar)"));
+        assertEquals("graph twoway |", tw.accept.preview("graph tw"));
+        ParameterInfo info = engine.parameterInfo("graph tw", 8);
+        for (ParameterInfo.Line l : info.lines) {
+            assertEquals(l.text, l.text.startsWith("graph twoway"), l.fits);
+        }
+        assertEquals("graph twoway", at("graph tw").variant().full().substring(0, 12));
+        // A word that starts no subcommand gets no hint at all.
+        assertNull(ghost("graph zz"));
+        assertEquals(Arrays.asList("bar", "hbar", "pie", "matrix", "twoway", "export"), labels("graph "));
+        assertTrue(ghost("irf t").text.startsWith("able "));
+    }
+
+    @Test
+    public void fileListFollowsTheVariantsExtensions() {
+        assertEquals(Arrays.asList("data/", "my folder/", "budget.xlsx"), labels("import excel "));
+        assertEquals(Arrays.asList("data/", "my folder/", "sales 2024.csv", "notes.txt"), labels("import delimited "));
+        assertEquals(Arrays.asList("data/", "my folder/", "survey.sav"), labels("import spss \""));
+        assertEquals(Arrays.asList("data/", "my folder/", "budget.xlsx"), labels("export excel using "));
+    }
+
+    @Test
+    public void optionExplanationsFollowTheLanguage() {
+        String line = "egen x = mean(price), ";
+        assertEquals("Compute the statistic separately within each group.", find(line, "by").documentation);
+        engine.setUkrainian(true);
+        assertEquals("Обчислити окремо для кожної групи.", find(line, "by").documentation);
+        ParameterInfo info = engine.parameterInfo("egen x = mean(price), by(", 25);
+        assertEquals("by(varlist) \u2014 Обчислити окремо для кожної групи.", info.optionNote);
+        assertEquals("Стандартні похибки Губера/Вайта, стійкі до гетероскедастичності.",
+                find("regress price mpg, ", "robust").documentation);
+    }
+
+    @Test
+    public void editorKeysKeepMovingAndIndenting() {
+        // Hints that only add a space or the next keyword: Right and Tab stay the editor's.
+        for (String line : new String[]{"summarize", "describe", "list", "regress price mpg ", "sysuse "}) {
+            GhostHint g = ghost(line);
+            assertNotNull(line, g);
+            assertFalse(line, g.acceptedBy(GhostHint.Key.RIGHT, true, true));
+            assertFalse(line, g.acceptedBy(GhostHint.Key.TAB, true, true));
+        }
+        // Hints that finish a word or open the quotes a slot needs still take Tab.
+        assertTrue(ghost("summa").acceptedBy(GhostHint.Key.TAB, true, true));
+        assertTrue(ghost("cd ").acceptedBy(GhostHint.Key.TAB, true, true));
+        assertTrue(ghost("regress price, rob").acceptedBy(GhostHint.Key.TAB, true, true));
+        assertFalse(ghost("summa").acceptedBy(GhostHint.Key.RIGHT, true, true));
+        // The one-line console keeps both keys.
+        assertTrue(ghost("summarize").acceptedBy(GhostHint.Key.RIGHT, false, true));
+        assertTrue(ghost("regress price mpg ").acceptedBy(GhostHint.Key.TAB, false, true));
+        assertFalse(ghost("summarize").acceptedBy(GhostHint.Key.RIGHT, false, false));
     }
 }
