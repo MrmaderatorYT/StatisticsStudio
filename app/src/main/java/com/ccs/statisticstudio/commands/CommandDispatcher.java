@@ -64,7 +64,8 @@ public class CommandDispatcher {
                     "scatter", "histogram", "line", "box", "twoway", "lfit", "qfit",
                     "lfitci", "qfitci", "oneway", "anova", "poisson", "nbreg", "mlogit",
                     "ologit", "oprobit", "tobit", "ivregress", "areg", "codebook",
-                    "inspect", "collapse", "assert"));
+                    "inspect", "collapse", "assert",
+                    "graph", "kdensity", "qnorm", "pnorm"));
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -312,6 +313,7 @@ public class CommandDispatcher {
                     if (DataCommands.execute(cmd, context)) break;
                     if (SessionCommands.execute(cmd, context)) break;
                     if (ModelCommands.execute(cmd, context)) break;
+                    if (GraphCommands.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }

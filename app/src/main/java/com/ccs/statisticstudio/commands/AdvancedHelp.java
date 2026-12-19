@@ -981,4 +981,6 @@ public final class AdvancedHelp {
                 + "\n"
                 + "  Type \"help <command>\" for the full page on any command above.\n";
     }
+
+    static { GraphHelp.register(PAGES); }
 }
