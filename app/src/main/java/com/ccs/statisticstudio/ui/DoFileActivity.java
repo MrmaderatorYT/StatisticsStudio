@@ -19,6 +19,7 @@ import com.ccs.statisticstudio.R;
 import com.ccs.statisticstudio.project.Project;
 import com.ccs.statisticstudio.project.ProjectManager;
 import com.ccs.statisticstudio.theme.ThemeManager;
+import com.ccs.statisticstudio.ui.autocomplete.AutocompleteController;
 import com.ccs.statisticstudio.ui.editor.CodeEditorView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -93,9 +94,6 @@ public class DoFileActivity extends AppCompatActivity {
             return true;
         });
 
-        com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup.attach(
-                etDoScript, com.ccs.statisticstudio.MainActivity::activeVariableNames);
-
         btnSave.setOnClickListener(v -> showSaveScriptDialog());
 
         btnRun.setOnClickListener(v -> executeScript());
@@ -106,6 +104,9 @@ public class DoFileActivity extends AppCompatActivity {
         ThemeManager.addListener(themeListener);
 
         NavigationBar.attach(this, NavigationBar.Destination.SCRIPT);
+
+        // Completion, parameter hints and parameter info for the line under the caret.
+        AutocompleteController.attach(etDoScript, true);
     }
 
     @Override

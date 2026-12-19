@@ -1,162 +1,386 @@
 package com.ccs.statisticstudio.ui.autocomplete;
 
 import android.content.Context;
-import android.text.Editable;
-import android.text.Layout;
-import android.text.TextWatcher;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
-import android.widget.ListPopupWindow;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.ListView;
+import android.widget.PopupWindow;
+import android.widget.TextView;
 
-import java.util.Collection;
-import java.util.Collections;
+import com.ccs.statisticstudio.R;
+import com.google.android.material.color.MaterialColors;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Attaches a tap-to-insert suggestion popup to an {@link EditText}. The popup follows the
- * cursor line and offers command names in command position and variable names elsewhere.
+ * The lookup list: one row per completion (kind badge, bold name with the matched letters
+ * highlighted, the signature in gray, the type on the right) under a header carrying the
+ * parameter info of the command being typed.
+ *
+ * <p>The window never takes focus, so typing, the IME and hardware keys stay with the
+ * text field; the controller forwards the navigation keys it needs.
  */
-public final class AutocompletePopup {
+final class AutocompletePopup {
 
-    /** Supplies the active dataset's variable names on demand. */
-    public interface VariableSource {
-        Collection<String> variables();
+    interface Listener {
+        void onItemChosen(CompletionItem item);
     }
 
-    private static final int LIMIT = 8;
+    private static final int VISIBLE_ROWS = 7;
 
-    private final EditText editor;
-    private final VariableSource source;
-    private final ListPopupWindow popup;
-    private final ArrayAdapter<String> adapter;
-    private AutocompleteEngine.Result current;
-    private boolean applying;
-    private boolean enabled = true;
+    private final Context context;
+    private final PopupWindow window;
+    private final View root;
+    private final TextView header;
+    private final View divider;
+    private final ListView list;
+    private final Adapter adapter = new Adapter();
+    private final Listener listener;
+    private ParameterInfo info;
+    private int selected;
 
-    private AutocompletePopup(EditText editor, VariableSource source) {
-        this.editor = editor;
-        this.source = source;
-        Context ctx = editor.getContext();
-        adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_list_item_1);
-        popup = new ListPopupWindow(ctx);
-        popup.setAdapter(adapter);
-        popup.setAnchorView(editor);
-        popup.setModal(false);
-        popup.setInputMethodMode(ListPopupWindow.INPUT_METHOD_NEEDED);
-        popup.setWidth((int) (220 * ctx.getResources().getDisplayMetrics().density));
-        popup.setOnItemClickListener((parent, view, position, id) -> {
-            String choice = adapter.getItem(position);
-            if (choice != null) insert(choice);
+    private final int colorText;
+    private final int colorMuted;
+    private final int colorPrimary;
+    private final int colorSelected;
+
+    AutocompletePopup(Context context, Listener listener) {
+        this.context = context;
+        this.listener = listener;
+        root = LayoutInflater.from(context).inflate(R.layout.popup_autocomplete, new android.widget.FrameLayout(context), false);
+        header = root.findViewById(R.id.acHeader);
+        divider = root.findViewById(R.id.acDivider);
+        list = root.findViewById(R.id.acList);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            CompletionItem item = adapter.getItem(position);
+            if (item != null) this.listener.onItemChosen(item);
         });
-        editor.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
+        colorText = MaterialColors.getColor(root, com.google.android.material.R.attr.colorOnSurface);
+        colorMuted = MaterialColors.getColor(root, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        colorPrimary = MaterialColors.getColor(root, androidx.appcompat.R.attr.colorPrimary);
+        colorSelected = MaterialColors.getColor(root, com.google.android.material.R.attr.colorSecondaryContainer);
 
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (!applying) refresh();
-            }
-        });
-        editor.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus) dismiss();
-        });
+        window = new PopupWindow(root, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, false);
+        window.setFocusable(false);
+        window.setOutsideTouchable(false);
+        window.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setElevation(8 * context.getResources().getDisplayMetrics().density);
+        window.setClippingEnabled(true);
     }
 
-    public static AutocompletePopup attach(EditText editor, VariableSource source) {
-        return new AutocompletePopup(editor, source);
+    boolean isShowing() {
+        return window.isShowing();
     }
 
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-        if (!enabled) dismiss();
+    boolean hasItems() {
+        return adapter.getCount() > 0;
     }
 
-    public boolean isShowing() {
-        return popup.isShowing();
+    void dismiss() {
+        if (window.isShowing()) window.dismiss();
     }
 
-    public void dismiss() {
-        if (popup.isShowing()) popup.dismiss();
+    CompletionItem selectedItem() {
+        return adapter.getCount() == 0 ? null : adapter.getItem(selected);
     }
 
-    /** Inserts the first suggestion, if any; returns true when something was inserted. */
-    public boolean acceptFirst() {
-        refreshResult(1);
-        if (current != null && !current.suggestions.isEmpty()) {
-            insert(current.suggestions.get(0));
-            return true;
-        }
-        return false;
-    }
-
-    private void refreshResult(int minPrefix) {
-        Collection<String> vars;
-        try {
-            vars = source != null ? source.variables() : null;
-        } catch (RuntimeException e) {
-            vars = null;
-        }
-        if (vars == null) vars = Collections.emptyList();
-        current = AutocompleteEngine.complete(editor.getText().toString(),
-                editor.getSelectionStart(), vars, minPrefix, LIMIT);
-    }
-
-    private void refresh() {
-        if (!enabled || !editor.hasFocus() || editor.getWindowToken() == null) {
-            dismiss();
-            return;
-        }
-        refreshResult(1);
-        List<String> list = current.suggestions;
-        if (list.isEmpty()) {
-            dismiss();
-            return;
-        }
-        adapter.clear();
-        adapter.addAll(list);
+    void moveSelection(int delta) {
+        int n = adapter.getCount();
+        if (n == 0) return;
+        selected = ((selected + delta) % n + n) % n;
         adapter.notifyDataSetChanged();
-        positionAtCursor();
-        if (!popup.isShowing()) popup.show();
+        list.setSelection(Math.max(0, selected - VISIBLE_ROWS / 2));
+        bindHeader();
     }
 
-    private void positionAtCursor() {
-        Layout layout = editor.getLayout();
-        if (layout == null) return;
-        int pos = Math.max(0, editor.getSelectionStart());
-        int line = layout.getLineForOffset(pos);
-        int x = (int) layout.getPrimaryHorizontal(pos) + editor.getCompoundPaddingLeft()
-                - editor.getScrollX();
-        int baseline = layout.getLineBottom(line) + editor.getCompoundPaddingTop() - editor.getScrollY();
-        popup.setHorizontalOffset(Math.max(0, x));
-        // ListPopupWindow is anchored below the view; move it up to the cursor line for
-        // multi-line editors. Single-line inputs keep the default (below the field).
-        if (editor.getLineCount() > 1) {
-            popup.setVerticalOffset(baseline - editor.getHeight());
+    /**
+     * Shows or updates the popup next to the caret.
+     *
+     * @param anchor the text field
+     * @param caretX caret position inside the anchor
+     * @param lineTop top of the caret's line inside the anchor
+     * @param lineBottom bottom of the caret's line inside the anchor
+     * @param preferAbove true for the console, whose field sits at the bottom of the screen
+     */
+    void show(View anchor, int caretX, int lineTop, int lineBottom, List<CompletionItem> items,
+              ParameterInfo parameterInfo, boolean preferAbove) {
+        CompletionItem keep = selectedItem();
+        adapter.setItems(items);
+        selected = 0;
+        if (keep != null) {
+            for (int i = 0; i < items.size(); i++) {
+                CompletionItem it = items.get(i);
+                if (it.label.equals(keep.label) && it.tail.equals(keep.tail) && it.kind == keep.kind) {
+                    selected = i;
+                    break;
+                }
+            }
+        }
+        info = parameterInfo;
+        bindHeader();
+        list.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        if (items.isEmpty() && header.getVisibility() != View.VISIBLE) {
+            dismiss();
+            return;
+        }
+        if (!anchor.isAttachedToWindow()) return;
+
+        float density = context.getResources().getDisplayMetrics().density;
+        Rect frame = new Rect();
+        anchor.getWindowVisibleDisplayFrame(frame);
+        int[] loc = new int[2];
+        anchor.getLocationInWindow(loc);
+        int margin = (int) (8 * density);
+
+        int minWidth = context.getResources().getDimensionPixelSize(R.dimen.ac_popup_min_width);
+        int maxWidth = context.getResources().getDimensionPixelSize(R.dimen.ac_popup_max_width);
+        int width = preferAbove ? Math.max(anchor.getWidth(), minWidth) : Math.min(maxWidth, Math.max(minWidth, anchor.getWidth() * 2 / 3));
+        width = Math.min(width, frame.width() - 2 * margin);
+
+        int rowHeight = context.getResources().getDimensionPixelSize(R.dimen.ac_row_height);
+        int rows = Math.min(VISIBLE_ROWS, adapter.getCount());
+        int listHeight = rows * rowHeight;
+        list.getLayoutParams().height = rows == 0 ? 0 : listHeight;
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(frame.height(), View.MeasureSpec.AT_MOST));
+        int height = root.getMeasuredHeight();
+
+        int lineTopInWindow = loc[1] + lineTop;
+        int lineBottomInWindow = loc[1] + lineBottom;
+        int spaceAbove = lineTopInWindow - frame.top - margin;
+        int spaceBelow = frame.bottom - lineBottomInWindow - margin;
+        boolean above = preferAbove
+                ? spaceAbove >= height || spaceAbove >= spaceBelow
+                : spaceBelow < height && spaceAbove > spaceBelow;
+        int available = Math.max(rowHeight * 2, above ? spaceAbove : spaceBelow);
+        if (height > available && rows > 0) {
+            // Not enough room: shrink the list, never the parameter info.
+            int headerHeight = height - listHeight;
+            int newList = Math.max(rowHeight, available - headerHeight);
+            list.getLayoutParams().height = newList;
+            height = headerHeight + newList;
+        }
+        int y = above ? lineTopInWindow - height : lineBottomInWindow;
+
+        int x;
+        if (preferAbove) {
+            x = loc[0];
         } else {
-            popup.setVerticalOffset(0);
+            x = loc[0] + caretX - (int) (24 * density);
+        }
+        x = Math.max(frame.left + margin, Math.min(x, frame.right - margin - width));
+
+        if (window.isShowing()) {
+            window.update(x, y, width, height);
+        } else {
+            window.setWidth(width);
+            window.setHeight(height);
+            window.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y);
+        }
+        list.setSelection(Math.max(0, selected - VISIBLE_ROWS / 2));
+    }
+
+    // ---- header ---------------------------------------------------------------------
+
+    private void bindHeader() {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        if (info != null) {
+            for (ParameterInfo.Line line : info.lines) {
+                if (sb.length() > 0) sb.append('\n');
+                int start = sb.length();
+                sb.append(line.text);
+                if (!line.fits) {
+                    sb.setSpan(new ForegroundColorSpan(withAlpha(colorMuted, 0x99)), start, sb.length(),
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                } else if (line.hasHighlight()) {
+                    int hs = start + line.highlightStart;
+                    int he = start + line.highlightEnd;
+                    sb.setSpan(new StyleSpan(Typeface.BOLD), hs, he, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    sb.setSpan(new ForegroundColorSpan(colorPrimary), hs, he, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+        }
+        CompletionItem item = selectedItem();
+        String doc = item != null && item.documentation != null && item.kind != CompletionItem.Kind.COMMAND
+                ? item.documentation : null;
+        if (item != null && item.kind == CompletionItem.Kind.COMMAND && item.documentation != null) {
+            doc = item.label + " \u2014 " + item.documentation;
+        }
+        String note = info == null ? null : info.optionNote;
+        String description = info == null ? null : info.description;
+        appendNote(sb, doc != null ? doc : (note != null ? note : (sb.length() > 0 ? description : null)));
+        header.setText(sb);
+        boolean visible = sb.length() > 0;
+        header.setVisibility(visible ? View.VISIBLE : View.GONE);
+        divider.setVisibility(visible && adapter.getCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void appendNote(SpannableStringBuilder sb, String note) {
+        if (note == null || note.isEmpty()) return;
+        if (sb.length() > 0) sb.append('\n');
+        int start = sb.length();
+        sb.append(note);
+        sb.setSpan(new ForegroundColorSpan(colorMuted), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.ITALIC), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+    }
+
+    // ---- rows -----------------------------------------------------------------------
+
+    private final class Adapter extends BaseAdapter {
+        private final List<CompletionItem> items = new ArrayList<>();
+
+        void setItems(List<CompletionItem> list) {
+            items.clear();
+            items.addAll(list);
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public int getCount() {
+            return items.size();
+        }
+
+        @Override
+        public CompletionItem getItem(int position) {
+            return position >= 0 && position < items.size() ? items.get(position) : null;
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View row = convertView != null ? convertView
+                    : LayoutInflater.from(context).inflate(R.layout.item_autocomplete, parent, false);
+            CompletionItem item = items.get(position);
+            TextView badge = row.findViewById(R.id.acBadge);
+            TextView text = row.findViewById(R.id.acText);
+            TextView type = row.findViewById(R.id.acType);
+
+            int[] colors = badgeColors(item.kind);
+            badge.setText(badgeLetter(item.kind));
+            badge.setBackgroundTintList(ColorStateList.valueOf(colors[0]));
+            badge.setTextColor(colors[1]);
+
+            SpannableStringBuilder sb = new SpannableStringBuilder(item.label);
+            sb.setSpan(new StyleSpan(Typeface.BOLD), 0, item.label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            for (int idx : item.matched) {
+                if (idx >= 0 && idx < item.label.length()) {
+                    sb.setSpan(new ForegroundColorSpan(colorPrimary), idx, idx + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+            if (!item.tail.isEmpty()) {
+                int start = sb.length();
+                sb.append(item.kind == CompletionItem.Kind.OPTION || item.kind == CompletionItem.Kind.FUNCTION
+                        ? "" : "  ").append(item.tail);
+                sb.setSpan(new ForegroundColorSpan(colorMuted), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (item.kind == CompletionItem.Kind.VARIABLE || item.kind == CompletionItem.Kind.DATASET) {
+                    sb.setSpan(new RelativeSizeSpan(0.92f), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+            text.setText(sb);
+            text.setTextColor(colorText);
+            type.setText(typeLabel(item));
+            row.setBackgroundColor(position == selected ? colorSelected : Color.TRANSPARENT);
+            return row;
         }
     }
 
-    private void insert(String choice) {
-        if (current == null) return;
-        String text = editor.getText().toString();
-        if (current.end > text.length()) return;
-        String next = current.apply(text, choice);
-        int cursor = current.cursorAfter(text, choice);
-        applying = true;
-        try {
-            int tail = text.length() - current.end;
-            editor.getText().replace(current.start, current.end,
-                    next.substring(current.start, next.length() - tail));
-            editor.setSelection(Math.min(cursor, editor.getText().length()));
-        } finally {
-            applying = false;
+    private String typeLabel(CompletionItem item) {
+        if (item.typeText != null) return item.typeText;
+        if (item.category != null) {
+            switch (item.category) {
+                case DATA: return context.getString(R.string.ac_cat_data);
+                case FILES: return context.getString(R.string.ac_cat_files);
+                case STATISTICS: return context.getString(R.string.ac_cat_statistics);
+                case MODELS: return context.getString(R.string.ac_cat_models);
+                case POSTESTIMATION: return context.getString(R.string.ac_cat_postestimation);
+                case GRAPHICS: return context.getString(R.string.ac_cat_graphics);
+                case PROGRAMMING: return context.getString(R.string.ac_cat_programming);
+                default: return context.getString(R.string.ac_cat_session);
+            }
         }
-        dismiss();
+        switch (item.kind) {
+            case COMMAND: return context.getString(R.string.ac_kind_command);
+            case VARIABLE: return context.getString(R.string.ac_kind_variable);
+            case DATASET: return context.getString(R.string.ac_kind_dataset);
+            case FILE: return context.getString(R.string.ac_kind_file);
+            case FOLDER: return context.getString(R.string.ac_kind_folder);
+            case OPTION: return context.getString(R.string.ac_kind_option);
+            case KEYWORD: return context.getString(R.string.ac_kind_keyword);
+            case PROJECT: return context.getString(R.string.ac_kind_project);
+            case ESTIMATE: return context.getString(R.string.ac_kind_estimate);
+            case FUNCTION: return context.getString(R.string.ac_kind_function);
+            case PLOT: return context.getString(R.string.ac_kind_plot);
+            default: return context.getString(R.string.ac_kind_value);
+        }
+    }
+
+    private static String badgeLetter(CompletionItem.Kind kind) {
+        switch (kind) {
+            case COMMAND: return "c";
+            case VARIABLE: return "v";
+            case DATASET: return "d";
+            case FILE: return "f";
+            case FOLDER: return "/";
+            case OPTION: return "o";
+            case KEYWORD: return "k";
+            case PROJECT: return "p";
+            case ESTIMATE: return "e";
+            case FUNCTION: return "\u0192";
+            case PLOT: return "g";
+            default: return "=";
+        }
+    }
+
+    /** Background and foreground of the badge, from the theme so every theme stays legible. */
+    private int[] badgeColors(CompletionItem.Kind kind) {
+        int bg;
+        int fg;
+        switch (kind) {
+            case COMMAND:
+                bg = com.google.android.material.R.attr.colorPrimaryContainer;
+                fg = com.google.android.material.R.attr.colorOnPrimaryContainer;
+                break;
+            case VARIABLE:
+            case FUNCTION:
+                bg = com.google.android.material.R.attr.colorTertiaryContainer;
+                fg = com.google.android.material.R.attr.colorOnTertiaryContainer;
+                break;
+            case OPTION:
+            case KEYWORD:
+            case VALUE:
+                bg = com.google.android.material.R.attr.colorSecondaryContainer;
+                fg = com.google.android.material.R.attr.colorOnSecondaryContainer;
+                break;
+            default:
+                bg = com.google.android.material.R.attr.colorSurfaceVariant;
+                fg = com.google.android.material.R.attr.colorOnSurfaceVariant;
+                break;
+        }
+        return new int[]{MaterialColors.getColor(root, bg), MaterialColors.getColor(root, fg)};
     }
 }

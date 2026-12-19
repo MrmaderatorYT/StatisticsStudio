@@ -10,18 +10,22 @@ import android.text.Editable;
 import android.text.Layout;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatEditText;
 
 import com.ccs.statisticstudio.theme.ThemeManager;
+import com.ccs.statisticstudio.ui.autocomplete.AssistTarget;
+import com.ccs.statisticstudio.ui.autocomplete.GhostHint;
+import com.ccs.statisticstudio.ui.autocomplete.GhostTextRenderer;
 
 /**
  * Monospace code editor with an integrated line-number gutter,
  * tab key indentation, and real-time syntax highlighting for .do files.
  */
-public class CodeEditorView extends AppCompatEditText {
+public class CodeEditorView extends AppCompatEditText implements AssistTarget {
 
     private final Paint lineNumPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gutterLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -32,6 +36,10 @@ public class CodeEditorView extends AppCompatEditText {
     private int prevLineCount = -1;
     private float density = 1.0f;
     private DoFileHighlighter highlighter;
+    /** Draws the gray parameter hint after the caret; set up lazily, see {@link #ghost()}. */
+    private GhostTextRenderer ghostHints;
+    private AssistListener assistListener;
+    private boolean ghostPressed;
 
     public CodeEditorView(@NonNull Context context) {
         super(context);
@@ -182,6 +190,68 @@ public class CodeEditorView extends AppCompatEditText {
         }
 
         super.onDraw(canvas);
+        if (ghostHints != null) ghostHints.draw(canvas);
+    }
+
+    private GhostTextRenderer ghost() {
+        if (ghostHints == null) ghostHints = new GhostTextRenderer(this);
+        return ghostHints;
+    }
+
+    @Override
+    public void setGhostHint(GhostHint hint) {
+        ghost().setHint(hint);
+    }
+
+    @Override
+    public GhostHint getGhostHint() {
+        return ghostHints == null ? null : ghostHints.hint();
+    }
+
+    @Override
+    public void setAssistListener(AssistListener listener) {
+        assistListener = listener;
+    }
+
+    @Override
+    protected void onSelectionChanged(int selStart, int selEnd) {
+        super.onSelectionChanged(selStart, selEnd);
+        if (assistListener != null) assistListener.onAssistSelectionChanged();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (assistListener != null && assistListener.onAssistKey(event)) return true;
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (assistListener != null && ghostHints != null) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN && ghostHints.hit(event.getX(), event.getY())) {
+                ghostPressed = true;
+                return true;
+            }
+            if (ghostPressed) {
+                if (action == MotionEvent.ACTION_UP) {
+                    ghostPressed = false;
+                    if (ghostHints.hit(event.getX(), event.getY())) {
+                        performClick();
+                        assistListener.onGhostTapped();
+                    }
+                } else if (action == MotionEvent.ACTION_CANCEL) {
+                    ghostPressed = false;
+                }
+                return true;
+            }
+        }
+        return super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
     }
 
     @Override
