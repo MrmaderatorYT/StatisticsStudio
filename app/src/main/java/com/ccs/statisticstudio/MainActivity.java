@@ -50,6 +50,8 @@ import com.ccs.statisticstudio.ui.PrivacyPolicy;
 import com.ccs.statisticstudio.ui.StudioIdeController;
 import com.ccs.statisticstudio.ui.ThemeBottomSheet;
 import com.ccs.statisticstudio.ui.VariablesBottomSheet;
+import com.ccs.statisticstudio.ui.autocomplete.AutocompleteController;
+import com.ccs.statisticstudio.ui.autocomplete.AutocompleteSettings;
 import com.ccs.statisticstudio.ui.NavigationBar;
 import com.ccs.statisticstudio.ui.console.ConsoleAdapter;
 import com.ccs.statisticstudio.ui.console.ConsoleEntry;
@@ -152,13 +154,14 @@ public class MainActivity extends AppCompatActivity
     private final android.os.Handler mainHandler = new android.os.Handler(Looper.getMainLooper());
     private ExecutionContext executionContext;
     private CommandHistoryManager historyManager;
-    private com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup consoleAutocomplete;
     /**
      * Drives the Review and Variables panels of the Studio layout. On a phone the panels
      * are absent, the controller reports itself inactive, and every call becomes a no-op.
      */
     private StudioIdeController ideController;
     private ActivityResultLauncher<String> importCsvLauncher;
+    /** IDE-style completion, inline parameter hints and parameter info on the command field. */
+    private AutocompleteController autocomplete;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -291,8 +294,7 @@ public class MainActivity extends AppCompatActivity
         });
 
         setupInputHandlers();
-        consoleAutocomplete = com.ccs.statisticstudio.ui.autocomplete.AutocompletePopup.attach(
-                etCommandInput, MainActivity::activeVariableNames);
+        autocomplete = AutocompleteController.attach(etCommandInput, false);
         setupOverflowMenu();
         // Tablet (sw720dp) header tabs; absent on phones, which use the bottom bar.
         android.view.View menuAnalysis = findViewById(R.id.btnMenuAnalysis);
@@ -551,6 +553,7 @@ public class MainActivity extends AppCompatActivity
         View.OnClickListener open = anchor -> {
             PopupMenu menu = new PopupMenu(this, anchor);
             menu.inflate(R.menu.menu_main_overflow);
+            syncAutocompleteMenuItem(menu);
             menu.setOnMenuItemClickListener(this::onOverflowItemSelected);
             menu.show();
         };
@@ -561,6 +564,7 @@ public class MainActivity extends AppCompatActivity
     public void showOverflowMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.inflate(R.menu.menu_main_overflow);
+        syncAutocompleteMenuItem(menu);
         menu.setOnMenuItemClickListener(this::onOverflowItemSelected);
         menu.show();
     }
@@ -598,8 +602,19 @@ public class MainActivity extends AppCompatActivity
         } else if (id == R.id.action_privacy_policy) {
             PrivacyPolicy.open(this);
             return true;
+        } else if (id == R.id.action_autocomplete) {
+            boolean enable = !AutocompleteSettings.isEnabled(this);
+            AutocompleteSettings.setEnabled(this, enable);
+            if (autocomplete != null) autocomplete.setEnabled(enable);
+            Toast.makeText(this, enable ? R.string.ac_enabled : R.string.ac_disabled, Toast.LENGTH_SHORT).show();
+            return true;
         }
         return false;
+    }
+
+    private void syncAutocompleteMenuItem(PopupMenu menu) {
+        MenuItem item = menu.getMenu().findItem(R.id.action_autocomplete);
+        if (item != null) item.setChecked(AutocompleteSettings.isEnabled(this));
     }
 
     private void showWelcomeBanner() {
@@ -717,6 +732,8 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // Inside a command, Ctrl+P is parameter info rather than the projects sheet.
+        if (autocomplete != null && autocomplete.handlePriorityKey(event)) return true;
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             boolean isCtrl = event.isCtrlPressed() || event.isMetaPressed();
             int keyCode = event.getKeyCode();
@@ -849,18 +866,11 @@ public class MainActivity extends AppCompatActivity
         return super.onContextItemSelected(item);
     }
 
-    /** Variable names of the shared session's dataset, for autocomplete. */
-    public static List<String> activeVariableNames() {
-        ExecutionContext ctx = sSharedContext;
-        if (ctx == null || ctx.getActiveDataFrame() == null) return new ArrayList<>();
-        return ctx.getActiveDataFrame().getColumnNames();
-    }
-
     private void submitCommand() {
-        if (consoleAutocomplete != null) consoleAutocomplete.dismiss();
         String cmd = etCommandInput.getText().toString().trim();
         if (cmd.isEmpty()) return;
 
+        if (autocomplete != null) autocomplete.onCommandSubmitted(cmd);
         etCommandInput.setText("");
         dispatch(cmd);
     }

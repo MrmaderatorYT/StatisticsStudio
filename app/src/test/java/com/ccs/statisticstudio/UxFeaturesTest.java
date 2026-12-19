@@ -11,12 +11,17 @@ import com.ccs.statisticstudio.data.CsvManager;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.ui.LineCommenter;
 import com.ccs.statisticstudio.ui.autocomplete.AutocompleteEngine;
+import com.ccs.statisticstudio.ui.autocomplete.CommandSignatures;
+import com.ccs.statisticstudio.ui.autocomplete.CompletionItem;
+import com.ccs.statisticstudio.ui.autocomplete.Replacement;
+import com.ccs.statisticstudio.ui.autocomplete.UsageTracker;
 
 import org.junit.Test;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -30,70 +35,82 @@ public class UxFeaturesTest extends CommandTestBase {
     }
 
     // ---- Autocomplete ---------------------------------------------------------
+    // The engine itself is covered by autocomplete.AutocompleteEngineTest; these check it
+    // against a real dataset loaded through the command pipeline.
+
+    private AutocompleteEngine engine() {
+        final DataFrame data = df();
+        AutocompleteEngine.DataSource src = new AutocompleteEngine.DataSource() {
+            @Override
+            public List<AutocompleteEngine.VariableInfo> variables() {
+                List<AutocompleteEngine.VariableInfo> out = new ArrayList<>();
+                for (String n : data.getColumnNames()) out.add(new AutocompleteEngine.VariableInfo(n, "double", null));
+                return out;
+            }
+        };
+        return new AutocompleteEngine(CommandSignatures.get(), src, new UsageTracker());
+    }
+
+    private static List<String> labels(List<CompletionItem> items) {
+        List<String> out = new ArrayList<>();
+        for (CompletionItem i : items) out.add(i.label);
+        return out;
+    }
+
+    private static String apply(String text, CompletionItem item) {
+        Replacement r = item.replacement();
+        return text.substring(0, r.start) + r.text + text.substring(r.end);
+    }
+
+    private static CompletionItem item(List<CompletionItem> items, String label) {
+        for (CompletionItem i : items) if (i.label.equals(label)) return i;
+        throw new AssertionError("no " + label + " in " + labels(items));
+    }
 
     @Test
     public void completesCommandNamesInCommandPosition() {
-        AutocompleteEngine.Result r = AutocompleteEngine.complete("reg", 3, df().getColumnNames(), 1, 8);
-        assertTrue(r.commandPosition);
-        assertTrue(r.suggestions.contains("regress"));
-        assertEquals("regress ", r.apply("reg", "regress"));
-        assertEquals(8, r.cursorAfter("reg", "regress"));
+        List<CompletionItem> r = engine().complete("reg", 3);
+        assertEquals("regress", r.get(0).label);
+        assertEquals(CompletionItem.Kind.COMMAND, r.get(0).kind);
     }
 
     @Test
     public void commandListIncludesHelpTopics() {
-        List<String> all = AutocompleteEngine.allCommands();
-        for (String t : AdvancedHelp.topics()) assertTrue(t, all.contains(t));
-        assertTrue(all.contains("xtreg"));
-        assertTrue(all.contains("sysuse"));
+        CommandSignatures sigs = CommandSignatures.get();
+        for (String t : AdvancedHelp.topics()) assertTrue(t, sigs.find(t) != null || sigs.helpTopics().contains(t));
+        assertNotNull(sigs.find("xtreg"));
+        assertNotNull(sigs.find("sysuse"));
     }
 
     @Test
     public void completesVariablesAfterCommand() {
         String text = "regress price we";
-        AutocompleteEngine.Result r = AutocompleteEngine.complete(text, text.length(), df().getColumnNames(), 1, 8);
-        assertFalse(r.commandPosition);
-        assertEquals(Arrays.asList("weight"), r.suggestions);
-        assertEquals("regress price weight ", r.apply(text, "weight"));
+        List<CompletionItem> r = engine().complete(text, text.length());
+        assertEquals("weight", r.get(0).label);
+        assertEquals("regress price weight ", apply(text, r.get(0)));
     }
 
     @Test
-    public void commandPositionAfterPrefixesAndByAndNewLine() {
-        String t1 = "quietly su";
-        assertTrue(AutocompleteEngine.complete(t1, t1.length(), df().getColumnNames(), 1, 8)
-                .suggestions.contains("summarize"));
+    public void commandPositionAfterPrefixesAndBy() {
+        AutocompleteEngine e = engine();
+        assertTrue(labels(e.complete("quietly su", 10)).contains("summarize"));
         String t2 = "bysort foreign: su";
-        assertTrue(AutocompleteEngine.complete(t2, t2.length(), df().getColumnNames(), 1, 8)
-                .suggestions.contains("summarize"));
-        String t3 = "sysuse auto\nlis";
-        assertTrue(AutocompleteEngine.complete(t3, t3.length(), df().getColumnNames(), 1, 8)
-                .suggestions.contains("list"));
+        assertTrue(labels(e.complete(t2, t2.length())).contains("summarize"));
         String t4 = "regress price L.mp";
-        AutocompleteEngine.Result r4 = AutocompleteEngine.complete(t4, t4.length(), df().getColumnNames(), 1, 8);
-        assertEquals(Arrays.asList("mpg"), r4.suggestions);
+        assertEquals("mpg", e.complete(t4, t4.length()).get(0).label);
     }
 
     @Test
-    public void noSuggestionsInCommentsOrStrings() {
+    public void noSuggestionsInComments() {
         String t = "* reg";
-        assertTrue(AutocompleteEngine.complete(t, t.length(), df().getColumnNames(), 1, 8).suggestions.isEmpty());
-        String s = "display \"pri";
-        assertTrue(AutocompleteEngine.complete(s, s.length(), df().getColumnNames(), 1, 8).suggestions.isEmpty());
+        assertTrue(engine().complete(t, t.length()).isEmpty());
     }
 
     @Test
     public void midTokenReplacementKeepsTail() {
         String text = "summarize pr mpg";
-        AutocompleteEngine.Result r = AutocompleteEngine.complete(text, 12, df().getColumnNames(), 1, 8);
-        assertEquals("pr", r.prefix);
-        assertEquals("summarize price mpg", r.apply(text, "price"));
-    }
-
-    @Test
-    public void registeredCommandsAppear() {
-        AutocompleteEngine.registerCommands(Arrays.asList("zzzuxtest"));
-        String t = "zzzux";
-        assertTrue(AutocompleteEngine.complete(t, t.length(), null, 1, 8).suggestions.contains("zzzuxtest"));
+        List<CompletionItem> r = engine().complete(text, 12);
+        assertEquals("summarize price mpg", apply(text, item(r, "price")));
     }
 
     // ---- Ukrainian help --------------------------------------------------------

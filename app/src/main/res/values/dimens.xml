@@ -38,6 +38,11 @@
 
     <dimen name="bar_dataset_height">56dp</dimen>
     <dimen name="bar_command_height">44dp</dimen>
+
+    <!-- Completion popup -->
+    <dimen name="ac_row_height">36dp</dimen>
+    <dimen name="ac_popup_min_width">280dp</dimen>
+    <dimen name="ac_popup_max_width">560dp</dimen>
     <dimen name="nav_item_height">48dp</dimen>
     <dimen name="data_row_height">44dp</dimen>
     <dimen name="data_header_height">40dp</dimen>

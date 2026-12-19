@@ -143,7 +143,7 @@
                 android:textSize="@dimen/text_control"
                 android:textColor="?attr/colorTertiary" />
 
-            <EditText
+            <com.ccs.statisticstudio.ui.autocomplete.CommandInputView
                 android:id="@+id/etCommandInput"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Completion popup shared by the console and the do-file editor. The header shows the
+  parameter info of the command being typed (every variant, current slot in bold); the
+  list below it shows the completions.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_autocomplete_popup"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/space_1"
+    android:paddingBottom="@dimen/space_1">
+
+    <TextView
+        android:id="@+id/acHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/space_3"
+        android:paddingEnd="@dimen/space_3"
+        android:paddingTop="@dimen/space_1"
+        android:paddingBottom="@dimen/space_1"
+        android:fontFamily="monospace"
+        android:textSize="@dimen/text_caption"
+        android:textColor="?attr/colorOnSurface"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/acDivider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:layout_marginTop="@dimen/space_1"
+        android:layout_marginBottom="@dimen/space_1"
+        android:background="?attr/colorOutlineVariant"
+        android:visibility="gone" />
+
+    <ListView
+        android:id="@+id/acList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/ac_list_description"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:choiceMode="singleChoice"
+        android:scrollbarStyle="insideOverlay"
+        android:fadeScrollbars="true" />
+</LinearLayout>
