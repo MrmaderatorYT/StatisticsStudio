@@ -1208,10 +1208,11 @@ public final class TimeSeriesCommands {
             for (int j = 0; j < 3; j++) {
                 GraphLayer layer = new GraphLayer(GraphLayer.Kind.LINE, nm, "time");
                 layer.setData(x, cols[j]);
-                layer.setColorIndex(j == 0 ? base : base + 1);
                 layer.setLineWidth(j == 0 ? 2f : 1f);
                 layer.setLegendLabel(lab[j]);
                 spec.addLayer(layer);
+                // addLayer assigns a colour by position; both bounds share one colour.
+                layer.setColorIndex(j == 0 ? base : base + 1);
             }
             color += 2;
             if (observed && st.fcastPrefix != null && nm.startsWith(st.fcastPrefix)) {
@@ -1219,7 +1220,9 @@ public final class TimeSeriesCommands {
                 if (df.hasColumn(orig)) {
                     double[] ob = onGrid(context, g, orig);
                     List<double[]> pts = new ArrayList<>();
-                    for (int t = lo; t <= hi; t++) if (!Double.isNaN(ob[t])) pts.add(new double[]{g.time(t), ob[t]});
+                    // Show recent history before the horizon too, so the forecast has context.
+                    int from = Math.max(0, lo - Math.max(12, 2 * (hi - lo + 1)));
+                    for (int t = from; t <= hi; t++) if (!Double.isNaN(ob[t])) pts.add(new double[]{g.time(t), ob[t]});
                     if (!pts.isEmpty()) {
                         double[] ox = new double[pts.size()], oy = new double[pts.size()];
                         for (int i = 0; i < ox.length; i++) {
@@ -1228,9 +1231,9 @@ public final class TimeSeriesCommands {
                         }
                         GraphLayer layer = new GraphLayer(GraphLayer.Kind.LINE, orig, "time");
                         layer.setData(ox, oy);
-                        layer.setColorIndex(color++);
                         layer.setLegendLabel("Observed " + orig);
                         spec.addLayer(layer);
+                        layer.setColorIndex(color++);
                     }
                 }
             }
