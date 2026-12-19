@@ -37,6 +37,8 @@ public final class GraphRenderer {
         public float top;
         public float width;
         public float height;
+        /** Widest y tick label, measured during layout; 0 when no surface was given. */
+        public float yLabelWidth;
         public double minX;
         public double maxX;
         public double minY;
@@ -82,7 +84,18 @@ public final class GraphRenderer {
             bottom += NOTE_BAND * fs;
         }
 
+        // Widen the left margin when y tick labels are long, so the rotated y title
+        // never sits on top of them.
+        float yLabelWidth = 0f;
+        if (spec != null && surface != null) {
+            for (double v : niceTicks(spec.getMinY(), spec.getMaxY(), TICK_COUNT)) {
+                yLabelWidth = Math.max(yLabelWidth, surface.measureText(formatTick(v), 22f * fs));
+            }
+            left = Math.max(left, (12f + 14f + 26f + 8f) * fs + yLabelWidth);
+        }
+
         Frame f = new Frame();
+        f.yLabelWidth = yLabelWidth;
         f.left = left;
         f.top = top;
         f.width = Math.max(1f, canvasWidth - left - right);
@@ -174,7 +187,10 @@ public final class GraphRenderer {
                     GraphSurface.Align.CENTER, false, 0);
         }
         if (!spec.getYTitle().isEmpty()) {
-            s.text(spec.getYTitle(), f.left - 62f * fs, f.top + f.height / 2f, p.title, 26f * fs,
+            float yTitleX = f.yLabelWidth > 0f
+                    ? f.left - (12f + 14f + 13f) * fs - f.yLabelWidth
+                    : f.left - 62f * fs;
+            s.text(spec.getYTitle(), yTitleX, f.top + f.height / 2f, p.title, 26f * fs,
                     GraphSurface.Align.CENTER, false, -90f);
         }
     }

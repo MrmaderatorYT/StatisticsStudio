@@ -298,7 +298,7 @@
                         android:textColorHint="?attr/colorOnSurfaceVariant"
                         android:hint="@string/hint_type_command"
                         android:imeOptions="actionGo"
-                        android:inputType="text"
+                        android:inputType="text|textNoSuggestions"
                         android:maxLines="1"
                         android:importantForAutofill="no" />
                 </LinearLayout>
