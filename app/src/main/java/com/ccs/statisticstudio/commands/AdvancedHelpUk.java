@@ -16,6 +16,12 @@ import java.util.Map;
 public final class AdvancedHelpUk {
 
     private static final Map<String, String[]> UK = new HashMap<>();
+    /** Ukrainian option lists, same order and terms as the English page. */
+    private static final Map<String, String[]> UK_OPTIONS = new HashMap<>();
+
+    static {
+        AdvancedHelpUkOptions.register();
+    }
 
     private AdvancedHelpUk() {
     }
@@ -34,6 +40,22 @@ public final class AdvancedHelpUk {
         if (cmd == null) return null;
         String[] tr = UK.get(cmd.toLowerCase(Locale.ROOT));
         return tr == null ? null : tr[0];
+    }
+
+    /** Registers the Ukrainian options of {@code cmd}'s page ("term - пояснення" lines). */
+    public static synchronized void registerOptions(String cmd, String... options) {
+        UK_OPTIONS.put(cmd.toLowerCase(Locale.ROOT), options);
+    }
+
+    /**
+     * The Ukrainian options of {@code cmd}'s page, or {@code null}. Only returned when the
+     * translation lines up with the English list, so a page that gained an option later
+     * falls back to English rather than showing a shifted list.
+     */
+    public static synchronized String[] options(String cmd, String[] english) {
+        String[] tr = cmd != null ? UK_OPTIONS.get(cmd.toLowerCase(Locale.ROOT)) : null;
+        if (tr == null || english == null || tr.length != english.length) return null;
+        return tr;
     }
 
     public static boolean hasTranslation(String cmd) {
@@ -68,7 +90,8 @@ public final class AdvancedHelpUk {
         if (page == null || !ukrainianActive()) return page;
         String[] tr = UK.get(key);
         if (tr == null) return page;
-        return new UkPage(tr[0], page.syntax, tr[1], page.options, page.examples);
+        String[] opts = options(key, page.options);
+        return new UkPage(tr[0], page.syntax, tr[1], opts != null ? opts : page.options, page.examples);
     }
 
     /** Same layout as the English page, with Ukrainian section headings. */

@@ -272,4 +272,29 @@ public class HelpCatalogTest {
         for (HelpTopic t : list) names.add(t.getName());
         throw new AssertionError(name + " not in the top " + top + " of " + names);
     }
+
+    @Test
+    public void everyOptionListHasAUkrainianTranslationWithTheSameTerms() {
+        List<String> problems = new ArrayList<>();
+        for (String name : AdvancedHelp.topics()) {
+            HelpTopic e = en.find(name);
+            HelpTopic u = uk.find(name);
+            if (e == null || u == null || e.getOptions().isEmpty()) continue;
+            if (e.getOptions().size() != u.getOptions().size()) {
+                problems.add(name + ": count");
+                continue;
+            }
+            boolean translated = false;
+            for (int i = 0; i < e.getOptions().size(); i++) {
+                HelpTopic.Option a = e.getOptions().get(i);
+                HelpTopic.Option b = u.getOptions().get(i);
+                if (!a.term.equals(b.term)) problems.add(name + ": term " + a.term + " vs " + b.term);
+                if (!a.text.equals(b.text)) translated = true;
+            }
+            if (!translated && e.getOptions().stream().anyMatch(o -> o.text.matches(".*[a-z]{4,} [a-z]{3,}.*"))) {
+                problems.add(name + ": untranslated");
+            }
+        }
+        assertTrue("Ukrainian options: " + problems, problems.isEmpty());
+    }
 }

@@ -109,7 +109,10 @@ public final class HelpCatalog {
             if (page == null) continue;
             String title = page.getTitle();
             String description = page.getDescription();
+            String[] options = page.getOptions();
             if (uk) {
+                String[] o = AdvancedHelpUk.options(name, options);
+                if (o != null) options = o;
                 String t = AdvancedHelpUk.title(name);
                 String d = AdvancedHelpUk.description(name);
                 if (t != null) title = t;
@@ -119,7 +122,7 @@ public final class HelpCatalog {
             if (category == null) category = HelpCategory.PROGRAMMING;
             topics.put(name, new HelpTopic(name, category, title, page.getTitle(),
                     page.getSyntax(), description, page.getDescription(),
-                    page.getOptions(), page.getExamples()));
+                    options, page.getExamples()));
         }
     }
 
