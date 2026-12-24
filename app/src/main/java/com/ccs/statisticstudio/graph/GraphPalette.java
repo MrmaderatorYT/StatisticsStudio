@@ -57,6 +57,38 @@ public class GraphPalette {
         return series[i % series.length];
     }
 
+    /**
+     * Colour of group {@code index} on a chart that colours by category. The same as
+     * {@link #seriesColor} until the scheme runs out; after that the cycle repeats in a
+     * lighter or darker shade, so the seventh group does not look like the first.
+     */
+    public int groupColor(int index) {
+        int i = Math.abs(index);
+        int c = seriesColor(i);
+        boolean overridden = seriesOverrides != null && i < seriesOverrides.length && seriesOverrides[i] != 0;
+        if (series == null || series.length < 2 || i < series.length || overridden) return c;
+        float t = Math.min(0.7f, 0.42f * (i / series.length));
+        return GraphColors.blend(c, neutral(), t);
+    }
+
+    /** The surface colour marks sit on: the background, or white when it is see-through. */
+    public int neutral() {
+        return isTransparent() ? GraphColors.WHITE : GraphColors.opaque(background);
+    }
+
+    /** An independent copy, for a painter that draws part of a chart with other settings. */
+    public GraphPalette copy() {
+        GraphPalette c = new GraphPalette(background, axis, grid, text, title,
+                series == null ? null : series.clone(), band);
+        c.seriesOverrides = seriesOverrides == null ? new int[0] : seriesOverrides.clone();
+        c.showGrid = showGrid;
+        c.lineScale = lineScale;
+        c.fontScale = fontScale;
+        c.legend = legend;
+        c.antialias = antialias;
+        return c;
+    }
+
     /** True when the background paints nothing, leaving the canvas see-through. */
     public boolean isTransparent() {
         return GraphColors.isTransparent(background);

@@ -90,7 +90,10 @@ public class DoFileHighlighter {
             // Postestimation & Testing
             "predict|margins|test|lincom|nlcom|estat|estimates|esttab|outreg2|" +
             // Graphics
-            "scatter|twoway|graph|histogram|hist|line|box|" +
+            "scatter|twoway|graph|histogram|hist|line|box|kdensity|" +
+            "dtree|svm|regionplot|cluster|pca|screeplot|scoreplot|biplot|" +
+            // Effect size, planning, diagnosis and survival
+            "explain|esize|power|ciwidth|misstable|roctab|roccomp|lroc|lsens|stset|sts|stsum|stcox|demo|" +
             // Scripting & Macros
             "local|global|display|di|quietly|qui|noisily|noi|capture|cap|" +
             "program|end|args|matrix|mat|tempfile|tempvar|set|return|ereturn|" +

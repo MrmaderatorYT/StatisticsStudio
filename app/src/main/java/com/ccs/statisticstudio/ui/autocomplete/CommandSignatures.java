@@ -326,15 +326,19 @@ public final class CommandSignatures {
 
         // ---- statistics and graphs ----
         def("ttest", stats, "Mean-comparison t test", "t-тест порівняння середніх")
-                .alias("tt").syntax("varname == exp [if] [in]", "varname [if] [in], by(groupvar) [unequal welch]");
+                .alias("tt").syntax("varname == exp [if] [in]", "varname [if] [in], by(groupvar) [unequal welch level(#)]",
+                        "varname1 == varname2 [if] [in] [, unpaired unequal welch level(#)]");
         def("oneway", stats, "One-way analysis of variance", "Однофакторний дисперсійний аналіз");
         def("anova", stats, "Analysis of variance", "Дисперсійний аналіз").alias("an");
         def("scatter", graph, "Scatter plot", "Діаграма розсіювання")
-                .alias("scat").syntax("yvar xvar [if] [in]");
+                .alias("scat").syntax("yvar xvar [if] [in] [, over(varname) by(varname) lfit nofit title(\"text\")]");
         def("histogram", graph, "Histogram of a variable", "Гістограма змінної")
-                .alias("hist").syntax("varname [if] [in]");
-        def("line", graph, "Line plot", "Лінійний графік").syntax("yvar xvar [if] [in]");
-        def("box", graph, "Box plot", "Діаграма розмаху").syntax("varname [if] [in]");
+                .alias("hist")
+                .syntax("varname [if] [in] [, over(varname) by(varname) bins(#) percent density title(\"text\")]");
+        def("line", graph, "Line plot", "Лінійний графік")
+                .syntax("yvar xvar [if] [in] [, over(varname) by(varname) title(\"text\")]");
+        def("box", graph, "Box plot", "Діаграма розмаху")
+                .syntax("varlist [if] [in] [, over(varname) by(varname) horizontal title(\"text\")]");
         def("twoway", graph, "Overlaid plots on shared axes", "Накладені графіки на спільних осях")
                 .alias("tw")
                 .syntax("(plottype yvar xvar) [(plottype yvar xvar) ...] [, options]",
@@ -345,11 +349,16 @@ public final class CommandSignatures {
                 .syntax("yvar xvar [if] [in]");
         def("qfitci", graph, "Quadratic fit with a confidence band", "Квадратична апроксимація з довірчою смугою")
                 .syntax("yvar xvar [if] [in]");
-        def("graph", graph, "Bar, pie and matrix graphs; export the current graph",
-                "Стовпчикові, кругові та матричні графіки; експорт поточного графіка")
+        def("graph", graph, "Bars, boxes, violins, pyramids, heat maps; export the current graph",
+                "Стовпчики, ящики, скрипки, піраміди, теплові карти; експорт поточного графіка")
                 .alias("gr")
-                .syntax("bar [(stat)] varlist [if] [in] [, over(varname) title(\"text\")]",
-                        "hbar [(stat)] varlist [if] [in] [, over(varname) title(\"text\")]",
+                .syntax("bar [(stat)] varlist [if] [in] [, over(varname) by(varname) stack percent title(\"text\")]",
+                        "hbar [(stat)] varlist [if] [in] [, over(varname) by(varname) stack percent title(\"text\")]",
+                        "box varlist [if] [in] [, over(varname) by(varname) title(\"text\")]",
+                        "hbox varlist [if] [in] [, over(varname) by(varname) title(\"text\")]",
+                        "violin varlist [if] [in] [, over(varname) by(varname) title(\"text\")]",
+                        "pyramid varname [if] [in] , over(varname) [bins(#) percent title(\"text\")]",
+                        "heatmap [varlist] [if] [in] [, half listwise title(\"text\")]",
                         "pie [varlist] [if] [in] [, over(varname) title(\"text\")]",
                         "matrix varlist [if] [in] [, half title(\"text\")]",
                         "twoway (plottype yvar xvar) [(plottype yvar xvar) ...] [, options]",
@@ -402,7 +411,8 @@ public final class CommandSignatures {
         def("nlcom", post, "Nonlinear combination of coefficients", "Нелінійна комбінація коефіцієнтів")
                 .syntax("exp");
         def("estat", post, "Statistics after estimation", "Статистики після оцінювання")
-                .syntax("{ic|vce|summarize|hettest|ovtest|vif|imtest|dwatson|durbinalt|bgodfrey|archlm} [, lags(numlist)]");
+                .syntax("{ic|vce|summarize|hettest|ovtest|vif|imtest|dwatson|durbinalt|bgodfrey|archlm} [, lags(numlist)]",
+                        "classification [, cutoff(#)]", "phtest [, rank log]", "concordance");
         def("estimates", post, "Store and manage estimation results", "Зберігати й керувати результатами оцінювання")
                 .alias("est", "ests")
                 .syntax("store name", "restore estname", "drop estname", "dir", "clear");
@@ -524,13 +534,85 @@ public final class CommandSignatures {
         def("kdensity", graph, "Kernel density estimate", "Ядрова оцінка щільності")
                 .alias("kdens")
                 .syntax("varname [if] [in] [, options]")
-                .options("bwidth(#)", "n(#)", "normal", "title(\"text\")",
+                .options("over(varname)", "by(varname)", "bwidth(#)", "n(#)", "normal", "title(\"text\")",
                         "kernel(epanechnikov|epan2|gaussian|biweight|triangle|rectangle|cosine)");
         def("qnorm", graph, "Quantile-normal plot", "Квантильний графік нормального розподілу");
         def("pnorm", graph, "Standardized normal probability plot", "Стандартизований графік нормальних імовірностей");
         def("coefplot", graph, "Plot the estimated coefficients", "Графік оцінених коефіцієнтів");
         def("marginsplot", graph, "Graph the results of margins", "Графік результатів margins");
+        def("dtree", graph, "Decision tree", "Дерево рішень")
+                .syntax("depvar indepvars [if] [in] [, options]")
+                .options("maxdepth(#)", "minsplit(#)", "minleaf(#)", "cp(#)", "class", "regression", "cv(#)",
+                        "seed(#)", "generate(newvar)", "nograph", "title(\"text\")");
+        def("svm", graph, "Support vector machine", "Метод опорних векторів")
+                .syntax("depvar indepvars [if] [in] [, options]")
+                .options("kernel(rbf|linear|poly)", "c(#)", "gamma(#)", "degree(#)", "cv(#)", "seed(#)",
+                        "generate(newvar)", "bw", "nograph", "title(\"text\")");
+        def("regionplot", graph, "Prediction regions of the last model", "Ділянки передбачення останньої моделі")
+                .syntax("[xvar yvar] [, bw title(\"text\")]");
+        def("cluster", graph, "Cluster analysis", "Кластерний аналіз")
+                .syntax("kmeans varlist [if] [in] , k(#) [standardize generate(newvar) seed(#) nograph]",
+                        "wardslinkage varlist [if] [in] [, standardize groups(#) generate(newvar) nograph]",
+                        "averagelinkage varlist [if] [in] [, standardize groups(#) generate(newvar) nograph]",
+                        "completelinkage varlist [if] [in] [, standardize groups(#) generate(newvar) nograph]",
+                        "singlelinkage varlist [if] [in] [, standardize groups(#) generate(newvar) nograph]",
+                        "dendrogram [, groups(#) labels(varname) cutnumber(#) title(\"text\")]",
+                        "generate newvar = exp");
+        def("pca", graph, "Principal component analysis", "Метод головних компонент")
+                .syntax("varlist [if] [in] [, components(#) covariance generate(stub)]");
+        def("screeplot", graph, "Eigenvalues after pca", "Власні значення після pca");
+        def("scoreplot", graph, "Observations on the first two components",
+                "Спостереження на перших двох компонентах").syntax("[, over(varname) title(\"text\")]");
+        def("biplot", graph, "Observations and variables on two components",
+                "Спостереження та змінні на двох компонентах")
+                .syntax("[varlist] [if] [in] [, over(varname) covariance title(\"text\")]");
         def("rvfplot", graph, "Residual-versus-fitted plot", "Графік залишків проти прогнозованих значень");
+
+        // ---- effect size, planning, missing values, diagnosis, survival ----
+        def("explain", stats, "The last result in plain words", "Останній результат простими словами").syntax("");
+        def("esize", stats, "Effect size", "Розмір ефекту")
+                .syntax("twosample varname [if] [in], by(groupvar) [all glassdelta pbcorr level(#)]",
+                        "unpaired varname1 == varname2 [if] [in] [, all glassdelta pbcorr level(#)]",
+                        "paired varname1 == varname2 [if] [in] [, level(#)]",
+                        "anova varname [if] [in], by(groupvar) [level(#)]",
+                        "table rowvar colvar [if] [in] [, level(#)]");
+        def("power", stats, "Sample size and power", "Обсяг вибірки й потужність")
+                .syntax("twomeans # # [, options]", "onemean # # [, options]", "pairedmeans # # [, options]",
+                        "twoproportions # # [, options]", "oneproportion # # [, options]",
+                        "onecorrelation # # [, options]", "oneway [numlist] [, options]", "logrank # # [, options]")
+                .options("n(numlist)", "power(numlist)", "sd(#)", "alpha(numlist)", "graph", "onesided", "n1(#)",
+                        "n2(#)", "nratio(#)", "sd1(#)", "sd2(#)", "sddiff(#)", "corr(#)", "varerror(#)",
+                        "ngroups(#)", "f(#)", "title(\"text\")");
+        def("ciwidth", stats, "Sample for a wanted precision", "Вибірка для бажаної точності")
+                .syntax("oneproportion [#] , width(numlist) [n(numlist) population(#) level(#) graph]",
+                        "onemean , width(numlist) [n(numlist) sd(#) level(#) graph]");
+        def("misstable", stats, "Missing values", "Пропущені значення")
+                .syntax("summarize [varlist] [if] [in] [, all]", "patterns [varlist] [if] [in] [, frequency]",
+                        "graph [varlist] [if] [in] [, title(\"text\")]");
+        def("roctab", stats, "ROC curve of a marker", "ROC-крива показника")
+                .syntax("outcome score [if] [in] [, graph detail level(#) title(\"text\")]");
+        def("roccomp", stats, "Compare ROC curves", "Порівняння ROC-кривих")
+                .syntax("outcome varlist [if] [in] [, graph level(#) title(\"text\")]");
+        def("lroc", graph, "ROC curve of the last model", "ROC-крива останньої моделі")
+                .syntax("[, nograph detail level(#) title(\"text\")]");
+        def("lsens", graph, "Sensitivity and specificity by cutoff", "Чутливість і специфічність за порогом")
+                .syntax("[, title(\"text\")]");
+        def("stset", stats, "Declare survival data", "Оголосити дані про виживаність")
+                .syntax("timevar [if] [in], failure(eventvar) [id(varname)]", "[, clear]");
+        def("sts", stats, "Survival curves", "Криві виживаності")
+                .syntax("graph [if] [in] [, by(groupvar) ci risktable failure level(#) title(\"text\")]",
+                        "list [if] [in] [, by(groupvar) at(numlist) level(#)]",
+                        "test groupvar [if] [in] [, wilcoxon]");
+        def("stsum", stats, "Survival times in brief", "Час до події стисло")
+                .syntax("[if] [in] [, by(groupvar)]");
+        def("stcox", models, "Cox proportional hazards model", "Модель пропорційних ризиків Кокса")
+                .syntax("indepvars [if] [in] [, nohr efron level(#)]");
+        def("demo", graph, "Statistics in pictures", "Статистика в картинках")
+                .syntax("ci [varname] [, n(#) reps(#) level(#) seed(#)]",
+                        "size [varname] [, n(numlist) level(#) seed(#)]",
+                        "clt [varname] [, n(numlist) reps(#) seed(#)]",
+                        "lln [, p(#) n(#) seed(#)]",
+                        "pvalue [, effect(#) n(#) reps(#) seed(#)]");
 
         // ---- reports ----
         def("putdocx", files, "Write a Word (.docx) report", "Створити звіт Word (.docx)")

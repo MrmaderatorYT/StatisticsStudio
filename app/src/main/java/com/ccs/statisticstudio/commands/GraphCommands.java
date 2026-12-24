@@ -102,6 +102,12 @@ public final class GraphCommands {
             case "hbar":
                 handleBar(cmd, context, rest, true);
                 return true;
+            case "box":
+            case "hbox":
+            case "violin":
+            case "pyramid":
+            case "heatmap":
+                return PlotCommands.graph(sub, rest, cmd, context);
             case "pie":
                 handlePie(cmd, context, rest);
                 return true;
@@ -121,11 +127,11 @@ public final class GraphCommands {
                 return true;
             }
             case "":
-                context.error("syntax: graph bar|hbar|pie|matrix|twoway|export ...\nr(198);");
+                context.error("syntax: graph bar|hbar|box|hbox|violin|pyramid|heatmap|pie|matrix|twoway|export ...\nr(198);");
                 return true;
             default:
-                context.error("graph " + sub + " is not supported; use graph bar, hbar, pie, matrix, "
-                        + "twoway or export\nr(198);");
+                context.error("graph " + sub + " is not supported; use graph bar, hbar, box, hbox, violin, "
+                        + "pyramid, heatmap, pie, matrix, twoway or export\nr(198);");
                 return true;
         }
     }
@@ -222,6 +228,15 @@ public final class GraphCommands {
 
     private static void handleBar(ParsedCommand cmd, ExecutionContext context, String list, boolean horizontal) {
         DataFrame df = requireData(context);
+        List<String> overs = PlotCommands.all(cmd, "over", df);
+        boolean stacked = cmd.hasOption("stack");
+        boolean percent = cmd.hasOption("percent") || cmd.hasOption("percentages");
+        if (overs.size() > 1 || stacked || percent || cmd.getOptionValue("by") != null) {
+            GraphSpec spec = PlotCommands.build(cmd, df, (part, full) ->
+                    PlotCommands.bars(part, full, list, overs, horizontal, stacked, percent), context);
+            show(context, spec);
+            return;
+        }
         String over = overVar(cmd, df);
         GraphSpec spec = buildBarSpec(df, list, over, horizontal);
         applyOptions(cmd, spec);
@@ -428,6 +443,14 @@ public final class GraphCommands {
         if (bwText == null) bwText = cmd.getOptionValue("width");
         Double bw = bwText != null ? Double.valueOf(bwText) : null;
         Integer n = intOption(cmd, "n");
+        String over = PlotCommands.single(cmd, "over", df);
+        if (over != null || cmd.getOptionValue("by") != null) {
+            int points = n != null ? n : 0;
+            show(context, PlotCommands.build(cmd, df, (part, full) -> over != null
+                    ? PlotCommands.kdensity(part, full, var, over, k, bw, points)
+                    : buildKdensity(column(part, var), var, k, bw, points, cmd.hasOption("normal"), null), context));
+            return;
+        }
         double[] info = new double[2];
         GraphSpec spec = buildKdensity(column(df, var), var, k, bw, n != null ? n : 0,
                 cmd.hasOption("normal"), info);
@@ -631,12 +654,12 @@ public final class GraphCommands {
     // helpers
     // =====================================================================
 
-    private static void show(ExecutionContext context, GraphSpec spec) {
+    static void show(ExecutionContext context, GraphSpec spec) {
         context.showGraph(spec);
         context.log("(graph drawn)");
     }
 
-    private static void applyOptions(ParsedCommand cmd, GraphSpec spec) {
+    static void applyOptions(ParsedCommand cmd, GraphSpec spec) {
         String v;
         if ((v = cmd.getOptionValue("title")) != null) spec.setTitle(stripQuotes(v));
         if ((v = cmd.getOptionValue("subtitle")) != null) spec.setSubtitle(stripQuotes(v));
@@ -723,14 +746,14 @@ public final class GraphCommands {
         return out;
     }
 
-    private static void requireNumeric(DataFrame df, String var) {
+    static void requireNumeric(DataFrame df, String var) {
         Series s = df.getColumn(var);
         if (s == null) throw new IllegalArgumentException("variable " + var + " not found\nr(111);");
         if (!s.isNumeric()) throw new IllegalArgumentException("string variables not allowed in varlist;\n"
                 + var + " is a string variable\nr(109);");
     }
 
-    private static DataFrame requireData(ExecutionContext context) {
+    static DataFrame requireData(ExecutionContext context) {
         DataFrame df = context.getActiveDataFrame();
         if (df == null || df.getRowCount() == 0) throw new IllegalStateException("no observations\nr(2000);");
         return df;
@@ -742,7 +765,7 @@ public final class GraphCommands {
         return vars.get(0);
     }
 
-    private static Integer intOption(ParsedCommand cmd, String name) {
+    static Integer intOption(ParsedCommand cmd, String name) {
         String v = cmd.getOptionValue(name);
         if (v == null) return null;
         try {
@@ -752,14 +775,14 @@ public final class GraphCommands {
         }
     }
 
-    private static List<String> listOption(ParsedCommand cmd, String name) {
+    static List<String> listOption(ParsedCommand cmd, String name) {
         List<String> out = new ArrayList<>();
         String v = cmd.getOptionValue(name);
         if (v != null) for (String t : v.trim().split("\\s+")) if (!t.isEmpty()) out.add(t);
         return out;
     }
 
-    private static double levelOption(ParsedCommand cmd) {
+    static double levelOption(ParsedCommand cmd) {
         String v = cmd.getOptionValue("level");
         if (v == null) return 95;
         double l = Double.parseDouble(v.trim());

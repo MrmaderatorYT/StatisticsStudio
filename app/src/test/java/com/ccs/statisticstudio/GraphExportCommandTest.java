@@ -140,6 +140,62 @@ public class GraphExportCommandTest extends CommandTestBase {
         assertEquals("PNGDATA", read("fig.png"));
     }
 
+    /** As with ggsave() in R, dpi() alone decides how many pixels the picture gets. */
+    @Test
+    public void dpiAloneSetsThePixelsOfAPng() {
+        int[][] cases = {{72, 461, 288}, {300, 1920, 1200}, {500, 3200, 2000}, {1024, 6554, 4096}, {1250, 8000, 5000}};
+        for (int[] c : cases) {
+            RecordingHost host = new RecordingHost();
+            GraphExport.setHost(host);
+            run("twoway (scatter price weight)");
+            run("graph export fig.png, dpi(" + c[0] + ") replace");
+            assertNoErrors();
+            assertEquals(c[0], host.options.dpi);
+            assertEquals("width at " + c[0], c[1], host.options.width);
+            assertEquals("height at " + c[0], c[2], host.options.height);
+        }
+    }
+
+    @Test
+    public void dpiWithASizeLeavesThePixelsAlone() {
+        RecordingHost host = new RecordingHost();
+        GraphExport.setHost(host);
+        run("twoway (scatter price weight)");
+        run("graph export fig.png, width(1600) dpi(1024) replace");
+        assertNoErrors();
+        assertEquals(1024, host.options.dpi);
+        assertEquals(1600, host.options.width);
+        assertEquals(1000, host.options.height);
+    }
+
+    @Test
+    public void dpiLeavesVectorFilesAtTheirSize() throws Exception {
+        RecordingHost host = new RecordingHost();
+        GraphExport.setHost(host);
+        run("twoway (scatter price weight)");
+        run("graph export fig.pdf, dpi(600) replace");
+        assertNoErrors();
+        assertEquals(1920, host.options.width);
+        assertEquals(600, host.options.dpi);
+        run("graph export fig.svg, dpi(600) replace");
+        assertNoErrors();
+        assertTrue(read("fig.svg").contains("width=\"1920\" height=\"1200\""));
+    }
+
+    @Test
+    public void impossibleDpiIsExplained() {
+        GraphExport.setHost(new RecordingHost());
+        run("twoway (scatter price weight)");
+        run("graph export fig.png, dpi(2400) replace");
+        assertErrorContains("dpi(2400) makes a 15360x9600 PNG");
+        clearMessages();
+        run("graph export fig.png, dpi(20) replace");
+        assertErrorContains("between 36 and 2400");
+        clearMessages();
+        run("graph export fig.png, width(4000) dpi(2400) replace");
+        assertNoErrors();
+    }
+
     @Test
     public void consoleExportStartsFromTheSavedSettings() throws Exception {
         RecordingHost host = new RecordingHost();

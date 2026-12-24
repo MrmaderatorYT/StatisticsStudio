@@ -99,7 +99,7 @@
             <FrameLayout
                 android:id="@+id/containerEntryGraph"
                 android:layout_width="match_parent"
-                android:layout_height="200dp"
+                android:layout_height="@dimen/console_graph"
                 android:visibility="gone"
                 android:clickable="true"
                 android:focusable="true"

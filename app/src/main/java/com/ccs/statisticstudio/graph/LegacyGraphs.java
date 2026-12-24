@@ -184,13 +184,14 @@ public final class LegacyGraphs {
 
     /**
      * Lower whisker, Q1, median, Q3, upper whisker of sorted {@code v}, with the
-     * whiskers at the most extreme points inside 1.5 IQR of the box.
+     * whiskers at the most extreme points inside 1.5 IQR of the box. The quartiles are
+     * those of {@code summarize, detail}.
      */
     public static double[] fiveNumber(double[] sorted) {
         int n = sorted.length;
-        double q1 = sorted[(int) (0.25 * (n - 1))];
-        double med = sorted[(int) (0.50 * (n - 1))];
-        double q3 = sorted[(int) (0.75 * (n - 1))];
+        double q1 = GraphStats.percentile(sorted, 25);
+        double med = GraphStats.percentile(sorted, 50);
+        double q3 = GraphStats.percentile(sorted, 75);
         double iqr = q3 - q1;
         double lowFence = q1 - 1.5 * iqr;
         double highFence = q3 + 1.5 * iqr;

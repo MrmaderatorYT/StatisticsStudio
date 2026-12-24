@@ -117,21 +117,43 @@ public final class ChartPainters {
     static void valueAxis(GraphSurface s, GraphPalette p, double[] r, boolean horizontal,
                           float left, float top, float pw, float ph) {
         float f = fs(p);
-        for (int i = 0; i <= TICKS; i++) {
-            double v = r[0] + (r[1] - r[0]) * i / TICKS;
-            boolean inner = i > 0 && i < TICKS;
+        for (double v : GraphRenderer.niceTicks(r[0], r[1], TICKS)) {
+            float t = (float) ((v - r[0]) / (r[1] - r[0]));
+            boolean inner = t > 0.002f && t < 0.998f;
             if (horizontal) {
-                float x = left + pw * i / TICKS;
+                float x = left + pw * t;
                 if (inner && p.showGrid) s.line(x, top, x, top + ph, p.grid, 1.5f, true);
                 s.text(GraphRenderer.formatTick(v), x, top + ph + 30f * f, p.text, 22f * f,
                         GraphSurface.Align.CENTER, false, 0);
             } else {
-                float y = top + ph - ph * i / TICKS;
+                float y = top + ph - ph * t;
                 if (inner && p.showGrid) s.line(left, y, left + pw, y, p.grid, 1.5f, true);
                 s.text(GraphRenderer.formatTick(v), left - 12f * f, y + 8f * f, p.text, 22f * f,
                         GraphSurface.Align.RIGHT, false, 0);
             }
         }
+    }
+
+    /** Distance from a vertical value axis to the baseline of its title, clear of the tick labels. */
+    static float valueTitleOffset(GraphSurface s, GraphPalette p, double[] r) {
+        float f = fs(p);
+        float widest = 0;
+        for (double v : GraphRenderer.niceTicks(r[0], r[1], TICKS)) {
+            widest = Math.max(widest, s.measureText(GraphRenderer.formatTick(v), 22f * f));
+        }
+        return Math.max(84f * f, widest + 27f * f);
+    }
+
+    /** A painter with one numeric axis, whose scale small multiples can share. */
+    interface ValueScaled {
+        /** Smallest and largest value drawn, or {@code null} when there is none. */
+        double[] valueExtent();
+
+        /** Draws on this axis range from now on instead of one computed from the data. */
+        void fixValueRange(double[] range);
+
+        /** Names of the coloured series, for a legend shared by all panels. */
+        String[] seriesNames();
     }
 
     static void legend(String[] names, GraphSurface s, GraphPalette p, Box b, float w, float h, boolean lines) {
@@ -144,7 +166,7 @@ public final class ChartPainters {
             float x = w - b.right + 16f;
             float y = b.top + 24f * f;
             for (int i = 0; i < names.length; i++) {
-                legendEntry(names[i], p.seriesColor(i), s, p, x, y, sw, size, lines);
+                legendEntry(names[i], p.groupColor(i), s, p, x, y, sw, size, lines);
                 y += 32f * f;
             }
             return;
@@ -156,7 +178,7 @@ public final class ChartPainters {
                 ? b.top - 14f * f
                 : h - b.noteBand - 14f * f;
         for (int i = 0; i < names.length; i++) {
-            legendEntry(names[i], p.seriesColor(i), s, p, x, y, sw, size, lines);
+            legendEntry(names[i], p.groupColor(i), s, p, x, y, sw, size, lines);
             x += sw + 8f * f + s.measureText(names[i], size) + gap;
         }
     }
@@ -182,15 +204,24 @@ public final class ChartPainters {
     // ------------------------------------------------------------------ bar / hbar
 
     /** Bars for each category (outer) and series (inner), as {@code graph bar} draws. */
-    public static class Bar implements GraphPainter {
-        private static final long serialVersionUID = 1L;
+    public static class Bar implements GraphPainter, ValueScaled {
+        private static final long serialVersionUID = 2L;
         final String[] categories;
         final String[] series;
         final double[][] values; // [series][category]
         final boolean horizontal;
         final String valueTitle;
+        /** Series on top of each other instead of side by side. */
+        final boolean stacked;
+        private double[] fixedRange;
 
         public Bar(String[] categories, String[] series, double[][] values, boolean horizontal, String valueTitle) {
+            this(categories, series, values, horizontal, valueTitle, false);
+        }
+
+        public Bar(String[] categories, String[] series, double[][] values, boolean horizontal,
+                   String valueTitle, boolean stacked) {
+            this.stacked = stacked;
             this.categories = categories;
             this.series = series;
             this.values = values;
@@ -198,51 +229,95 @@ public final class ChartPainters {
             this.valueTitle = valueTitle == null ? "" : valueTitle;
         }
 
+        /** Positive parts of a stack pile up from zero, negative ones hang below it. */
+        @Override
+        public double[] valueExtent() {
+            double lo = Double.MAX_VALUE;
+            double hi = -Double.MAX_VALUE;
+            for (int c = 0; c < categories.length; c++) {
+                double up = 0;
+                double down = 0;
+                for (double[] row : values) {
+                    double v = row[c];
+                    if (Double.isNaN(v)) continue;
+                    if (stacked) {
+                        if (v >= 0) up += v;
+                        else down += v;
+                        lo = Math.min(lo, down);
+                        hi = Math.max(hi, up);
+                    } else {
+                        lo = Math.min(lo, v);
+                        hi = Math.max(hi, v);
+                    }
+                }
+            }
+            return lo > hi ? null : new double[]{lo, hi};
+        }
+
+        @Override
+        public void fixValueRange(double[] range) {
+            this.fixedRange = range;
+        }
+
+        @Override
+        public String[] seriesNames() {
+            return series;
+        }
+
         @Override
         public void paint(GraphSpec spec, GraphSurface s, GraphPalette p, float w, float h) {
             titles(spec, s, p, w);
             float f = fs(p);
             Box box = box(spec, s, p, horizontal ? 190f : ML, series);
+            double[] ext = valueExtent();
+            double[] r = fixedRange != null ? fixedRange
+                    : ext == null ? new double[]{0, 1} : range(ext[0], ext[1], 0.0);
+            float titleOffset = valueTitleOffset(s, p, r);
+            if (!horizontal) box.left = Math.max(box.left, titleOffset + 24f * f);
             float left = box.left;
             float top = box.top;
             float pw = box.plotWidth(w);
             float ph = box.plotHeight(h);
-            double lo = Double.MAX_VALUE;
-            double hi = -Double.MAX_VALUE;
-            for (double[] row : values) {
-                for (double v : row) {
-                    if (Double.isNaN(v)) continue;
-                    lo = Math.min(lo, v);
-                    hi = Math.max(hi, v);
-                }
-            }
-            if (lo > hi) {
-                lo = 0;
-                hi = 1;
-            }
-            double[] r = range(lo, hi, 0.0);
             s.rect(left, top, left + pw, top + ph, 0, p.axis, 2f);
             valueAxis(s, p, r, horizontal, left, top, pw, ph);
             if (horizontal) {
                 s.text(valueTitle, left + pw / 2f, top + ph + 64f * f, p.title, 24f * f, GraphSurface.Align.CENTER, false, 0);
             } else {
-                s.text(valueTitle, left - 84f * f, top + ph / 2f, p.title, 24f * f, GraphSurface.Align.CENTER, false, -90f);
+                s.text(valueTitle, left - titleOffset, top + ph / 2f, p.title, 24f * f, GraphSurface.Align.CENTER, false, -90f);
+            }
+
+            if (!spec.getXTitle().isEmpty()) {
+                if (horizontal) {
+                    s.text(spec.getXTitle(), left - 160f * f, top + ph / 2f, p.title, 24f * f, GraphSurface.Align.CENTER, false, -90f);
+                } else {
+                    s.text(spec.getXTitle(), left + pw / 2f, top + ph + 64f * f, p.title, 24f * f, GraphSurface.Align.CENTER, false, 0);
+                }
             }
 
             int nc = categories.length;
             int ns = series.length;
             float slot = (horizontal ? ph : pw) / Math.max(1, nc);
-            float barW = slot * 0.8f / Math.max(1, ns);
+            float barW = slot * 0.8f / (stacked ? 1 : Math.max(1, ns));
             for (int c = 0; c < nc; c++) {
                 float start = c * slot + slot * 0.1f;
+                double up = 0;
+                double down = 0;
                 for (int k = 0; k < ns; k++) {
                     double v = values[k][c];
                     if (Double.isNaN(v)) continue;
-                    int color = p.seriesColor(k);
-                    float a = start + k * barW;
-                    float b = a + barW * 0.92f;
-                    float z = (float) ((0 - r[0]) / (r[1] - r[0]));
-                    float t = (float) ((v - r[0]) / (r[1] - r[0]));
+                    int color = p.groupColor(k);
+                    float a = stacked ? start : start + k * barW;
+                    float b = a + barW * (stacked ? 1f : 0.92f);
+                    double from = 0;
+                    double to = v;
+                    if (stacked) {
+                        from = v >= 0 ? up : down;
+                        to = from + v;
+                        if (v >= 0) up = to;
+                        else down = to;
+                    }
+                    float z = (float) ((from - r[0]) / (r[1] - r[0]));
+                    float t = (float) ((to - r[0]) / (r[1] - r[0]));
                     if (horizontal) {
                         float x0 = left + pw * Math.min(z, t);
                         float x1 = left + pw * Math.max(z, t);
@@ -336,13 +411,18 @@ public final class ChartPainters {
         }
 
         @Override
+        public boolean needsHeight() {
+            return true;
+        }
+
+        @Override
         public void paint(GraphSpec spec, GraphSurface s, GraphPalette p, float w, float h) {
             titles(spec, s, p, w);
             float f = fs(p);
             int k = names.length;
-            float left = 40f;
             float top = MT * f;
-            float size = Math.max(1f, Math.min(w - left - MR, h - top - 40f * f));
+            float size = Math.max(1f, Math.min(w - 40f - MR, h - top - 40f * f));
+            float left = Math.max(40f, (w - size) / 2f);
             float cell = size / k;
             double[] lo = new double[k];
             double[] hi = new double[k];

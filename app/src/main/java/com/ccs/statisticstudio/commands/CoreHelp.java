@@ -31,18 +31,21 @@ final class CoreHelp {
                 "Loads one of the datasets shipped with the app, replacing the data in memory. "
                         + "auto is the 1978 automobile data used throughout the examples, census "
                         + "holds 1980 census figures by state, nlsw_panel is a synthetic wage panel of "
-                        + "400 women over five waves, and tsmacro holds synthetic quarterly "
-                        + "macro series from 1995q1 to 2024q4.",
+                        + "400 women over five waves, tsmacro holds synthetic quarterly "
+                        + "macro series from 1995q1 to 2024q4, and clinic is a made-up trial of 240 "
+                        + "patients with missing values and the time to a relapse.",
                 new String[]{
                         "auto - 75 car models: price, mpg, weight, foreign and more.",
                         "census - 50 US states: population, median age, marriages, divorces.",
                         "nlsw_panel - 400 women x 5 waves: ln_wage, age, grade, tenure, union, south.",
-                        "tsmacro - 120 quarters: gdp, growth, inflation, interest."},
+                        "tsmacro - 120 quarters: gdp, growth, inflation, interest.",
+                        "clinic - 240 patients: drug, bp_before, bp_after, marker, weeks, relapse."},
                 new String[]{
                         "sysuse auto",
                         "sysuse census",
                         "sysuse nlsw_panel",
-                        "sysuse tsmacro"});
+                        "sysuse tsmacro",
+                        "sysuse clinic"});
 
         put(pages, "use", "Open a dataset from the project",
                 "use filename [, clear]",
@@ -209,17 +212,25 @@ final class CoreHelp {
 
         // ---- Statistical tests ----
         put(pages, "ttest", "Student's t tests",
-                "ttest varname == #\nttest varname, by(groupvar) [unequal]",
-                "The one-sample form tests whether the mean of a variable equals a number. "
-                        + "The two-sample form compares the means of two groups defined by "
-                        + "groupvar, assuming equal variances unless unequal is given.",
+                "ttest varname == #\nttest varname, by(groupvar) [unequal welch]\n"
+                        + "ttest varname1 == varname2 [, unpaired unequal welch]",
+                "Tests whether a mean equals a number, compares the means of two groups, or compares "
+                        + "two measurements of the same subjects, for example before and after "
+                        + "treatment. With by() the groups come from one variable; two variables joined "
+                        + "by == are compared pair by pair, row by row, unless unpaired is given. unequal "
+                        + "does not assume the same spread in both groups, the safer choice when they "
+                        + "differ.",
                 new String[]{
                         "by(groupvar) - Variable that splits the sample into two groups.",
-                        "unequal - Welch's test, without assuming equal variances."},
+                        "unequal - Do not assume equal variances (Satterthwaite's degrees of freedom).",
+                        "welch - The same with Welch's formula for the degrees of freedom.",
+                        "unpaired - The two variables belong to different groups, not to the same subjects.",
+                        "level(#) - Confidence level (default 95)."},
                 new String[]{
                         "ttest mpg == 20",
                         "ttest price, by(foreign)",
-                        "ttest price, by(foreign) unequal"});
+                        "ttest price, by(foreign) unequal",
+                        "ttest bp_before == bp_after"});
 
         put(pages, "test", "Wald test of linear hypotheses",
                 "test exp = exp\ntest varlist",
@@ -233,37 +244,65 @@ final class CoreHelp {
 
         // ---- Graphs ----
         put(pages, "scatter", "Scatter plot",
-                "scatter yvar xvar",
+                "scatter yvar [yvar2 ...] xvar [if] [in] [, over(varname) by(varname) lfit nofit]",
                 "Plots one variable against another, with the least-squares line drawn "
-                        + "through the points. Tap the plot to open it full size and export it.",
-                new String[0],
+                        + "through the points. over() colours the points by group on the same axes; "
+                        + "by() draws a separate panel for each group. Tap the plot to open it full "
+                        + "size and export it.",
+                new String[]{
+                        "over(varname) - A colour for each group.",
+                        "by(varname) - A panel for each group, all on equal axes.",
+                        "lfit - With over(), a fitted line for each group.",
+                        "nofit - Leave out the fitted line.",
+                        "title(\"...\") subtitle() xtitle() ytitle() note() nolegend"},
                 new String[]{
                         "scatter price weight",
-                        "scatter mpg weight"});
+                        "scatter price weight, over(foreign) lfit",
+                        "scatter price weight, by(rep78)"});
 
         put(pages, "histogram", "Histogram",
-                "histogram varname",
-                "Shows the distribution of a variable as a histogram of frequencies.",
-                new String[0],
+                "histogram varname [if] [in] [, bins(#) percent density over(varname) by(varname)]",
+                "Shows the distribution of a variable as a histogram of frequencies. With over() the "
+                        + "groups lie on top of each other; percent makes groups of different sizes "
+                        + "comparable.",
+                new String[]{
+                        "bins(#) - Number of columns (default 10).",
+                        "percent - Percentages instead of counts.",
+                        "density - Scale the columns to a total area of one.",
+                        "over(varname) - Overlaid histograms, a colour for each group.",
+                        "by(varname) - A panel for each group, all on equal axes.",
+                        "title(\"...\") subtitle() xtitle() ytitle() note() nolegend"},
                 new String[]{
                         "histogram price",
-                        "histogram mpg"});
+                        "histogram mpg, bins(15)",
+                        "histogram mpg, over(foreign) percent"});
 
         put(pages, "line", "Line plot",
-                "line yvar xvar",
+                "line yvar [yvar2 ...] xvar [if] [in] [, over(varname) by(varname)]",
                 "Joins the points of yvar against xvar with a line, in order of xvar; the "
-                        + "natural graph for a variable observed over time.",
-                new String[0],
+                        + "natural graph for a variable observed over time. Several y variables, or "
+                        + "the groups of over(), get a line each.",
+                new String[]{
+                        "over(varname) - A line for each group.",
+                        "by(varname) - A panel for each group, all on equal axes.",
+                        "title(\"...\") subtitle() xtitle() ytitle() note() nolegend"},
                 new String[]{
                         "line gdp year if country == 1"});
 
         put(pages, "box", "Box plot",
-                "box varname",
+                "box varlist [if] [in] [, over(varname) by(varname) horizontal]",
                 "Draws the median, quartiles and whiskers of a variable, with outlying "
-                        + "observations marked individually.",
-                new String[0],
+                        + "observations marked individually. The whiskers reach the last value within "
+                        + "1.5 interquartile ranges of the box.",
                 new String[]{
-                        "box price"});
+                        "over(varname) - A box for each group.",
+                        "by(varname) - A panel for each group, all on equal axes.",
+                        "horizontal - Boxes lying on their side.",
+                        "title(\"...\") subtitle() xtitle() ytitle() note() nolegend"},
+                new String[]{
+                        "box price",
+                        "box price, over(rep78)",
+                        "box mpg, over(foreign) horizontal"});
 
         // ---- Time series ----
         put(pages, "tsset", "Declare data to be a time series",

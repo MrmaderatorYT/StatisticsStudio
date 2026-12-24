@@ -26,8 +26,15 @@ import com.ccs.statisticstudio.ui.graphexport.GraphSettings;
  *
  * <p>Pinch-to-zoom and drag-to-pan are applied as a canvas transform rather than by
  * recomputing the axis ranges, which keeps interaction smooth on large scatter clouds.
+ *
+ * <p>The renderer's text sizes and margins are pixels chosen for a {@link #REFERENCE_DENSITY}
+ * screen. On a coarser screen the graph is laid out on a proportionally larger canvas and
+ * scaled down, otherwise the margins alone would fill a card whose height is in dp.
  */
 public class MultiLayerChartView extends View {
+
+    /** Screen density (320 dpi) at which the renderer's pixel sizes look right as they are. */
+    static final float REFERENCE_DENSITY = 2f;
 
     private GraphSpec spec;
     private GraphPalette palette;
@@ -41,6 +48,7 @@ public class MultiLayerChartView extends View {
     private float lastTouchX;
     private float lastTouchY;
     private boolean dragging;
+    private boolean interactive = true;
 
     public MultiLayerChartView(Context context) {
         this(context, null);
@@ -97,6 +105,14 @@ public class MultiLayerChartView extends View {
         invalidate();
     }
 
+    /**
+     * Whether touches zoom and pan the graph. A preview passes {@code false}: the view then
+     * leaves every touch to its parent, which can scroll or open the graph full size.
+     */
+    public void setInteractive(boolean interactive) {
+        this.interactive = interactive;
+    }
+
     @Override
     public boolean performClick() {
         return super.performClick();
@@ -104,6 +120,7 @@ public class MultiLayerChartView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (!interactive) return false;
         scaleDetector.onTouchEvent(event);
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -145,8 +162,24 @@ public class MultiLayerChartView extends View {
         canvas.save();
         canvas.translate(posX, posY);
         canvas.scale(scaleFactor, scaleFactor, w / 2f, h / 2f);
-        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette, w, h);
+        renderScaled(canvas, w, h);
         canvas.restore();
+    }
+
+    /**
+     * How much the drawing is scaled down on a screen of {@code density}: 1 at
+     * {@link #REFERENCE_DENSITY} and above, proportionally less below it.
+     */
+    static float renderScale(float density) {
+        if (!(density > 0f)) return 1f;
+        return Math.min(1f, density / REFERENCE_DENSITY);
+    }
+
+    /** Draws the graph into {@code w x h} view pixels, compensating for a low-density screen. */
+    private void renderScaled(Canvas canvas, int w, int h) {
+        float k = renderScale(getResources().getDisplayMetrics().density);
+        if (k < 1f) canvas.scale(k, k);
+        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette, w / k, h / k);
     }
 
     /** Renders the graph at its natural scale into a bitmap, for sharing as PNG. */
@@ -154,8 +187,7 @@ public class MultiLayerChartView extends View {
         int w = Math.max(1, getWidth());
         int h = Math.max(1, getHeight());
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        GraphRenderer.render(spec, new CanvasGraphSurface(canvas, palette.antialias), palette, w, h);
+        renderScaled(new Canvas(bitmap), w, h);
         return bitmap;
     }
 

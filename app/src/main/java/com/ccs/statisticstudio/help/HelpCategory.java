@@ -14,6 +14,8 @@ public enum HelpCategory {
     PANEL("panel", "Panel data"),
     TIME_SERIES("timeseries", "Time series"),
     GRAPHS("graphs", "Graphs"),
+    PATTERNS("patterns", "Trees, clusters and components"),
+    STUDIES("studies", "Planning, survival and diagnosis"),
     POSTESTIMATION("postestimation", "Postestimation"),
     PROGRAMMING("programming", "Programming and session"),
     IMPORT_EXPORT("files", "Import, export and files");

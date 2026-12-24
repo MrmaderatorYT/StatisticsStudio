@@ -56,7 +56,7 @@ import java.util.concurrent.Executors;
  * Full-screen dialog for downloading a graph.
  *
  * <p>Choose PNG, SVG or PDF; a background (theme, white, transparent or any colour); a
- * size preset or exact pixels, a text/line scale and DPI; a colour scheme and per-series
+ * size preset or exact pixels, a text/line scale and any DPI; a colour scheme and per-series
  * colours; line width, font size, grid and legend. The preview is rendered by the same
  * code that writes the file, so what is shown is what is saved. The file can go to a
  * location the user picks, straight to Downloads, to the share sheet or into the active
@@ -96,6 +96,8 @@ public class GraphExportDialog extends Dialog {
     private TextInputLayout heightLayout;
     private TextInputEditText widthField;
     private TextInputEditText heightField;
+    private TextInputLayout dpiLayout;
+    private TextInputEditText dpiField;
     private GraphStyleControls styleControls;
     private LinearProgressIndicator progress;
     private View[] actionButtons;
@@ -106,6 +108,18 @@ public class GraphExportDialog extends Dialog {
      * still has the last valid size, so nothing may be previewed or written from it.
      */
     private boolean sizeFieldsValid = true;
+    /** False while the DPI field holds something unusable; {@link #options} keeps the last valid DPI. */
+    private boolean dpiFieldValid = true;
+    /** Why the DPI field is unusable, for the info line; null when it is fine. */
+    @Nullable
+    private String dpiProblem;
+    /**
+     * The size last chosen by hand and the DPI it was chosen at. A new DPI resizes a PNG from
+     * these, so its printed size stays put and does not drift with every keystroke.
+     */
+    private int baseWidth;
+    private int baseHeight;
+    private int baseDpi;
     /** Exports in flight; the actions stay disabled until they finish. */
     private int exportsRunning;
     @Nullable
@@ -253,6 +267,8 @@ public class GraphExportDialog extends Dialog {
             else if (id == R.id.btnGxPdf) options.format = GraphExportOptions.Format.PDF;
             else options.format = GraphExportOptions.Format.PNG;
             updateFormatDependentUi();
+            // What the field says may be possible in one format and not in another.
+            readDpiField();
             optionsChanged();
         });
 
@@ -264,6 +280,7 @@ public class GraphExportDialog extends Dialog {
                 options.width = preset.width;
                 options.height = preset.height;
                 syncSizeFields();
+                sizeChosen();
                 optionsChanged();
             });
         }
@@ -310,24 +327,128 @@ public class GraphExportDialog extends Dialog {
         }
 
         dpiGroup = findViewById(R.id.groupGxDpi);
-        boolean dpiMatched = false;
+        dpiLayout = findViewById(R.id.tilGxDpi);
+        dpiField = findViewById(R.id.etGxDpi);
+        dpiLayout.setHint(getContext().getString(R.string.graph_export_dpi_field,
+                GraphExportOptions.MIN_DPI, GraphExportOptions.MAX_DPI));
         for (int dpi : GraphExportOptions.DPI_CHOICES) {
             Chip chip = choiceChip(dpiGroup, String.valueOf(dpi));
-            boolean match = options.dpi == dpi;
-            dpiMatched |= match;
-            chip.setChecked(match);
-            chip.setOnClickListener(v -> {
-                options.dpi = dpi;
-                optionsChanged();
-            });
+            chip.setTag(dpi);
+            // The field's watcher applies it, so a chip and a typed value act alike.
+            chip.setOnClickListener(v -> dpiField.setText(String.valueOf(dpi)));
         }
-        if (!dpiMatched) {
-            options.dpi = 300;
-            for (int i = 0; i < dpiGroup.getChildCount(); i++) {
-                Chip c = (Chip) dpiGroup.getChildAt(i);
-                c.setChecked("300".contentEquals(c.getText()));
+        Chip customDpi = choiceChip(dpiGroup, getContext().getString(R.string.graph_size_custom));
+        customDpi.setOnClickListener(v -> {
+            dpiField.requestFocus();
+            dpiField.selectAll();
+            syncDpiChips();
+        });
+        dpiField.setText(String.valueOf(options.dpi));
+        syncDpiChips();
+        rememberBase();
+        dpiField.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                readDpiField();
+            }
+        });
+    }
+
+    /** Checks the chip matching the DPI field, or "Custom". */
+    private void syncDpiChips() {
+        int shown = GraphExportOptions.parseDpiField(dpiField.getText());
+        Chip customChip = null;
+        boolean matched = false;
+        for (int i = 0; i < dpiGroup.getChildCount(); i++) {
+            Chip chip = (Chip) dpiGroup.getChildAt(i);
+            Object tag = chip.getTag();
+            if (tag instanceof Integer) {
+                boolean match = (Integer) tag == shown;
+                chip.setChecked(match);
+                matched |= match;
+            } else {
+                customChip = chip;
             }
         }
+        if (customChip != null) customChip.setChecked(!matched);
+    }
+
+    /**
+     * Applies the DPI field. For a PNG it also sets the pixels, as {@code dpi} does in R:
+     * the picture prints at the same size with more or fewer dots. A PDF keeps its pixels
+     * and changes the page size; an SVG has no resolution.
+     */
+    private void readDpiField() {
+        syncDpiChips();
+        int dpi = GraphExportOptions.parseDpiField(dpiField.getText());
+        if (dpi < 0) {
+            dpiRejected(getContext().getString(R.string.graph_export_bad_dpi,
+                    GraphExportOptions.MIN_DPI, GraphExportOptions.MAX_DPI));
+            return;
+        }
+        if (dpi != options.dpi && options.format == GraphExportOptions.Format.PNG) {
+            int w = GraphExportOptions.sideAtDpi(baseWidth, baseDpi, dpi);
+            int h = GraphExportOptions.sideAtDpi(baseHeight, baseDpi, dpi);
+            if (!GraphExportOptions.isValidSide(w) || !GraphExportOptions.isValidSide(h)) {
+                dpiRejected(getContext().getString(R.string.graph_export_dpi_size, dpi, w, h,
+                        GraphExportOptions.MIN_SIDE, GraphExportOptions.MAX_SIDE));
+                return;
+            }
+            options.width = w;
+            options.height = h;
+            options.dpi = dpi;
+            syncSizeFields();
+        } else if (dpi != options.dpi) {
+            options.dpi = dpi;
+            rememberBase();
+        }
+        dpiAccepted();
+        optionsChanged();
+    }
+
+    private void dpiAccepted() {
+        dpiFieldValid = true;
+        dpiProblem = null;
+        dpiLayout.setError(null);
+    }
+
+    private void dpiRejected(String problem) {
+        dpiFieldValid = false;
+        dpiProblem = problem;
+        dpiLayout.setError(options.format == GraphExportOptions.Format.SVG ? null : " ");
+        updateInfo();
+    }
+
+    /**
+     * After the size was picked or typed: these pixels are wanted at the DPI the field
+     * shows, even one the previous size could not be resized to.
+     */
+    private void sizeChosen() {
+        int dpi = GraphExportOptions.parseDpiField(dpiField.getText());
+        if (dpi > 0) {
+            options.dpi = dpi;
+            dpiAccepted();
+        }
+        rememberBase();
+    }
+
+    private void rememberBase() {
+        baseWidth = options.width;
+        baseHeight = options.height;
+        baseDpi = options.dpi;
+    }
+
+    /** Whether every field that matters for the format shows a usable value. */
+    private boolean fieldsValid() {
+        return sizeFieldsValid && (dpiFieldValid || options.format == GraphExportOptions.Format.SVG);
     }
 
     private Chip choiceChip(ChipGroup group, String label) {
@@ -386,6 +507,7 @@ public class GraphExportDialog extends Dialog {
         options.width = w;
         options.height = h;
         syncSizeChips();
+        sizeChosen();
         optionsChanged();
     }
 
@@ -394,6 +516,7 @@ public class GraphExportDialog extends Dialog {
         styleControls.setAntialiasVisible(options.format == GraphExportOptions.Format.PNG);
         boolean dpiMatters = options.format != GraphExportOptions.Format.SVG;
         dpiGroup.setEnabled(dpiMatters);
+        dpiLayout.setEnabled(dpiMatters);
         for (int i = 0; i < dpiGroup.getChildCount(); i++) dpiGroup.getChildAt(i).setEnabled(dpiMatters);
     }
 
@@ -406,6 +529,11 @@ public class GraphExportDialog extends Dialog {
         if (!sizeFieldsValid || !options.hasValidSize()) {
             info.setText(getContext().getString(R.string.graph_export_bad_size,
                     GraphExportOptions.MIN_SIDE, GraphExportOptions.MAX_SIDE));
+            refreshActions();
+            return;
+        }
+        if (!fieldsValid()) {
+            info.setText(dpiProblem);
             refreshActions();
             return;
         }
@@ -497,9 +625,9 @@ public class GraphExportDialog extends Dialog {
         for (View b : actionButtons) b.setEnabled(enabled);
     }
 
-    /** Enables the actions only for a size the fields really show, and not mid-export. */
+    /** Enables the actions only for a size and DPI the fields really show, and not mid-export. */
     private void refreshActions() {
-        setActionsEnabled(exportsRunning == 0 && options.canExport(sizeFieldsValid));
+        setActionsEnabled(exportsRunning == 0 && options.canExport(fieldsValid()));
     }
 
     private String fileName() {
@@ -508,7 +636,7 @@ public class GraphExportDialog extends Dialog {
 
     /** Lets the user pick any location through the system file picker. */
     private void saveAs() {
-        if (!sizeFieldsValid) return;
+        if (!fieldsValid()) return;
         GraphExportOptions snapshot = options.copy();
         if (documentPicker == null) {
             saveToDownloads();

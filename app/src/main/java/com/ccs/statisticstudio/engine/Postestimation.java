@@ -137,6 +137,8 @@ public final class Postestimation {
         PR("pr"),
         /** Expected count. */
         COUNT("n"),
+        /** Hazard relative to an observation with every covariate at zero. */
+        HR("hr"),
         /** Residual, on the scale of the dependent variable. */
         RESIDUALS("residuals"),
         /** Standard error of the linear prediction. */
@@ -167,6 +169,7 @@ public final class Postestimation {
                 case "xb": return XB;
                 case "pr": case "p": case "probability": return PR;
                 case "n": case "count": return COUNT;
+                case "hr": case "hratio": return HR;
                 case "residuals": case "resid": case "res": case "r": return RESIDUALS;
                 case "stdp": return STDP;
                 case "rstandard": return RSTANDARD;
@@ -188,6 +191,8 @@ public final class Postestimation {
             case "poisson":
             case "nbreg":
                 return Statistic.COUNT;
+            case "cox":
+                return Statistic.HR;
             default:
                 return Statistic.XB;
         }
@@ -201,6 +206,12 @@ public final class Postestimation {
      * @return one value per row, missing where the regressors are incomplete
      */
     public static double[] predict(ModelFit fit, DataFrame df, Statistic statistic, double outcome) {
+        boolean cox = "cox".equals(fit.kind);
+        if (cox && statistic != Statistic.HR && statistic != Statistic.XB && statistic != Statistic.STDP
+                || !cox && statistic == Statistic.HR) {
+            throw new IllegalArgumentException("option " + statistic.getSpelling() + " not allowed after "
+                    + (cox ? "stcox" : fit.commandName()) + "\nr(198);");
+        }
         boolean needsSample = statistic == Statistic.RESIDUALS
                 || statistic == Statistic.RSTANDARD
                 || statistic == Statistic.RSTUDENT
@@ -225,6 +236,9 @@ public final class Postestimation {
         switch (statistic) {
             case XB:
                 for (int i = 0; i < d.n; i++) out[d.rows[i]] = eta[i];
+                return out;
+            case HR:
+                for (int i = 0; i < d.n; i++) out[d.rows[i]] = Math.exp(eta[i]);
                 return out;
             case PR:
             case COUNT: {

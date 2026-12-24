@@ -43,10 +43,10 @@ public final class HelpCatalog {
                 "format", "notes", "duplicates", "assert", "preserve", "merge", "append",
                 "reshape", "collapse", "clear", "list", "browse");
         file(HelpCategory.DESCRIPTIVE, "describe", "summarize", "codebook", "inspect", "count",
-                "tabulate", "correlate", "tabstat", "table", "pwcorr");
+                "tabulate", "correlate", "tabstat", "table", "pwcorr", "misstable");
         file(HelpCategory.TESTS, "ttest", "test", "oneway", "anova", "ranksum", "signrank",
                 "kwallis", "spearman", "ktau", "ksmirnov", "swilk", "prtest", "sdtest",
-                "bootstrap", "jackknife");
+                "bootstrap", "jackknife", "esize", "explain");
         file(HelpCategory.REGRESSION, "regress", "logit", "probit", "poisson", "nbreg", "tobit",
                 "ologit", "oprobit", "mlogit", "ivregress", "areg", "qreg", "heckman", "cloglog",
                 "zip", "zinb");
@@ -56,6 +56,10 @@ public final class HelpCatalog {
                 "ac", "pac", "arima", "var", "irf", "tsappend", "fcast");
         file(HelpCategory.GRAPHS, "scatter", "histogram", "line", "box", "twoway", "graph",
                 "kdensity", "qnorm", "pnorm", "coefplot", "marginsplot", "rvfplot");
+        file(HelpCategory.PATTERNS, "dtree", "svm", "regionplot", "cluster", "pca", "screeplot",
+                "scoreplot", "biplot");
+        file(HelpCategory.STUDIES, "power", "ciwidth", "demo", "roctab", "roccomp", "lroc", "lsens",
+                "stset", "sts", "stsum", "stcox");
         file(HelpCategory.POSTESTIMATION, "predict", "margins", "lincom", "nlcom", "estat",
                 "estimates", "esttab", "vce");
         file(HelpCategory.PROGRAMMING, "local", "global", "foreach", "forvalues", "while",
@@ -86,7 +90,7 @@ public final class HelpCatalog {
             "return", "test", "use", "save", "drop", "keep", "sort", "clear", "do", "graph",
             "local", "global", "order", "replace", "help", "project", "theme", "notes", "matrix",
             "while", "merge", "append", "describe", "generate", "estimates", "assert", "import",
-            "export", "rename", "browse", "summarize", "inspect", "cd"));
+            "export", "rename", "browse", "summarize", "inspect", "cd", "power", "explain", "demo"));
 
     /** The everyday commands, nudged ahead of specialised ones that match a query as well. */
     private static final Set<String> ESSENTIAL = new HashSet<>(Arrays.asList(

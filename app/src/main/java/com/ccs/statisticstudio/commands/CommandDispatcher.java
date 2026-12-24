@@ -12,7 +12,6 @@ import com.ccs.statisticstudio.engine.CorrelationResult;
 import com.ccs.statisticstudio.engine.RegressionResult;
 import com.ccs.statisticstudio.engine.StatEngine;
 import com.ccs.statisticstudio.engine.SummaryResult;
-import com.ccs.statisticstudio.engine.TTestResult;
 import com.ccs.statisticstudio.engine.TabulateResult;
 import com.ccs.statisticstudio.model.ColumnType;
 import com.ccs.statisticstudio.model.DataFrame;
@@ -72,6 +71,8 @@ public class CommandDispatcher {
     static { SAMPLE_RESTRICTED.addAll(RegressionsCommands.SAMPLE_RESTRICTED); }
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("tabstat", "table", "pwcorr")); }
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("graph", "kdensity", "qnorm", "pnorm")); }
+    static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("esize", "misstable", "roctab", "roccomp",
+            "sts", "stsum", "stcox", "demo")); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -133,6 +134,10 @@ public class CommandDispatcher {
 
         if (echo) context.log(". " + cmd.getRawCommand());
 
+        context.setCurrentCommand(cmd.getRawCommand());
+        boolean explaining = cmd.getCommandName().equals("explain");
+        boolean failedBefore = context.hasCommandFailed();
+        if (!explaining) context.setCommandFailed(false);
         try {
             dispatchWithSample(cmd, context);
         } catch (Interrupt.Cancelled cancelled) {
@@ -142,6 +147,7 @@ public class CommandDispatcher {
         } catch (Exception e) {
             context.error(e.getMessage() != null ? e.getMessage() : e.toString());
         }
+        if (explaining) context.setCommandFailed(failedBefore);
     }
 
     private static String firstToken(String line) {
@@ -149,6 +155,19 @@ public class CommandDispatcher {
         if (t.startsWith(".")) t = t.substring(1).trim();
         int space = t.indexOf(' ');
         return (space < 0) ? t : t.substring(0, space);
+    }
+
+    /**
+     * Runs one graph command for a picture in the interface. Unlike {@link #execute} it
+     * leaves the session-wide state of the expression evaluator alone, so it is safe while
+     * the user's own command is running on another thread.
+     */
+    public static void drawExample(String commandLine, ExecutionContext context) {
+        try {
+            dispatch(CommandParser.parse(commandLine), context);
+        } catch (Exception e) {
+            throw new IllegalStateException(commandLine + ": " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -243,7 +262,7 @@ public class CommandDispatcher {
                     handleTest(cmd, context);
                     break;
                 case "ttest":
-                    handleTTest(cmd, context);
+                    TTestCommand.execute(cmd, context);
                     break;
                 case "correlate":
                     handleCorrelate(cmd, context);
@@ -286,16 +305,16 @@ public class CommandDispatcher {
                     handleBrowse(cmd, context);
                     break;
                 case "scatter":
-                    handleScatter(cmd, context);
+                    if (!PlotCommands.intercept(cmd, context)) handleScatter(cmd, context);
                     break;
                 case "histogram":
-                    handleHistogram(cmd, context);
+                    if (!PlotCommands.intercept(cmd, context)) handleHistogram(cmd, context);
                     break;
                 case "line":
-                    handleLinePlot(cmd, context);
+                    if (!PlotCommands.intercept(cmd, context)) handleLinePlot(cmd, context);
                     break;
                 case "box":
-                    handleBoxPlot(cmd, context);
+                    if (!PlotCommands.intercept(cmd, context)) handleBoxPlot(cmd, context);
                     break;
                 case "cls":
                     if (context.getOutputListener() != null) {
@@ -326,6 +345,14 @@ public class CommandDispatcher {
                     if (RegressionsCommands.execute(cmd, context)) break;
                     if (RobustDescCommands.execute(cmd, context)) break;
                     if (GraphCommands.execute(cmd, context)) break;
+                    if (LearnCommands.execute(cmd, context)) break;
+                    if (EffectCommands.execute(cmd, context)) break;
+                    if (PowerCommands.execute(cmd, context)) break;
+                    if (MissingCommands.execute(cmd, context)) break;
+                    if (RocCommands.execute(cmd, context)) break;
+                    if (SurvivalCommands.execute(cmd, context)) break;
+                    if (DemoCommands.execute(cmd, context)) break;
+                    if (Explain.execute(cmd, context)) break;
                     if (!AdvancedCommands.execute(cmd, context)) {
                         context.error("command " + name + " is unrecognized\nr(199);");
                     }
@@ -380,6 +407,8 @@ public class CommandDispatcher {
             df.getProperties().setLabel("Synthetic NLSW-like wage panel, 1970-88");
         } else if (datasetName.equals("tsmacro")) {
             df.getProperties().setLabel("Synthetic quarterly macro data, 1995q1-2024q4");
+        } else if (datasetName.equals("clinic")) {
+            df.getProperties().setLabel("Synthetic clinical trial, 240 patients");
         }
         context.loadDataFrame(df);
         declareSampleStructure(datasetName, context);
@@ -667,8 +696,8 @@ public class CommandDispatcher {
         }
 
         List<String> indeps = lastReg.getIndepVarNames();
-        int p = indeps.size() + 1;
-        double[] R = new double[p];
+        // Cox regression has no constant, and ancillary parameters may follow the slopes.
+        double[] R = new double[Math.max(indeps.size(), lastReg.getCoefficients().length)];
         double r0 = 0.0;
 
         int eqIdx = restriction.indexOf('=');
@@ -705,46 +734,15 @@ public class CommandDispatcher {
         }
 
         double[] res = context.getStatEngine().testHypothesis(lastReg, R, r0);
-        context.log(StatOutputFormatter.formatWaldTest(restriction, res[0], res[1], res[2], res[3]));
-    }
-
-    private static void handleTTest(ParsedCommand cmd, ExecutionContext context) {
-        DataFrame df = context.getActiveDataFrame();
-        if (df == null || df.getRowCount() == 0) {
-            context.error("no dataset loaded\nr(111);");
-            return;
-        }
-
-        String raw = cmd.getRawCommand();
-        String byVar = cmd.getOptionValue("by");
-        boolean unequal = cmd.hasOption("unequal") || cmd.hasOption("welch");
-
-        if (byVar != null) {
-            // Two-sample t-test: ttest var, by(groupvar)
-            List<String> vars = cmd.getVarList();
-            if (vars.isEmpty()) {
-                context.error("syntax: ttest varname, by(groupvar)\nr(198);");
-                return;
-            }
-            String varName = vars.get(0);
-            TTestResult res = context.getStatEngine().ttestTwoSample(df, varName, byVar, unequal);
-            context.log(StatOutputFormatter.formatTTest(res));
-        } else {
-            // One-sample t-test: ttest var == # or ttest var = #
-            int eqIdx = raw.indexOf('=');
-            if (eqIdx < 0) {
-                context.error("syntax: ttest varname == # OR ttest varname, by(groupvar)\nr(198);");
-                return;
-            }
-            String lhs = raw.substring(0, eqIdx).replaceFirst("(?i)ttest", "").trim();
-            String rhs = raw.substring(eqIdx + 1).replace("=", "").trim();
-            String[] lhsTokens = lhs.split("\\s+");
-            String varName = lhsTokens[lhsTokens.length - 1];
-
-            double mu0 = Double.parseDouble(rhs);
-            TTestResult res = context.getStatEngine().ttestOneSample(df, varName, mu0);
-            context.log(StatOutputFormatter.formatTTest(res));
-        }
+        boolean normal = lastReg.isUseNormalInference();
+        double p = normal ? com.ccs.statisticstudio.engine.JavaStatEngine.chiSquarePVal(res[0], res[1]) : res[3];
+        context.log(StatOutputFormatter.formatWaldTest(restriction, res[0], res[1], normal ? Double.NaN : res[2], p));
+        ReturnContext ret = context.getReturns();
+        ret.clearR();
+        ret.setR(normal ? "chi2" : "F", res[0]);
+        ret.setR("df", res[1]);
+        if (!normal) ret.setR("df_r", res[2]);
+        ret.setR("p", p);
     }
 
     private static void handleEncode(ParsedCommand cmd, ExecutionContext context) {
@@ -865,6 +863,14 @@ public class CommandDispatcher {
         StatEngine engine = context.getStatEngine();
         CorrelationResult r = engine.correlate(df, numericTargets);
         context.log(StatOutputFormatter.formatCorrelation(r));
+        double[][] rho = r.getCorrelationMatrix();
+        double[][] p = new double[rho.length][rho.length];
+        for (int i = 0; i < rho.length; i++) {
+            for (int j = 0; j < i; j++) {
+                p[i][j] = com.ccs.statisticstudio.engine.Resampling.correlationPValue(rho[i][j], r.getNObs());
+            }
+        }
+        NonparamCommands.rememberCorrelation(context, cmd, numericTargets, rho, p, false);
     }
 
     private static void handleTabulate(ParsedCommand cmd, ExecutionContext context) {
@@ -887,6 +893,9 @@ public class CommandDispatcher {
         StatEngine engine = context.getStatEngine();
         TabulateResult r = engine.tabulate(df, var1, var2);
         context.log(StatOutputFormatter.formatTabulate(r));
+        if (var2 != null) {
+            NonparamCommands.rememberTable(cmd, context, NonparamCommands.crosstab(df, var1, var2), Double.NaN, false);
+        }
     }
 
     private static void handleDescribe(ParsedCommand cmd, ExecutionContext context) {
@@ -1620,7 +1629,8 @@ public class CommandDispatcher {
         if (context.getAndroidContext() instanceof android.app.Activity) {
             android.app.Activity act = (android.app.Activity) context.getAndroidContext();
             if (!act.isFinishing()) {
-                act.recreate();
+                // Commands run off the main thread, where an activity must not be recreated.
+                act.runOnUiThread(act::recreate);
             }
         }
     }
@@ -1681,6 +1691,7 @@ public class CommandDispatcher {
         sb.append("  do script.do                    - Execute do-file script\n");
         sb.append("  sysuse auto                     - Load 1978 Automobile dataset\n");
         sb.append("  sysuse nlsw_panel | tsmacro     - Synthetic wage panel | quarterly macro series\n");
+        sb.append("  sysuse clinic                   - Synthetic trial with missing values and time to relapse\n");
         sb.append("  summarize [vars] [, detail]     - Descriptive summary stats\n");
         sb.append("  regress dep indep [, robust]    - OLS (with Huber-White robust SE)\n");
         sb.append("  predict newvar [, xb|resid]     - Post-estimation predictions\n");
@@ -1693,9 +1704,9 @@ public class CommandDispatcher {
         sb.append("  label variable var \"text\"       - Assign variable label\n");
         sb.append("  generate newvar = exp           - Create variable with log, sqrt, exp\n");
         sb.append("  replace var = exp [if ...]      - Modify variable values\n");
-        sb.append("  scatter y x                     - Scatter plot with OLS fit line\n");
+        sb.append("  scatter y x [, over(g) by(g)]   - Scatter plot; colours or panels by group\n");
         sb.append("  histogram x                     - Frequency distribution histogram\n");
-        sb.append("  box x                           - Box-and-whisker plot\n");
+        sb.append("  box x [, over(g)]               - Box-and-whisker plot, one box per group\n");
         sb.append("  browse                          - Interactive spreadsheet editor\n");
         sb.append(AdvancedHelp.summary());
         sb.append("-------------------------------------------------------------\n");

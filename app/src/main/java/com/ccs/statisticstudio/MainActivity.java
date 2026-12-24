@@ -102,6 +102,9 @@ public class MainActivity extends AppCompatActivity
             "log", "cmdlog", "program", "matrix", "tempfile", "tempvar", "set",
             "local", "global", "foreach", "forvalues", "while", "quietly", "capture",
             "estimates", "esttab", "outreg2", "twoway", "graph", "display", "return",
+            "dtree", "svm", "regionplot", "cluster", "pca", "screeplot", "scoreplot", "biplot",
+            "explain", "esize", "power", "ciwidth", "misstable", "roctab", "roccomp", "lroc", "lsens",
+            "stset", "sts", "stsum", "stcox", "demo",
             // Postestimation
             "predict", "margins", "lincom", "nlcom", "estat"
     );
@@ -299,6 +302,8 @@ public class MainActivity extends AppCompatActivity
         // Tablet (sw720dp) header tabs; absent on phones, which use the bottom bar.
         android.view.View menuAnalysis = findViewById(R.id.btnMenuAnalysis);
         if (menuAnalysis != null) menuAnalysis.setOnClickListener(v -> showCommandBuilder());
+        android.view.View menuGraphs = findViewById(R.id.btnMenuGraphs);
+        if (menuGraphs != null) menuGraphs.setOnClickListener(v -> showGraphGallery());
         android.view.View menuData = findViewById(R.id.btnMenuData);
         if (menuData != null) menuData.setOnClickListener(v -> openFromHeader(
                 com.ccs.statisticstudio.ui.DataBrowserActivity.class));
@@ -467,6 +472,16 @@ public class MainActivity extends AppCompatActivity
         LinearLayoutManager lm = new LinearLayoutManager(this);
         rvConsole.setLayoutManager(lm);
         rvConsole.setAdapter(consoleAdapter);
+        rvConsole.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) updateTextColumns();
+        });
+    }
+
+    /** Tells commands how long a line of explanation may be before it runs off the card. */
+    private void updateTextColumns() {
+        int width = rvConsole.getWidth() - rvConsole.getPaddingStart() - rvConsole.getPaddingEnd();
+        if (executionContext == null || width <= 0) return;
+        executionContext.setTextColumns(consoleAdapter.textColumns(this, width));
     }
 
     private void copyToClipboard(String text) {
@@ -500,6 +515,9 @@ public class MainActivity extends AppCompatActivity
         DataFrame df = (executionContext != null) ? executionContext.getActiveDataFrame() : null;
         boolean hasData = df != null && df.getRowCount() > 0;
 
+        if (executionContext != null && com.ccs.statisticstudio.commands.Explain.isReady(executionContext)) {
+            suggestions.add("explain");
+        }
         if (!hasData) {
             suggestions.add("sysuse auto");
             suggestions.add("import delimited \"data.csv\", clear");
@@ -525,25 +543,44 @@ public class MainActivity extends AppCompatActivity
         label.setPadding(0, 0, (int) (8 * getResources().getDisplayMetrics().density), 0);
         rowSuggestions.addView(label);
 
+        if (hasData) {
+            com.google.android.material.chip.Chip advisor = suggestionChip(getString(R.string.advisor_open));
+            advisor.setChipIconResource(R.drawable.ic_help_outline_24);
+            advisor.setOnClickListener(v -> showTestAdvisor());
+            rowSuggestions.addView(advisor);
+            com.google.android.material.chip.Chip gallery = suggestionChip(getString(R.string.gallery_open));
+            gallery.setChipIconResource(R.drawable.ic_show_chart_24);
+            gallery.setOnClickListener(v -> showGraphGallery());
+            rowSuggestions.addView(gallery);
+        }
         for (String suggestion : suggestions) {
-            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
-            chip.setText(suggestion);
+            com.google.android.material.chip.Chip chip = suggestionChip(suggestion);
             chip.setTypeface(android.graphics.Typeface.MONOSPACE);
-            chip.setTextSize(12f);
-            chip.setEnsureMinTouchTargetSize(false);
-            chip.setChipMinHeight(32 * getResources().getDisplayMetrics().density);
             chip.setOnClickListener(v -> insertIntoCommandInput(suggestion));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd((int) (6 * getResources().getDisplayMetrics().density));
-            chip.setLayoutParams(lp);
             rowSuggestions.addView(chip);
         }
     }
 
+    /** A compact chip for the row above the command line. */
+    private com.google.android.material.chip.Chip suggestionChip(String text) {
+        com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+        chip.setText(text);
+        chip.setTextSize(12f);
+        chip.setEnsureMinTouchTargetSize(false);
+        chip.setChipMinHeight(32 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd((int) (6 * getResources().getDisplayMetrics().density));
+        chip.setLayoutParams(lp);
+        InputUtils.applyHandPointer(chip);
+        return chip;
+    }
+
     private String firstNumericVariable(DataFrame df) {
         for (com.ccs.statisticstudio.model.Series s : df.getColumns()) {
-            if (s.isNumeric()) return s.getName();
+            if (s.isNumeric() && !com.ccs.statisticstudio.ui.gallery.GraphGallery.Variables.isRowNumber(s)) {
+                return s.getName();
+            }
         }
         return "";
     }
@@ -603,6 +640,12 @@ public class MainActivity extends AppCompatActivity
         } else if (id == R.id.action_privacy_policy) {
             PrivacyPolicy.open(this);
             return true;
+        } else if (id == R.id.action_test_advisor) {
+            showTestAdvisor();
+            return true;
+        } else if (id == R.id.action_graph_gallery) {
+            showGraphGallery();
+            return true;
         } else if (id == R.id.action_graph_settings) {
             com.ccs.statisticstudio.ui.graphexport.GraphSettingsSheet.newInstance()
                     .show(getSupportFragmentManager(), "graph_settings");
@@ -633,12 +676,14 @@ public class MainActivity extends AppCompatActivity
     private void adjustTerminalFontSize(float delta) {
         terminalFontSize = Math.max(8f, Math.min(30f, terminalFontSize + delta));
         consoleAdapter.setMonoTextSize(terminalFontSize);
+        updateTextColumns();
         Toast.makeText(this, getString(R.string.msg_zoom_level, (int) terminalFontSize), Toast.LENGTH_SHORT).show();
     }
 
     private void resetTerminalFontSize() {
         terminalFontSize = 13f;
         consoleAdapter.setMonoTextSize(terminalFontSize);
+        updateTextColumns();
         Toast.makeText(this, getString(R.string.shortcuts_ctrl_zero_desc), Toast.LENGTH_SHORT).show();
     }
 
@@ -1100,9 +1145,25 @@ public class MainActivity extends AppCompatActivity
         new CommandBuilderSheet().show(getSupportFragmentManager(), "builder");
     }
 
+    /** Opens the assistant that leads from a question to a test. */
+    private void showTestAdvisor() {
+        String tag = "test_advisor";
+        if (getSupportFragmentManager().findFragmentByTag(tag) != null) return;
+        new com.ccs.statisticstudio.ui.assistant.TestAdvisorSheet().show(getSupportFragmentManager(), tag);
+    }
+
+    /** Opens the wall of pictures that writes graph commands. */
+    private void showGraphGallery() {
+        String tag = "graph_gallery";
+        // A double tap must not stack two sheets.
+        if (getSupportFragmentManager().findFragmentByTag(tag) != null) return;
+        new com.ccs.statisticstudio.ui.gallery.GraphGallerySheet().show(getSupportFragmentManager(), tag);
+    }
+
     @Override
     public void onBuilderRun(String command) {
-        runCommandDirect(command);
+        if (command.contains("\n")) runScript(command);
+        else runCommandDirect(command);
     }
 
     @Override

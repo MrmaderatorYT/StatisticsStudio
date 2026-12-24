@@ -98,6 +98,9 @@ public class GraphLayer implements Serializable {
     /** Prints each bar's value above it, as a histogram's frequency. */
     private boolean valueLabels;
 
+    /** One category of an {@code over()} graph; see {@link GraphPalette#groupColor}. */
+    private boolean grouped;
+
     /** Lower whisker, Q1, median, Q3, upper whisker; empty unless {@link Kind#BOX}. */
     private double[] boxStats = new double[0];
     /** Horizontal position of the box, in data units. */
@@ -179,6 +182,10 @@ public class GraphLayer implements Serializable {
     public boolean isValueLabels() { return valueLabels; }
 
     public void setValueLabels(boolean valueLabels) { this.valueLabels = valueLabels; }
+
+    public boolean isGrouped() { return grouped; }
+
+    public void setGrouped(boolean grouped) { this.grouped = grouped; }
 
     public double[] getBoxStats() { return boxStats; }
 

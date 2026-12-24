@@ -625,6 +625,7 @@ final class DescriptiveTables {
         ret.setRMatrix("C", rho);
         ret.setRMatrix("sig", p);
         ret.setRMatrix("Nobs", nobs);
+        NonparamCommands.rememberCorrelation(context, cmd, vars, rho, p, false);
         if (k == 2) {
             ret.setR("rho", rho[1][0]);
             ret.setR("N", nobs[1][0]);

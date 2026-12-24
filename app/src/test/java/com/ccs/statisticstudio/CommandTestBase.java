@@ -86,11 +86,16 @@ public abstract class CommandTestBase {
     }
 
     private static DataFrame loadAuto() throws IOException {
-        File autoFile = new File("src/main/assets/auto.csv");
-        if (!autoFile.exists()) autoFile = new File("app/src/main/assets/auto.csv");
-        assertTrue("auto.csv asset must exist for testing", autoFile.exists());
-        try (InputStream is = new FileInputStream(autoFile)) {
-            return CsvManager.loadFromStream(is, "auto");
+        return loadSample("auto");
+    }
+
+    /** One of the datasets shipped in the assets. */
+    protected static DataFrame loadSample(String name) throws IOException {
+        File file = new File("src/main/assets/" + name + ".csv");
+        if (!file.exists()) file = new File("app/src/main/assets/" + name + ".csv");
+        assertTrue(name + ".csv asset must exist for testing", file.exists());
+        try (InputStream is = new FileInputStream(file)) {
+            return CsvManager.loadFromStream(is, name);
         }
     }
 

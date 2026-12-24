@@ -172,6 +172,23 @@ public class ExampleRunPlannerTest extends CommandTestBase {
      * marked illustrative — runs cleanly on the data it picks, in the categories whose
      * examples do not touch files.
      */
+    /** Subcommands such as "bar" or "wardslinkage" are not variables the samples lack. */
+    @Test
+    public void graphAndPatternExamplesLoadTheirSample() {
+        for (HelpTopic t : en.all()) {
+            boolean graph = t.getName().equals("graph") || t.getName().equals("box") || t.getName().equals("scatter")
+                    || t.getName().equals("kdensity");
+            if (!graph && t.getCategory() != HelpCategory.PATTERNS) continue;
+            for (int i = 0; i < t.getExamples().size(); i++) {
+                ExampleRunPlanner.Plan p = ExampleRunPlanner.plan(t, i, NONE);
+                if (p.example.startsWith("graph export")) continue;   // uses the graph already drawn
+                assertFalse(t.getName() + " #" + i, p.illustrative);
+            }
+        }
+        ExampleRunPlanner.Plan p = ExampleRunPlanner.plan(en.find("cluster"), 3, NONE);
+        assertTrue(p.toScript(), p.toScript().contains("cluster wardslinkage"));
+    }
+
     @Test
     public void runnableExamplesRunWithoutErrors() throws Exception {
         Set<HelpCategory> categories = EnumSet.allOf(HelpCategory.class);

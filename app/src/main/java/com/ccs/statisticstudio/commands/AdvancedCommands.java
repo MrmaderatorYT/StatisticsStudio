@@ -720,6 +720,13 @@ public final class AdvancedCommands {
             return;
         }
 
+        if (cmd.getOptionValue("by") != null) {
+            GraphSpec panels = PlotCommands.build(cmd, df,
+                    (part, full) -> TwowayBuilder.build(part, plots), context);
+            GraphCommands.show(context, panels);
+            return;
+        }
+
         GraphSpec spec = TwowayBuilder.build(df, plots);
         applyGraphOptions(cmd, spec);
         context.showGraph(spec);

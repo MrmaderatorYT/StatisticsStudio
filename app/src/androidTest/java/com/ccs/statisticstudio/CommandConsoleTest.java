@@ -4,7 +4,10 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -82,6 +85,24 @@ public class CommandConsoleTest {
             run("summarize price");
             Await.until("the session to still accept commands",
                     () -> lastCommand(scenario).startsWith("summarize"));
+        }
+    }
+
+    /**
+     * The chart fills its card and used to consume every touch for zooming, so the card
+     * underneath never saw the tap that opens the graph full size.
+     */
+    @Test
+    public void tappingAnInlineGraphOpensItFullSize() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            run("sysuse auto");
+            Await.until("the dataset to load", () -> statusText(scenario).contains("75"));
+            run("cls");
+            run("graph bar price, over(foreign)");
+            Await.until("the graph to be drawn", () -> consoleText(scenario).contains("(graph drawn)"));
+
+            onView(allOf(withId(R.id.containerEntryGraph), isDisplayed())).perform(click());
+            onView(withId(R.id.multiLayerChart)).check(matches(isDisplayed()));
         }
     }
 

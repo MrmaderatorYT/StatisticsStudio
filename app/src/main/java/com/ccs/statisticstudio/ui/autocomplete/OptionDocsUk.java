@@ -1,17 +1,18 @@
 package com.ccs.statisticstudio.ui.autocomplete;
 
+import com.ccs.statisticstudio.commands.AdvancedHelpUk;
+
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /**
  * Ukrainian explanations of command options, shown in the completion list and the
- * parameter info when the app runs in Ukrainian. The English text comes from the help
- * pages, which translate only their title and description; this table covers the options.
+ * parameter info when the app runs in Ukrainian.
  *
- * <p>Looked up by {@code command:option} first and then by the option name alone, for
- * options that mean the same thing everywhere. An option missing from both keeps its
- * English explanation, as the help page does.
+ * <p>Looked up by {@code command:option} first, then on the Ukrainian help page of the
+ * command, and then by the option name alone, for options that mean the same thing
+ * everywhere. An option missing from all of them keeps its English explanation.
  */
 final class OptionDocsUk {
 
@@ -33,7 +34,10 @@ final class OptionDocsUk {
         if (option == null) return null;
         String o = option.toLowerCase(Locale.ROOT);
         String specific = command == null ? null : DOCS.get(command.toLowerCase(Locale.ROOT) + ":" + o);
-        return specific != null ? specific : DOCS.get(o);
+        if (specific != null) return specific;
+        // The help page speaks about this command; the table below about options in general.
+        String page = AdvancedHelpUk.option(command, o);
+        return page != null ? page : DOCS.get(o);
     }
 
     static {
@@ -201,15 +205,70 @@ final class OptionDocsUk {
         c("outreg2", "title", "Підпис таблиці.");
 
         // ---- graphs ----
-        c("graph", "over", "Групи для стовпців або секторів.");
+        c("graph", "over", "Групи для стовпців, ящиків, скрипок або секторів.");
         c("graph", "half", "Лише нижній трикутник (graph matrix).");
-        c("graph", "width", "Пікселі для SVG/PNG (типово 900/1800), пункти для PDF (типово 648).");
-        c("graph", "height", "Висота SVG; PNG/PDF зберігають пропорції графіка.");
-        c("graph", "dpi", "Роздільність PNG для фігури завширшки 9 дюймів, якщо width() не задано.");
+        c("graph", "width", "Ширина в пікселях, від 100 до 8000 (типово 1920); без height() зберігається пропорція 8:5.");
+        c("graph", "height", "Висота в пікселях, від 100 до 8000 (типово 1200); без width() зберігається пропорція 8:5.");
+        c("graph", "dpi", "Роздільність від 36 до 2400. Без width() і height() задає й пікселі PNG: 300 — 1920x1200, 500 — 3200x2000.");
         c("kdensity", "kernel", "epanechnikov (типово), epan2, gaussian, biweight, triangle, rectangle, cosine.");
         c("kdensity", "bwidth", "Півширина ядра.");
         c("kdensity", "n", "Кількість точок обчислення (типово min(N, 50)).");
         c("kdensity", "normal", "Накласти нормальну щільність із середнім і sd вибірки.");
+        c("scatter", "by", "Окрема панель для кожної групи, осі однакові.");
+        c("histogram", "by", "Окрема панель для кожної групи, осі однакові.");
+        c("line", "by", "Окрема панель для кожної групи, осі однакові.");
+        c("box", "by", "Окрема панель для кожної групи, осі однакові.");
+        c("graph", "by", "Окрема панель для кожної групи, осі однакові.");
+        c("kdensity", "by", "Окрема панель для кожної групи, осі однакові.");
+        c("scatter", "over", "Свій колір для кожної групи.");
+        c("scatter", "lfit", "Разом з over(): лінія для кожної групи.");
+        c("scatter", "nofit", "Без підібраної лінії.");
+        c("histogram", "over", "Накладені гістограми, свій колір для кожної групи.");
+        c("histogram", "bins", "Кількість стовпчиків (типово 10).");
+        c("histogram", "percent", "Відсотки замість кількостей.");
+        c("histogram", "density", "Загальна площа стовпчиків дорівнює одиниці.");
+        c("line", "over", "Лінія для кожної групи.");
+        c("box", "over", "Ящик для кожної групи.");
+        c("box", "horizontal", "Ящики лежать на боці.");
+        c("graph", "stack", "Стовпчики груп один на одному.");
+        c("graph", "percent", "Кожен стовпчик або бік піраміди в сумі дає 100.");
+        c("graph", "bins", "Кількість класів у піраміді (типово близько 12).");
+        c("graph", "listwise", "Лише спостереження без пропусків у всіх змінних.");
+        c("kdensity", "over", "Крива для кожної групи.");
+        c("dtree", "cv", "Точність за перехресною перевіркою на # частинах.");
+        c("dtree", "seed", "Випадковий поділ на частини; те саме число повторює результат.");
+        c("dtree", "generate", "Зберегти передбачення в новій змінній.");
+        c("dtree", "nograph", "Лише таблиця.");
+        c("svm", "cv", "Точність за перехресною перевіркою на # частинах.");
+        c("svm", "seed", "Випадковий поділ на частини; те саме число повторює результат.");
+        c("svm", "generate", "Зберегти передбачення в новій змінній.");
+        c("svm", "nograph", "Лише таблиця.");
+        c("dtree", "maxdepth", "Найбільша кількість запитань поспіль (типово 3).");
+        c("dtree", "minsplit", "Скільки спостережень потрібно, щоб ділити групу (типово 20).");
+        c("dtree", "minleaf", "Найменша кількість спостережень у листку (типово 7).");
+        c("dtree", "cp", "Яке покращення має дати поділ (типово 0.01).");
+        c("dtree", "class", "Вважати результат групами.");
+        c("dtree", "regression", "Вважати результат величиною; листки показують середні.");
+        c("svm", "kernel", "rbf (вигнута межа, типово), linear або poly.");
+        c("svm", "c", "Ціна помилки (типово 1).");
+        c("svm", "gamma", "Дальність впливу спостереження.");
+        c("svm", "degree", "Степінь ядра poly (типово 3).");
+        c("svm", "bw", "Сірі ділянки з білими й чорними точками.");
+        c("regionplot", "bw", "Сірі ділянки з білими й чорними точками.");
+        c("cluster", "k", "Кількість груп.");
+        c("cluster", "standardize", "Зрівняти вагу змінних.");
+        c("cluster", "groups", "Розрізати дерево на стільки груп.");
+        c("cluster", "generate", "Зберегти номери груп.");
+        c("cluster", "labels", "Змінна з назвами спостережень.");
+        c("cluster", "cutnumber", "Показати лише # верхніх гілок (типово 30).");
+        c("cluster", "seed", "Випадкові початкові точки.");
+        c("cluster", "nograph", "Лише таблиця.");
+        c("pca", "components", "Скільки компонент залишити (типово всі).");
+        c("pca", "covariance", "Коваріації замість кореляцій.");
+        c("pca", "generate", "Зберегти оцінки компонент як stub1, stub2, ...");
+        c("scoreplot", "over", "Свій колір для кожної групи.");
+        c("biplot", "over", "Свій колір для кожної групи.");
+        c("biplot", "covariance", "Коваріації замість кореляцій.");
         c("coefplot", "keep", "Які коефіцієнти показати.");
         c("coefplot", "drop", "Які коефіцієнти пропустити, напр. drop(_cons).");
         c("coefplot", "vertical", "Коефіцієнти вздовж осі x.");

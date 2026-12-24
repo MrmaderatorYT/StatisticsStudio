@@ -31,6 +31,10 @@ public class ExecutionContext {
     private PanelSettings panelSettings;
     private MleEstimator.Fit lastMleFit;
     /** Unified record of the last estimation, for {@code predict} and {@code margins}. */
+    private String currentCommand = "";
+    private boolean commandFailed;
+    /** Set from the main thread when the console changes its width, read by the worker. */
+    private volatile int textColumns = WIDEST_TEXT;
     private com.ccs.statisticstudio.engine.ModelFit lastModelFit;
     private GraphSpec lastGraphSpec;
     /** Suppresses console output while a {@code quietly} prefix is in force. */
@@ -135,6 +139,37 @@ public class ExecutionContext {
      */
     public com.ccs.statisticstudio.engine.ModelFit getLastModelFit() {
         return lastModelFit;
+    }
+
+    /** The command being run, as typed; it names a result later explained. */
+    public String getCurrentCommand() {
+        return currentCommand;
+    }
+
+    /** The longest line of running text, in characters, however wide the console is. */
+    public static final int WIDEST_TEXT = 74;
+    private static final int NARROWEST_TEXT = 28;
+
+    /** How many characters of running text fit on a line; tables keep their own width. */
+    public int getTextColumns() {
+        return textColumns;
+    }
+
+    public void setTextColumns(int columns) {
+        textColumns = Math.max(NARROWEST_TEXT, Math.min(WIDEST_TEXT, columns));
+    }
+
+    /** Whether the last command reported an error; {@code explain} itself does not count. */
+    boolean hasCommandFailed() {
+        return commandFailed;
+    }
+
+    void setCommandFailed(boolean commandFailed) {
+        this.commandFailed = commandFailed;
+    }
+
+    void setCurrentCommand(String currentCommand) {
+        this.currentCommand = currentCommand;
     }
 
     public void setLastModelFit(com.ccs.statisticstudio.engine.ModelFit lastModelFit) {
@@ -304,6 +339,7 @@ public class ExecutionContext {
     }
 
     public void error(String text) {
+        commandFailed = true;
         if (logWriter != null) logWriter.write(text);
         // Errors are never suppressed: `quietly` hides results, not failures.
         if (outputListener != null) {

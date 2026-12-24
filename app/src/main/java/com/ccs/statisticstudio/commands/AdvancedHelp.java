@@ -684,16 +684,25 @@ public final class AdvancedHelp {
 
         PAGES.put("estat", new Page(
                 "Reports about the last estimation",
-                "estat {ic | vce | summarize}",
+                "estat {ic | vce | summarize}\nestat classification [, cutoff(#)]\n"
+                        + "estat phtest [, rank log]\nestat concordance",
                 "Describes the model that was just fitted rather than fitting a new one.",
                 new String[]{
                         "ic - Akaike and Schwarz information criteria, for comparing non-nested models.",
                         "vce - The estimated covariance matrix of the coefficients.",
-                        "summarize - Summary statistics over the estimation sample, not the whole dataset."},
+                        "summarize - Summary statistics over the estimation sample, not the whole dataset.",
+                        "classification - After logit, probit, dtree or svm: hits, misses, sensitivity and specificity.",
+                        "cutoff(#) - Probability from which classification announces the event (default 0.5).",
+                        "phtest - After stcox: whether hazard ratios stay the same over time.",
+                        "rank - Order of the events instead of time, for phtest.",
+                        "log - Logarithm of time, for phtest.",
+                        "concordance - After stcox: how often the model orders two people rightly."},
                 new String[]{
                         "regress price mpg weight",
                         "estat ic",
-                        "estat summarize"}));
+                        "estat summarize",
+                        "logit foreign mpg weight",
+                        "estat classification"}));
 
         PAGES.put("merge", new Page(
                 "Merge datasets on one or more key variables",
@@ -978,7 +987,26 @@ public final class AdvancedHelp {
                 + "  --- Multi-layer graphics --------------------------------------------------\n"
                 + "  twoway (scatter y x) (lfit y x) - Overlaid plots sharing one pair of axes\n"
                 + "  twoway (lfitci y x)             - Fitted line with a 95% confidence band\n"
+                + "  graph bar|box|violin x, over(g) - Compare groups; also pyramid, heatmap, pie\n"
                 + "  graph export figure.png|svg|pdf - Export the current graph (see help graph)\n"
+                + "\n"
+                + "  --- Trees, clusters and components ----------------------------------------\n"
+                + "  dtree y x1 x2 [, cv(10)]        - Decision tree with percentages in the leaves\n"
+                + "  svm y x1 x2 [, bw]              - Support vector machine and its regions\n"
+                + "  regionplot [x1 x2]              - Regions predicted by svm, dtree or logit\n"
+                + "  cluster kmeans x1 x2, k(3)      - Groups of similar observations\n"
+                + "  cluster wardslinkage x1 x2      - Joining step by step, with a dendrogram\n"
+                + "  pca x1 x2 x3                    - Principal components; screeplot, biplot\n"
+                + "\n"
+                + "  --- Planning, survival, diagnosis ------------------------------------------\n"
+                + "  explain                         - The last result in plain words\n"
+                + "  esize twosample x, by(g)        - How large a difference is\n"
+                + "  power twomeans m1 m2, sd(s)     - How many observations a study needs\n"
+                + "  ciwidth oneproportion, width(w) - How many answers a survey needs\n"
+                + "  misstable summarize             - Where values are missing; also a graph\n"
+                + "  roctab outcome score, graph     - ROC curve, sensitivity and specificity\n"
+                + "  stset time, failure(event)      - Declare survival data; then sts, stcox\n"
+                + "  demo ci | size | clt | pvalue   - Ideas of statistics in pictures\n"
                 + "\n"
                 + "  --- Extended generation and groups ----------------------------------------\n"
                 + "  egen new = mean(x), by(g)       - Statistics that need the whole group in view\n"
@@ -1036,6 +1064,8 @@ public final class AdvancedHelp {
 
     static {
         GraphHelp.register(PAGES);
+        LearnHelp.register(PAGES);
+        StudyHelp.register(PAGES);
         // Pages for the original core commands, so every command has a page to open. Runs
         // last: a page written alongside a newer implementation wins over these.
         CoreHelp.register(PAGES);

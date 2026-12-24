@@ -76,12 +76,13 @@ public final class ExampleRunPlanner {
     private static final Set<String> NO_DATA = new HashSet<>(Arrays.asList(
             "display", "set", "local", "global", "sysuse", "use", "import", "help", "theme",
             "project", "cd", "do", "clear", "log", "program", "tempfile", "matrix", "while",
-            "quietly"));
+            "quietly", "power", "ciwidth", "demo"));
 
     /** Commands that read the active estimation results. */
     private static final Set<String> POSTESTIMATION = new HashSet<>(Arrays.asList(
             "predict", "margins", "lincom", "nlcom", "estat", "test", "hausman", "esttab",
-            "estimates", "return", "matrix", "graph"));
+            "estimates", "return", "matrix", "graph", "regionplot", "screeplot", "scoreplot",
+            "lroc", "lsens", "explain", "sts", "stsum", "stcox"));
 
     /** Commands that need an xtset or tsset declared first. */
     private static final Set<String> NEEDS_SETTINGS = new HashSet<>(Arrays.asList(
@@ -92,7 +93,7 @@ public final class ExampleRunPlanner {
     /** Lines that reshape the data, so later lines of the page assume they ran. */
     private static final Set<String> DATA_SHAPING = new HashSet<>(Arrays.asList(
             "keep", "drop", "xtset", "tsset", "preserve", "collapse", "reshape", "sort",
-            "gsort", "local", "global", "program", "set", "generate"));
+            "gsort", "local", "global", "program", "set", "generate", "stset"));
 
     /** Words in an example that are syntax rather than variable names. */
     private static final Set<String> KEYWORDS = new HashSet<>(Arrays.asList(
@@ -103,7 +104,14 @@ public final class ExampleRunPlanner {
             "wide", "delimited", "export", "unequal", "tabulate", "atmeans", "nostar",
             "close", "seed", "obs", "summarize", "ic", "vce", "xb", "pr", "residuals",
             "cooksd", "leverage", "stdp", "n", "t", "p", "_b", "_se", "variable", "var",
-            "values", "cluster"));
+            "values", "cluster",
+            // subcommands of graph and cluster
+            "bar", "hbar", "pie", "hbox", "violin", "pyramid", "heatmap", "kmeans", "wardslinkage",
+            "averagelinkage", "completelinkage", "singlelinkage", "dendrogram", "groups",
+            // subcommands of esize, estat, misstable, sts, power, ciwidth and demo
+            "twosample", "unpaired", "paired", "anova", "table", "classification", "phtest", "concordance",
+            "patterns", "graph", "test", "twomeans", "onemean", "pairedmeans", "oneproportion",
+            "twoproportions", "onecorrelation", "oneway", "logrank", "ci", "size", "clt", "lln", "pvalue"));
 
     /** File names, whose parts are not variables: auto.csv, figure.svg, table1.tex. */
     private static final Pattern FILE_NAME = Pattern.compile(
@@ -281,6 +289,8 @@ public final class ExampleRunPlanner {
         if (category == HelpCategory.TIME_SERIES || command.equals("tsset")) {
             return SampleDatasets.TSMACRO;
         }
+        // The one sample with an event, a time to it and a good number of missing values.
+        if (category == HelpCategory.STUDIES || command.equals("misstable")) return SampleDatasets.CLINIC;
         return null;
     }
 
@@ -291,6 +301,9 @@ public final class ExampleRunPlanner {
     }
 
     private static final Pattern RESULT_REFERENCE = Pattern.compile("\\b(?:r|e)\\(|_b\\[|_se\\[|\\b_rc\\b|`|\\$");
+
+    /** The cluster subcommands that read the last linkage instead of starting one. */
+    private static final Pattern CLUSTER_RESULT = Pattern.compile("^\\s*cluster\\s+(?:dendrogram|generate)\\b");
 
     /** True when the example cannot run on its own: it uses results, settings or state. */
     static boolean dependsOnEarlierLines(List<HelpTopic.ExampleBlock> blocks, int index) {
@@ -303,6 +316,7 @@ public final class ExampleRunPlanner {
         if (resolved != null && (POSTESTIMATION.contains(resolved)
                 || NEEDS_SETTINGS.contains(resolved))) return true;
         if (command.equals("restore") || command.equals("ereturn")) return true;
+        if (CLUSTER_RESULT.matcher(text).find()) return true;
         String unquoted = QUOTED.matcher(text).replaceAll("\"\"");
         if (RESULT_REFERENCE.matcher(unquoted).find()) return true;
         if (TS_OPERATOR.matcher(unquoted).find()) return true;
@@ -422,6 +436,7 @@ public final class ExampleRunPlanner {
                     continue;
                 }
                 if (afterComma && depth == 0) continue;           // a bare option
+                if (depth > 0 && "kernel".equals(enclosingOption)) continue;   // kernel(linear)
                 if (w.equals("store")) {
                     nextIsDefined = true;
                     continue;

@@ -22,6 +22,9 @@
     <string name="graph_export_scale">Масштаб тексту й ліній</string>
     <string name="graph_scale_auto">Авто</string>
     <string name="graph_export_dpi">Роздільність, DPI</string>
+    <string name="graph_export_dpi_field">DPI, від %1$d до %2$d</string>
+    <string name="graph_export_bad_dpi">DPI має бути цілим числом від %1$d до %2$d</string>
+    <string name="graph_export_dpi_size">За %1$d DPI зображення матиме %2$d × %3$d px, а можна від %4$d до %5$d px; задайте інший розмір</string>
     <string name="graph_export_scheme">Колірна схема</string>
     <string name="graph_scheme_default">Палітра застосунку</string>
     <string name="graph_scheme_stata">Stata s2color</string>

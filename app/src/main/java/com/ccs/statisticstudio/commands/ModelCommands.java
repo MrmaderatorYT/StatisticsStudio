@@ -391,6 +391,10 @@ public final class ModelCommands {
         context.getReturns().setR("rss", r.ssWithin);
         context.getReturns().setR("chi2bart", r.bartlett);
         context.getReturns().setR("p_bart", r.bartlettP);
+        double[] means = new double[r.groupStats.size()];
+        for (int i = 0; i < means.length; i++) means[i] = r.groupStats.get(i)[0];
+        Explain.remember(context, NonparamCommands.manyGroups(Finding.Kind.MEANS_MANY, cmd, vars.get(0), vars.get(1),
+                r.groupLabels, means).with("share", r.r2).with("bartlett", r.bartlettP).with("p", r.p));
     }
 
     private static void handleAnova(ParsedCommand cmd, ExecutionContext context) {

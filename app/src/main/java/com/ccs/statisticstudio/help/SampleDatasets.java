@@ -18,7 +18,9 @@ public enum SampleDatasets {
             "marriage", "divorce"),
     NLSW_PANEL("nlsw_panel", "xtset idcode year", "idcode", "year", "age", "grade", "ln_wage",
             "tenure", "union", "south"),
-    TSMACRO("tsmacro", "tsset t", "t", "year", "quarter", "gdp", "growth", "inflation", "interest");
+    TSMACRO("tsmacro", "tsset t", "t", "year", "quarter", "gdp", "growth", "inflation", "interest"),
+    CLINIC("clinic", null, "patient", "drug", "age", "female", "severity", "smoker", "bp_before", "bp_after",
+            "marker", "weeks", "relapse");
 
     /** The name {@code sysuse} takes, which is also the asset's file name without .csv. */
     public final String sysuseName;

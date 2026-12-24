@@ -118,11 +118,14 @@ public class StatOutputFormatter {
     public static String formatTTest(TTestResult r) {
         StringBuilder sb = new StringBuilder();
         sb.append("\n");
+        String level = String.format(Locale.US, "%.4f", 100 * r.getLevel()).replaceAll("\\.?0+$", "");
+        String columns = String.format(Locale.US, "     Obs        Mean    Std. err.   Std. dev.   [%s%% conf. interval]\n",
+                level);
 
         if (!r.isTwoSample()) {
             sb.append("One-sample t test\n");
             sb.append("------------------------------------------------------------------------------\n");
-            sb.append("Variable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n");
+            sb.append("Variable |").append(columns);
             sb.append("---------+--------------------------------------------------------------------\n");
             String vName = (r.getVarName().length() > 8) ? r.getVarName().substring(0, 8) : r.getVarName();
             sb.append(String.format(Locale.US, "%8s |%8d%12.4f%12.4f%12.4f   %10.4f%12.4f\n",
@@ -138,9 +141,10 @@ public class StatOutputFormatter {
                     r.getPLower(), r.getPTwo(), r.getPUpper()));
         } else {
             String typeStr = r.isUnequalVar() ? "with unequal variances" : "with equal variances";
-            sb.append("Two-sample t test ").append(typeStr).append("\n");
+            if (r.isPaired()) sb.append("Paired t test\n");
+            else sb.append("Two-sample t test ").append(typeStr).append("\n");
             sb.append("------------------------------------------------------------------------------\n");
-            sb.append("   Group |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]\n");
+            sb.append(r.isPaired() ? "Variable |" : "   Group |").append(columns);
             sb.append("---------+--------------------------------------------------------------------\n");
             String g1 = (r.getGroup1Label().length() > 8) ? r.getGroup1Label().substring(0, 8) : r.getGroup1Label();
             String g2 = (r.getGroup2Label().length() > 8) ? r.getGroup2Label().substring(0, 8) : r.getGroup2Label();
@@ -150,11 +154,18 @@ public class StatOutputFormatter {
             sb.append(String.format(Locale.US, "%8s |%8d%12.4f%12.4f%12.4f   %10.4f%12.4f\n",
                     g2, r.getN2(), r.getMean2(), r.getSe2(), r.getSd2(), r.getCi2Low(), r.getCi2High()));
             sb.append("---------+--------------------------------------------------------------------\n");
-            sb.append(String.format(Locale.US, "    diff |           %12.4f%12.4f               %10.4f%12.4f\n",
-                    r.getDiff(), r.getSeDiff(), r.getDiffCiLow(), r.getDiffCiHigh()));
+            if (r.isPaired()) {
+                sb.append(String.format(Locale.US, "    diff |%8d%12.4f%12.4f%12.4f   %10.4f%12.4f\n",
+                        r.getN1(), r.getDiff(), r.getSeDiff(), r.getSeDiff() * Math.sqrt(r.getN1()),
+                        r.getDiffCiLow(), r.getDiffCiHigh()));
+            } else {
+                sb.append(String.format(Locale.US, "    diff |           %12.4f%12.4f               %10.4f%12.4f\n",
+                        r.getDiff(), r.getSeDiff(), r.getDiffCiLow(), r.getDiffCiHigh()));
+            }
             sb.append("------------------------------------------------------------------------------\n");
-            sb.append(String.format(Locale.US, "    diff = mean(%s) - mean(%s)                         t = %8.4f\n",
-                    g1, g2, r.getTStat()));
+            String what = r.isPaired() ? "    diff = mean(" + g1 + " - " + g2 + ")"
+                    : "    diff = mean(" + g1 + ") - mean(" + g2 + ")";
+            sb.append(String.format(Locale.US, "%-52s         t = %8.4f\n", what, r.getTStat()));
             sb.append(String.format(Locale.US, "Ho: diff = 0                                       Degrees of freedom = %8.2f\n\n",
                     r.getDf()));
             sb.append("    Ha: diff < 0                  Ha: diff != 0                  Ha: diff > 0\n");
@@ -164,9 +175,15 @@ public class StatOutputFormatter {
         return sb.toString();
     }
 
+    /** {@code df2} is NaN for models judged by the normal distribution, whose statistic is a chi-squared one. */
     public static String formatWaldTest(String restriction, double fStat, double df1, double df2, double pVal) {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.US, "\n ( 1)  %s\n\n", restriction));
+        if (Double.isNaN(df2)) {
+            sb.append(String.format(Locale.US, "           chi2(%2.0f) = %7.2f\n", df1, fStat));
+            sb.append(String.format(Locale.US, "         Prob > chi2 =    %6.4f\n", pVal));
+            return sb.toString();
+        }
         sb.append(String.format(Locale.US, "       F(%2.0f, %5.0f) = %7.2f\n", df1, df2, fStat));
         sb.append(String.format(Locale.US, "            Prob > F =    %6.4f\n", pVal));
         return sb.toString();

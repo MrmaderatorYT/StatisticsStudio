@@ -73,8 +73,11 @@ public final class GraphExportOptions {
             new SizePreset("1200×1200", 1200, 1200),
     };
 
-    /** The common print resolutions, in dots per inch. */
+    /** The common print resolutions, in dots per inch; any other value can be typed. */
     public static final int[] DPI_CHOICES = {72, 150, 300, 600};
+
+    public static final int MIN_DPI = 36;
+    public static final int MAX_DPI = 2400;
 
     public static final int MIN_SIDE = 100;
     public static final int MAX_SIDE = 8000;
@@ -82,15 +85,20 @@ public final class GraphExportOptions {
     static final float REFERENCE_WIDTH = 1280f;
     static final float REFERENCE_HEIGHT = 800f;
 
+    /** The default figure: 6.4 x 4 inches when printed. */
+    private static final int DEFAULT_WIDTH = 1920;
+    private static final int DEFAULT_HEIGHT = 1200;
+    private static final int DEFAULT_DPI = 300;
+
     public Format format = Format.PNG;
-    public int width = 1920;
-    public int height = 1200;
+    public int width = DEFAULT_WIDTH;
+    public int height = DEFAULT_HEIGHT;
     /**
      * Pixels per layout unit. Text and line widths grow with it, so a 4K export reads like
      * a large 1080p one instead of a tiny one. 0 picks it from the size.
      */
     public float scale = 0f;
-    public int dpi = 300;
+    public int dpi = DEFAULT_DPI;
     public GraphStyle style = new GraphStyle();
 
     public GraphExportOptions copy() {
@@ -143,7 +151,7 @@ public final class GraphExportOptions {
                         break;
                     }
                     case "dpi":
-                        o.dpi = Math.max(36, Math.min(2400, Integer.parseInt(value)));
+                        o.dpi = Math.max(MIN_DPI, Math.min(MAX_DPI, Integer.parseInt(value)));
                         break;
                     case "style":
                         o.style = GraphStyle.parse(value);
@@ -163,19 +171,44 @@ public final class GraphExportOptions {
      * {@link #MIN_SIDE}..{@link #MAX_SIDE}.
      */
     public static int parseSideField(CharSequence text) {
+        return parseField(text, MIN_SIDE, MAX_SIDE);
+    }
+
+    /**
+     * Parses a DPI field; -1 when it is empty, not a whole number or outside
+     * {@link #MIN_DPI}..{@link #MAX_DPI}.
+     */
+    public static int parseDpiField(CharSequence text) {
+        return parseField(text, MIN_DPI, MAX_DPI);
+    }
+
+    private static int parseField(CharSequence text, int min, int max) {
         if (text == null) return -1;
         try {
             int v = Integer.parseInt(text.toString().trim());
-            return (v >= MIN_SIDE && v <= MAX_SIDE) ? v : -1;
+            return (v >= min && v <= max) ? v : -1;
         } catch (NumberFormatException e) {
             return -1;
         }
     }
 
     /**
-     * Whether the export actions may run. {@code fieldsValid} is false while the size
-     * fields hold something unusable; the options then still carry the last valid size,
-     * which must not be written as if it were what the fields show.
+     * The pixels a side needs at {@code toDpi} to print as long as {@code side} pixels do at
+     * {@code fromDpi}. The result may fall outside {@link #MIN_SIDE}..{@link #MAX_SIDE}.
+     */
+    public static int sideAtDpi(int side, int fromDpi, int toDpi) {
+        return (int) Math.round((double) side * toDpi / Math.max(1, fromDpi));
+    }
+
+    /** Whether {@code side} is within {@link #MIN_SIDE}..{@link #MAX_SIDE}. */
+    public static boolean isValidSide(int side) {
+        return side >= MIN_SIDE && side <= MAX_SIDE;
+    }
+
+    /**
+     * Whether the export actions may run. {@code fieldsValid} is false while the size or
+     * DPI fields hold something unusable; the options then still carry the last valid
+     * values, which must not be written as if they were what the fields show.
      */
     public boolean canExport(boolean fieldsValid) {
         return fieldsValid && hasValidSize() && !exceedsMemoryBudget();
@@ -252,7 +285,7 @@ public final class GraphExportOptions {
 
     /** True when both sides are within {@link #MIN_SIDE}..{@link #MAX_SIDE}. */
     public boolean hasValidSize() {
-        return width >= MIN_SIDE && width <= MAX_SIDE && height >= MIN_SIDE && height <= MAX_SIDE;
+        return isValidSide(width) && isValidSide(height);
     }
 
     /**
@@ -282,6 +315,10 @@ public final class GraphExportOptions {
      * <p>Accepted options: {@code width(#) height(#) scale(#) dpi(#)
      * background(none|white|theme|#RRGGBB) scheme(name) linewidth(#) fontscale(#)
      * legend(bottom|top|right|off) grid nogrid}.
+     *
+     * <p>{@code dpi()} without a size works as in R's {@code ggsave}: a PNG of the default
+     * figure gets the pixels that resolution needs. With {@code width()} or
+     * {@code height()} the size is exactly what was asked for.
      *
      * @param option returns the text inside {@code name(...)}, or null when absent
      * @param flag   whether a bare option such as {@code nogrid} was given
@@ -315,8 +352,18 @@ public final class GraphExportOptions {
         String dpi = option.apply("dpi");
         if (dpi != null) {
             float d = parseNumber("dpi", dpi);
-            if (d < 36 || d > 2400) throw new IllegalArgumentException("dpi() must be between 36 and 2400");
+            if (!(d >= MIN_DPI && d <= MAX_DPI)) {
+                throw new IllegalArgumentException("dpi() must be between " + MIN_DPI + " and " + MAX_DPI);
+            }
             o.dpi = Math.round(d);
+            if (o.format == Format.PNG && w == null && h == null) {
+                o.width = sideAtDpi(DEFAULT_WIDTH, DEFAULT_DPI, o.dpi);
+                o.height = sideAtDpi(DEFAULT_HEIGHT, DEFAULT_DPI, o.dpi);
+                if (!o.hasValidSize() || o.exceedsMemoryBudget()) {
+                    throw new IllegalArgumentException("dpi(" + o.dpi + ") makes a " + o.width + "x" + o.height
+                            + " PNG, which is too large; reduce dpi() or set width() and height()");
+                }
+            }
         }
 
         String bg = option.apply("background");

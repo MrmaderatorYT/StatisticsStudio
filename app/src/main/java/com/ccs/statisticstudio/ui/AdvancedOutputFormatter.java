@@ -56,6 +56,9 @@ public final class AdvancedOutputFormatter {
             case "ivregress":
                 appendWaldHeader(sb, r);
                 break;
+            case "cox":
+                appendCoxHeader(sb, r);
+                break;
             default:
                 appendLinearHeader(sb, r);
                 break;
@@ -107,6 +110,18 @@ public final class AdvancedOutputFormatter {
         sb.append('\n');
     }
 
+    private static void appendCoxHeader(StringBuilder sb, RegressionResult r) {
+        sb.append(r.getModelTitle()).append("\n\n");
+        sb.append(headerLine(String.format(Locale.US, "No. of failures = %9.0f", r.getExtraStat("N_fail", 0)),
+                "Number of obs", String.valueOf(r.getNObs()), 16));
+        sb.append(headerLine(String.format(Locale.US, "Time at risk    = %9.6g", r.getExtraStat("risk", 0)),
+                String.format(Locale.US, "LR chi2(%d)", (int) r.getExtraStat("chi2_df", 0)),
+                String.format(Locale.US, "%.2f", r.getExtraStat("chi2", 0)), 16));
+        sb.append(headerLine(String.format(Locale.US, "Log likelihood = %.5f", r.getExtraStat("ll", Double.NaN)),
+                "Prob > chi2", String.format(Locale.US, "%.4f", r.getExtraStat("chi2_p", 1)), 16));
+        sb.append('\n');
+    }
+
     /** Header for an estimator whose overall test is a Wald chi-square, not an F. */
     private static void appendWaldHeader(StringBuilder sb, RegressionResult r) {
         sb.append(headerLine(r.getModelTitle(), "Number of obs",
@@ -155,6 +170,12 @@ public final class AdvancedOutputFormatter {
     }
 
     /** The coefficient table, honouring factor-variable headers and base-level rows. */
+    private static double[] exp(double[] v) {
+        double[] out = new double[v.length];
+        for (int i = 0; i < v.length; i++) out[i] = Math.exp(v[i]);
+        return out;
+    }
+
     private static void appendCoefficientTable(StringBuilder sb, RegressionResult r) {
         boolean normal = r.isUseNormalInference();
         String statLabel = normal ? "z" : "t";
@@ -166,9 +187,10 @@ public final class AdvancedOutputFormatter {
             sb.append(String.format(Locale.US, "             |%15s%n", seLabel));
         }
         String depName = truncate(r.getDepVarName(), 12);
+        String ratio = r.getExtraLabel("eform");
         sb.append(String.format(Locale.US,
-                "%12s | Coefficient  Std. err. %6s    %-8s [95%% conf. interval]%n",
-                depName, statLabel, pLabel));
+                "%12s | %11s  Std. err. %6s    %-8s [95%% conf. interval]%n",
+                depName, ratio.isEmpty() ? "Coefficient" : ratio, statLabel, pLabel));
         sb.append(TABLE_SPLIT).append('\n');
 
         double[] b = r.getCoefficients();
@@ -177,6 +199,14 @@ public final class AdvancedOutputFormatter {
         double[] p = r.getPValues();
         double[] lo = r.getCiLow();
         double[] hi = r.getCiHigh();
+        if (!ratio.isEmpty()) {
+            // Ratios are the exponents; the test and its p-value stay those of the coefficient.
+            b = exp(b);
+            se = se.clone();
+            for (int i = 0; i < se.length; i++) se[i] *= b[i];
+            lo = exp(lo);
+            hi = exp(hi);
+        }
 
         List<DesignMatrix.CoefRow> layout = r.getLayout();
         if (layout != null && !layout.isEmpty()) {
@@ -185,7 +215,7 @@ public final class AdvancedOutputFormatter {
                     sb.append(String.format(Locale.US, "%12s |%n", truncate(row.label, 12)));
                 } else if (row.isBase) {
                     sb.append(String.format(Locale.US, "%12s | %11s %10s %7s   %6s    %10s  %10s%n",
-                            truncate(row.label, 12), "0", "(base)", "", "", "", ""));
+                            truncate(row.label, 12), ratio.isEmpty() ? "0" : "1", "(base)", "", "", "", ""));
                 } else {
                     int i = row.betaIndex;
                     sb.append(coefficientLine(truncate(row.label, 12), b[i], se[i], t[i], p[i], lo[i], hi[i]));

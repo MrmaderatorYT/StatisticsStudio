@@ -482,7 +482,8 @@ public class AutocompleteEngineTest {
         assertEquals("graph twoway", at("graph tw").variant().full().substring(0, 12));
         // A word that starts no subcommand gets no hint at all.
         assertNull(ghost("graph zz"));
-        assertEquals(Arrays.asList("bar", "hbar", "pie", "matrix", "twoway", "export"), labels("graph "));
+        assertEquals(Arrays.asList("bar", "hbar", "box", "hbox", "violin", "pyramid", "heatmap", "pie",
+                "matrix", "twoway", "export"), labels("graph "));
         assertTrue(ghost("irf t").text.startsWith("able "));
     }
 
@@ -499,9 +500,9 @@ public class AutocompleteEngineTest {
         String line = "egen x = mean(price), ";
         assertEquals("Compute the statistic separately within each group.", find(line, "by").documentation);
         engine.setUkrainian(true);
-        assertEquals("Обчислити окремо для кожної групи.", find(line, "by").documentation);
+        assertEquals("Обчислити статистику окремо в кожній групі.", find(line, "by").documentation);
         ParameterInfo info = engine.parameterInfo("egen x = mean(price), by(", 25);
-        assertEquals("by(varlist) \u2014 Обчислити окремо для кожної групи.", info.optionNote);
+        assertEquals("by(varlist) \u2014 Обчислити статистику окремо в кожній групі.", info.optionNote);
         assertEquals("Стандартні похибки Губера/Вайта, стійкі до гетероскедастичності.",
                 find("regress price mpg, ", "robust").documentation);
     }

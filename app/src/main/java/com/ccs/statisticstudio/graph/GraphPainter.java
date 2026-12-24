@@ -10,4 +10,12 @@ import java.io.Serializable;
  */
 public interface GraphPainter extends Serializable {
     void paint(GraphSpec spec, GraphSurface surface, GraphPalette palette, float width, float height);
+
+    /**
+     * Whether a wide, low strip would crush the graph: trees, grids of panels and planes
+     * need height to be read, a row of columns does not.
+     */
+    default boolean needsHeight() {
+        return false;
+    }
 }

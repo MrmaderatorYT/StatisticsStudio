@@ -262,6 +262,7 @@ public final class GettingStartedController {
             case AUTO: return R.string.gs_sample_auto;
             case CENSUS: return R.string.gs_sample_census;
             case NLSW_PANEL: return R.string.gs_sample_nlsw_panel;
+            case CLINIC: return R.string.gs_sample_clinic;
             case TSMACRO:
             default: return R.string.gs_sample_tsmacro;
         }

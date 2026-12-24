@@ -185,6 +185,8 @@ public final class HelpLauncher {
             case PANEL: return context.getString(R.string.help_cat_panel);
             case TIME_SERIES: return context.getString(R.string.help_cat_timeseries);
             case GRAPHS: return context.getString(R.string.help_cat_graphs);
+            case PATTERNS: return context.getString(R.string.help_cat_patterns);
+            case STUDIES: return context.getString(R.string.help_cat_studies);
             case POSTESTIMATION: return context.getString(R.string.help_cat_postestimation);
             case PROGRAMMING: return context.getString(R.string.help_cat_programming);
             case IMPORT_EXPORT:

@@ -26,6 +26,38 @@ public class GraphExportDialogStateTest {
         assertEquals(-1, GraphExportOptions.parseSideField(null));
     }
 
+    @Test
+    public void anyDpiInTheRangeCanBeTyped() {
+        for (int dpi : new int[]{36, 300, 500, 1024, 2400}) {
+            assertEquals(dpi, GraphExportOptions.parseDpiField(String.valueOf(dpi)));
+        }
+        assertEquals(-1, GraphExportOptions.parseDpiField("35"));
+        assertEquals(-1, GraphExportOptions.parseDpiField("2401"));
+        assertEquals(-1, GraphExportOptions.parseDpiField(""));
+        assertEquals(-1, GraphExportOptions.parseDpiField("300.5"));
+        assertEquals(-1, GraphExportOptions.parseDpiField(null));
+    }
+
+    /** A new DPI keeps the printed size, and going back gives the original pixels. */
+    @Test
+    public void newDpiKeepsThePrintedSize() {
+        assertEquals(3200, GraphExportOptions.sideAtDpi(1920, 300, 500));
+        assertEquals(2000, GraphExportOptions.sideAtDpi(1200, 300, 500));
+        assertEquals(6554, GraphExportOptions.sideAtDpi(1920, 300, 1024));
+        assertEquals(1920, GraphExportOptions.sideAtDpi(1920, 300, 300));
+        // Out of range is reported to the caller rather than silently clamped.
+        assertEquals(15360, GraphExportOptions.sideAtDpi(1920, 300, 2400));
+        assertFalse(GraphExportOptions.isValidSide(15360));
+        assertTrue(GraphExportOptions.isValidSide(8000));
+    }
+
+    @Test
+    public void typedDpiSurvivesSaveAndRestore() {
+        GraphExportOptions o = new GraphExportOptions();
+        o.dpi = 1024;
+        assertEquals(1024, GraphExportOptions.parse(o.serialize(), null).dpi);
+    }
+
     /**
      * Width field 1920 -> 192 -> 19: the options keep 192 (last valid) while the field shows
      * 19. A later preview or layout pass must not re-enable the actions for that stale size.

@@ -240,7 +240,7 @@ public final class GraphRenderer {
     }
 
     private static void drawLayer(GraphLayer layer, GraphSurface s, GraphPalette p, Frame f) {
-        int color = p.seriesColor(layer.getColorIndex());
+        int color = layerColor(layer, p);
         float lw = layer.getLineWidth() * lineScale(p);
 
         // The band goes down first so the fit line remains readable on top of it.
@@ -278,6 +278,10 @@ public final class GraphRenderer {
             default:
                 drawMarkers(layer, s, color, f);
         }
+    }
+
+    static int layerColor(GraphLayer layer, GraphPalette p) {
+        return layer.isGrouped() ? p.groupColor(layer.getColorIndex()) : p.seriesColor(layer.getColorIndex());
     }
 
     private static void drawMarkers(GraphLayer layer, GraphSurface s, int color, Frame f) {
@@ -467,7 +471,7 @@ public final class GraphRenderer {
 
     private static void drawLegendEntry(GraphLayer layer, GraphSurface s, GraphPalette p,
                                         float x, float y, float swatch, float size, float fs) {
-        int color = p.seriesColor(layer.getColorIndex());
+        int color = layerColor(layer, p);
         if (layer.getKind().isFit() || layer.getKind() == GraphLayer.Kind.LINE) {
             s.line(x, y - 6f * fs, x + swatch, y - 6f * fs, color, 3f * lineScale(p), false);
         } else {

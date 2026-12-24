@@ -109,6 +109,16 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
         notifyDataSetChanged();
     }
 
+    /** How many fixed-width characters fit across a card in a list {@code listWidth} pixels wide. */
+    public int textColumns(Context ctx, int listWidth) {
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setTypeface(android.graphics.Typeface.MONOSPACE);
+        paint.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
+                monoTextSize, ctx.getResources().getDisplayMetrics()));
+        float inside = listWidth - 2f * ctx.getResources().getDimension(R.dimen.space_3);
+        return (int) Math.floor(inside / paint.measureText("0") + 0.01f);
+    }
+
     public float getMonoTextSize() {
         return monoTextSize;
     }
@@ -144,6 +154,7 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
             actions = itemView.findViewById(R.id.groupEntryActions);
             actionsScroll = itemView.findViewById(R.id.scrollEntryActions);
             graph = itemView.findViewById(R.id.containerEntryGraph);
+            com.ccs.statisticstudio.ui.InputUtils.applyHandPointer(graph);
         }
 
         void bind(ConsoleEntry entry) {
@@ -216,7 +227,7 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
                 return;
             }
 
-            View plot = null;
+            com.ccs.statisticstudio.ui.MultiLayerChartView plot = null;
             if (entry.getGraphSpec() != null) {
                 com.ccs.statisticstudio.ui.MultiLayerChartView chart =
                         new com.ccs.statisticstudio.ui.MultiLayerChartView(ctx);
@@ -235,11 +246,18 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
                 graph.setVisibility(View.GONE);
                 return;
             }
-            // The inline plot is a preview, so it must not swallow the scroll gesture.
+            // The inline plot is a preview: touches belong to the card, which scrolls with
+            // the list and opens the full viewer.
+            plot.setInteractive(false);
             plot.setClickable(false);
             plot.setFocusable(false);
             graph.addView(plot, new android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            com.ccs.statisticstudio.graph.GraphPainter painter = entry.getGraphSpec() == null ? null
+                    : entry.getGraphSpec().getPainter();
+            // Cards are recycled, so the ordinary height is set as well as the tall one.
+            graph.getLayoutParams().height = ctx.getResources().getDimensionPixelSize(
+                    painter != null && painter.needsHeight() ? R.dimen.console_graph_tall : R.dimen.console_graph);
             graph.setVisibility(View.VISIBLE);
             graph.setOnClickListener(v -> listener.onOpenGraph(entry));
         }

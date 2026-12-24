@@ -30,6 +30,11 @@
 
     <!-- Component metrics -->
     <dimen name="touch_target">44dp</dimen>
+
+    <!-- Graphs in the console: ordinary ones, and those that need height to be read
+         (trees, panels, heat maps, prediction regions). -->
+    <dimen name="console_graph">200dp</dimen>
+    <dimen name="console_graph_tall">340dp</dimen>
     <dimen name="radius_card">16dp</dimen>
     <dimen name="radius_control">20dp</dimen>
     <dimen name="radius_sheet">28dp</dimen>

@@ -12,8 +12,12 @@ final class GraphHelp {
 
     static void register(Map<String, AdvancedHelp.Page> pages) {
         pages.put("graph", new AdvancedHelp.Page(
-                "Bar, pie and matrix graphs; graph export",
-                "graph bar|hbar [(stat)] varlist [, over(var) options]\n"
+                "Bars, boxes, violins, pyramids, heat maps; export",
+                "graph bar|hbar [(stat)] varlist [, over(var) [over(var2)] stack percent]\n"
+                        + "graph box|hbox varlist [, over(var)]\n"
+                        + "graph violin varlist [, over(var)]\n"
+                        + "graph pyramid var [totalvar], over(var) [bins(#) percent]\n"
+                        + "graph heatmap [varlist] [, half listwise]\n"
                         + "graph pie [varlist] [, over(var)]\n"
                         + "graph matrix varlist [, half]\n"
                         + "graph twoway ...\n"
@@ -24,6 +28,13 @@ final class GraphHelp {
                         + "variable within the groups of over(). The statistic is mean by default; "
                         + "(sum), (count), (median), (min), (max), (sd) and (p#) are also allowed. "
                         + "Without variables, bars show the percentage of observations in each group. "
+                        + "With two over() options the first gives the colours and the second the "
+                        + "places along the axis; stack puts the colours on top of each other.\n\n"
+                        + "graph box draws box plots and graph violin the whole shape of each group. "
+                        + "graph pyramid sets two groups back to back, one growing left and the other "
+                        + "right; over() must have exactly two groups. graph heatmap colours the "
+                        + "correlation of every pair of variables. by() repeats a bar, box or violin "
+                        + "graph in a panel for each group.\n\n"
                         + "graph pie draws slices proportional to the sum of each variable, or to the "
                         + "sum (or count, with no variable) within over() groups. graph matrix draws a "
                         + "scatter-plot matrix.\n\n"
@@ -36,11 +47,19 @@ final class GraphHelp {
                         + "Defaults come from the graph rendering settings, on a white background. "
                         + "The Download button on any graph opens the same options with a live preview.",
                 new String[]{
-                        "over(varname) - Groups for bars or pie slices.",
-                        "half - Lower triangle only (graph matrix).",
+                        "over(varname) - Groups for bars, boxes, violins or pie slices.",
+                        "by(varname) - A panel for each group, all on equal axes.",
+                        "stack - Bars of the groups on top of each other.",
+                        "percent - Each bar, or each side of a pyramid, adds up to 100.",
+                        "bins(#) - Number of age-like classes in a pyramid (default about 12).",
+                        "half - Lower triangle only (graph matrix, graph heatmap).",
+                        "listwise - Correlations from observations complete in all variables.",
                         "width(#), height(#) - Export size in pixels, 100 to 8000; one alone keeps 8:5.",
                         "scale(#) - Text and line scale of the export; by default it grows with the size.",
-                        "dpi(#) - Print resolution stored in a PNG and used for the PDF page size.",
+                        "dpi(#) - Print resolution, any value from 36 to 2400. Without width() and height() "
+                                + "a PNG gets the pixels a 6.4 x 4 inch figure needs: 300 gives 1920x1200, 500 gives "
+                                + "3200x2000, 1024 gives 6554x4096 (up to 1250). With them the pixels stay as "
+                                + "given and dpi() is only stored in the file. In a PDF it sets the page size.",
                         "background(none|white|theme|#RRGGBB) - Canvas fill; none is transparent.",
                         "scheme(name) - default, s2color, okabeito (colour-blind safe), grayscale, mono.",
                         "linewidth(#), fontscale(#) - Multipliers for lines and text.",
@@ -52,15 +71,22 @@ final class GraphHelp {
                         "graph bar price, over(foreign)",
                         "graph bar (sum) weight (mean) price, over(rep78)",
                         "graph hbar (count) mpg, over(rep78)",
+                        "graph bar, over(foreign) over(rep78) stack percent",
+                        "graph box price, over(rep78)",
+                        "graph violin mpg, over(foreign)",
+                        "graph pyramid mpg, over(foreign)",
+                        "graph heatmap price mpg weight length",
                         "graph pie, over(rep78)",
                         "graph matrix price mpg weight, half",
                         "graph export fig.png, width(1920) background(none) replace",
+                        "graph export fig.png, dpi(500) replace",
                         "graph export fig.svg, scheme(okabeito) replace",
                         "graph export fig.pdf, dpi(300) replace"}));
 
         pages.put("kdensity", new AdvancedHelp.Page(
                 "Univariate kernel density estimation",
-                "kdensity varname [if] [in] [, kernel(name) bwidth(#) n(#) normal]",
+                "kdensity varname [if] [in] [, kernel(name) bwidth(#) n(#) normal\n"
+                        + "    over(varname) by(varname)]",
                 "Draws a kernel density estimate evaluated at n equally spaced points over the "
                         + "range of the variable. The default bandwidth is Stata's optimal width "
                         + "0.9 m n^(-1/5), m = min(sd, IQR/1.349). Stores r(bwidth), r(n), r(kernel).",
@@ -69,8 +95,11 @@ final class GraphHelp {
                         "bwidth(#) - Half-width of the kernel.",
                         "n(#) - Number of evaluation points (default min(N, 50)).",
                         "normal - Overlay a normal density with the sample mean and sd.",
+                        "over(varname) - A curve for each group.",
+                        "by(varname) - A panel for each group, all on equal axes.",
                         COMMON},
-                new String[]{"kdensity price", "kdensity mpg, kernel(gaussian) bwidth(2) normal"}));
+                new String[]{"kdensity price", "kdensity mpg, kernel(gaussian) bwidth(2) normal",
+                        "kdensity price, over(foreign)"}));
 
         pages.put("qnorm", new AdvancedHelp.Page(
                 "Quantile-normal plot",

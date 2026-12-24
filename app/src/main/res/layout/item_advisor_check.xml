@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/space_2">
+
+    <!-- The text beside it says the same in words for a screen reader. -->
+    <TextView
+        android:id="@+id/tvAdvisorMark"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:importantForAccessibility="no"
+        android:textSize="@dimen/text_body"
+        tools:text="✓"
+        tools:textColor="?attr/colorPrimary" />
+
+    <TextView
+        android:id="@+id/tvAdvisorCheck"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="@dimen/text_control"
+        tools:text="Both groups are large enough." />
+</LinearLayout>

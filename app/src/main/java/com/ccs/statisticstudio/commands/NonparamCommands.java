@@ -2,6 +2,7 @@ package com.ccs.statisticstudio.commands;
 
 import com.ccs.statisticstudio.engine.Distributions;
 import com.ccs.statisticstudio.engine.Nonparametric;
+import com.ccs.statisticstudio.engine.Resampling;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
 import com.ccs.statisticstudio.model.StatMissingValue;
@@ -67,14 +68,14 @@ public final class NonparamCommands {
         return df;
     }
 
-    private static Series numeric(DataFrame df, String name) {
+    static Series numeric(DataFrame df, String name) {
         if (!df.hasColumn(name)) throw new CmdError("variable " + name + " not found\nr(111);");
         Series s = df.getColumn(name);
         if (!s.isNumeric()) throw new CmdError(name + ": string variable not allowed\nr(109);");
         return s;
     }
 
-    private static boolean miss(double v) {
+    static boolean miss(double v) {
         return Double.isNaN(v) || StatMissingValue.isMissing(v);
     }
 
@@ -85,12 +86,12 @@ public final class NonparamCommands {
     }
 
     /** Groups of {@code byVar}, in sort order: key label -> row indexes. */
-    private static final class Groups {
+    static final class Groups {
         final List<String> labels = new ArrayList<>();
         final List<List<Integer>> rows = new ArrayList<>();
     }
 
-    private static Groups groups(DataFrame df, String byVar, String valueVar) {
+    static Groups groups(DataFrame df, String byVar, String valueVar) {
         if (!df.hasColumn(byVar)) throw new CmdError("variable " + byVar + " not found\nr(111);");
         Series g = df.getColumn(byVar);
         Series v = valueVar == null ? null : numeric(df, valueVar);
@@ -122,14 +123,14 @@ public final class NonparamCommands {
         return out;
     }
 
-    private static Groups twoGroups(DataFrame df, String byVar, String valueVar) {
+    static Groups twoGroups(DataFrame df, String byVar, String valueVar) {
         Groups g = groups(df, byVar, valueVar);
         if (g.labels.size() > 2) throw new CmdError("more than 2 groups found, only 2 allowed\nr(420);");
         if (g.labels.size() < 2) throw new CmdError("1 group found, 2 required\nr(420);");
         return g;
     }
 
-    private static double[] values(Series s, List<Integer> rows) {
+    static double[] values(Series s, List<Integer> rows) {
         List<Double> l = new ArrayList<>();
         for (int i : rows) {
             double d = s.getDouble(i);
@@ -175,7 +176,7 @@ public final class NonparamCommands {
         return s.trim();
     }
 
-    private static double parseNumber(String s, ExecutionContext ctx) {
+    static double parseNumber(String s, ExecutionContext ctx) {
         try {
             return Double.parseDouble(s.trim());
         } catch (NumberFormatException e) {
@@ -277,6 +278,9 @@ public final class NonparamCommands {
         ret.setR("sum_obs", r1);
         ret.setR("sum_exp", e1);
         ret.setR("porder", porder);
+        Explain.remember(ctx, new Finding(Finding.Kind.RANKS_TWO, cmd.getRawCommand()).with("var", var).with("by", by)
+                .with("group1", g.labels.get(0)).with("group2", g.labels.get(1))
+                .with("median1", median(a)).with("median2", median(b)).with("porder", porder).with("p", p));
     }
 
     private static String num(double v) {
@@ -365,6 +369,9 @@ public final class NonparamCommands {
         ret.setR("z", z);
         ret.setR("p", p);
         ret.setR("Var_a", vadj);
+        Explain.remember(ctx, new Finding(Finding.Kind.RANKS_PAIRED, cmd.getRawCommand()).with("var", var)
+                .with("other", eq[1]).with("n", n).with("npos", npos).with("nneg", nneg).with("median", median(d))
+                .with("rank", sp + sn > 0 ? (sp - sn) / (sp + sn) : 0).with("p", p));
     }
 
     // =====================================================================
@@ -427,6 +434,51 @@ public final class NonparamCommands {
         ret.setR("chi2_adj", ht);
         ret.setR("p", p);
         ret.setR("p_adj", pt);
+        double[] medians = new double[k];
+        for (int j = 0; j < k; j++) medians[j] = median(vals.get(j));
+        // Epsilon-squared: the share of the variation in ranks that lies between the groups.
+        Explain.remember(ctx, manyGroups(Finding.Kind.RANKS_MANY, cmd, var, by, g.labels, medians)
+                .with("share", ht / (n - 1.0)).with("p", pt));
+    }
+
+    static double median(double[] values) {
+        double[] v = values.clone();
+        Arrays.sort(v);
+        return Resampling.percentile(v, 50);
+    }
+
+    /** The groups with the largest and the smallest {@code level}. */
+    static Finding manyGroups(Finding.Kind kind, ParsedCommand cmd, String var, String by, List<String> labels,
+                              double[] level) {
+        int top = 0;
+        int bottom = 0;
+        for (int j = 1; j < level.length; j++) {
+            if (level[j] > level[top]) top = j;
+            if (level[j] < level[bottom]) bottom = j;
+        }
+        return new Finding(kind, cmd.getRawCommand()).with("var", var).with("by", by).with("groups", level.length)
+                .with("top", labels.get(top)).with("topValue", level[top])
+                .with("bottom", labels.get(bottom)).with("bottomValue", level[bottom]);
+    }
+
+    /** Remembers the strongest pair of a correlation matrix. */
+    static void rememberCorrelation(ExecutionContext ctx, ParsedCommand cmd, List<String> vars, double[][] r,
+                                    double[][] p, boolean ranks) {
+        int a = -1;
+        int b = -1;
+        for (int i = 0; i < r.length; i++) {
+            for (int j = 0; j < i; j++) {
+                if (Double.isNaN(r[i][j])) continue;
+                if (a < 0 || Math.abs(r[i][j]) > Math.abs(r[a][b])) {
+                    a = i;
+                    b = j;
+                }
+            }
+        }
+        if (a < 0) return;
+        Explain.remember(ctx, new Finding(Finding.Kind.CORRELATION, cmd.getRawCommand())
+                .with("a", vars.get(b)).with("b", vars.get(a)).with("r", r[a][b]).with("p", p[a][b])
+                .with("pairs", vars.size() * (vars.size() - 1) / 2.0).with("method", ranks ? "ranks" : "line"));
     }
 
     // =====================================================================
@@ -484,6 +536,8 @@ public final class NonparamCommands {
             ret.setR("N", n);
             ret.setR("rho", r[0]);
             ret.setR("p", r[1]);
+            rememberCorrelation(ctx, cmd, vars, new double[][]{{1, r[0]}, {r[0], 1}},
+                    new double[][]{{0, r[1]}, {r[1], 0}}, true);
             return;
         }
         String stats = cmd.getOptionValue("stats");
@@ -538,6 +592,7 @@ public final class NonparamCommands {
         ret.setRMatrix("Rho", rho);
         ret.setRMatrix("P", pv);
         ret.setRMatrix("Nobs", nn);
+        rememberCorrelation(ctx, cmd, vars, rho, pv, true);
     }
 
     private static void ktau(ParsedCommand cmd, ExecutionContext ctx) {
@@ -545,6 +600,8 @@ public final class NonparamCommands {
         List<String> vars = corrVars(cmd, df);
         StringBuilder sb = new StringBuilder();
         ReturnContext ret = returns(ctx);
+        double[][] tau = new double[vars.size()][vars.size()];
+        double[][] pv = new double[vars.size()][vars.size()];
         for (int i = 0; i < vars.size(); i++) {
             for (int j = i + 1; j < vars.size(); j++) {
                 double[][] xy = pairData(df, vars.get(i), vars.get(j), null);
@@ -567,9 +624,12 @@ public final class NonparamCommands {
                 ret.setR("score", k[0]);
                 ret.setR("se_score", k[3]);
                 ret.setR("p", p);
+                tau[j][i] = k[2];
+                pv[j][i] = p;
             }
         }
         ctx.log(sb.toString());
+        rememberCorrelation(ctx, cmd, vars, tau, pv, true);
     }
 
     // =====================================================================
@@ -732,6 +792,8 @@ public final class NonparamCommands {
             ret.setR("V", w[1]);
             ret.setR("z", w[2]);
             ret.setR("p", w[3]);
+            Explain.remember(ctx, new Finding(Finding.Kind.NORMALITY, cmd.getRawCommand()).with("var", v).with("n", n)
+                    .with("w", w[0]).with("p", w[3]));
         }
         ctx.log(sb.toString());
     }
@@ -753,13 +815,13 @@ public final class NonparamCommands {
         return new double[]{n, k / n};
     }
 
-    private static List<Integer> allRows(DataFrame df) {
+    static List<Integer> allRows(DataFrame df) {
         List<Integer> r = new ArrayList<>();
         for (int i = 0; i < df.getRowCount(); i++) r.add(i);
         return r;
     }
 
-    private static double level(ParsedCommand cmd) {
+    static double level(ParsedCommand cmd) {
         String l = cmd.getOptionValue("level");
         if (l == null) return 95;
         try {
@@ -809,6 +871,9 @@ public final class NonparamCommands {
             ret.setR("p_l", Distributions.normal(z));
             ret.setR("p_u", 1 - Distributions.normal(z));
             ctx.log(sb.toString());
+            Explain.remember(ctx, new Finding(Finding.Kind.PROPORTIONS, cmd.getRawCommand()).with("p1", p).with("p2", p0)
+                    .with("low", p - zc * se).with("high", p + zc * se).with("level", lvl / 100)
+                    .with("p", 2 * (1 - Distributions.normal(Math.abs(z)))));
             return;
         }
         double n1, p1, n2, p2;
@@ -869,9 +934,15 @@ public final class NonparamCommands {
         ret.setR("p", 2 * (1 - Distributions.normal(Math.abs(z))));
         ret.setR("p_l", Distributions.normal(z));
         ret.setR("p_u", 1 - Distributions.normal(z));
+        // The difference is told as larger minus smaller, so its limits are turned the same way.
+        double sign = diff < 0 ? -1 : 1;
+        Explain.remember(ctx, new Finding(Finding.Kind.PROPORTIONS, cmd.getRawCommand()).with("by", by == null ? "" : by)
+                .with("group1", l1).with("group2", l2).with("p1", p1).with("p2", p2)
+                .with("low", sign * diff - zc * seD).with("high", sign * diff + zc * seD).with("level", lvl / 100)
+                .with("p", 2 * (1 - Distributions.normal(Math.abs(z)))));
     }
 
-    private static String fmtLevel(double lvl) {
+    static String fmtLevel(double lvl) {
         return lvl == Math.rint(lvl) ? String.valueOf((int) lvl) : String.valueOf(lvl);
     }
 
@@ -1032,29 +1103,90 @@ public final class NonparamCommands {
         return true;
     }
 
-    private static void renderTable(ParsedCommand cmd, ExecutionContext ctx, String rv, String cv) {
-        DataFrame df = data(ctx);
-        if (!df.hasColumn(rv)) throw new CmdError("variable " + rv + " not found\nr(111);");
-        if (!df.hasColumn(cv)) throw new CmdError("variable " + cv + " not found\nr(111);");
+    /** Counts of the observations by the values of two variables. */
+    static final class Table {
+        List<String> rows;
+        List<String> cols;
+        long[][] counts;
+        int n;
+    }
+
+    static Table crosstab(DataFrame df, String rv, String cv) {
         Groups rowsG = groups(df, rv, null);
         Groups colsG = groups(df, cv, null);
-        int r = rowsG.labels.size(), c = colsG.labels.size();
-        if (r == 0 || c == 0) throw new CmdError("no observations\nr(2000);");
         int[] rowOf = new int[df.getRowCount()];
         int[] colOf = new int[df.getRowCount()];
         Arrays.fill(rowOf, -1);
         Arrays.fill(colOf, -1);
-        for (int i = 0; i < r; i++) for (int row : rowsG.rows.get(i)) rowOf[row] = i;
-        for (int j = 0; j < c; j++) for (int row : colsG.rows.get(j)) colOf[row] = j;
-        long[][] t = new long[r][c];
-        long n = 0;
+        for (int i = 0; i < rowsG.rows.size(); i++) for (int row : rowsG.rows.get(i)) rowOf[row] = i;
+        for (int j = 0; j < colsG.rows.size(); j++) for (int row : colsG.rows.get(j)) colOf[row] = j;
+        Table t = new Table();
+        t.rows = rowsG.labels;
+        t.cols = colsG.labels;
+        t.counts = new long[rowsG.labels.size()][colsG.labels.size()];
         for (int k = 0; k < df.getRowCount(); k++) {
             if (rowOf[k] >= 0 && colOf[k] >= 0) {
-                t[rowOf[k]][colOf[k]]++;
-                n++;
+                t.counts[rowOf[k]][colOf[k]]++;
+                t.n++;
             }
         }
-        if (n == 0) throw new CmdError("no observations\nr(2000);");
+        if (t.n == 0) throw new CmdError("no observations\nr(2000);");
+        dropEmpty(t);
+        return t;
+    }
+
+    /** Removes values that only occur where the other variable is missing. */
+    private static void dropEmpty(Table t) {
+        List<String> rows = new ArrayList<>();
+        List<long[]> kept = new ArrayList<>();
+        long[] columnSum = new long[t.cols.size()];
+        for (int i = 0; i < t.counts.length; i++) {
+            long sum = 0;
+            for (int j = 0; j < columnSum.length; j++) {
+                sum += t.counts[i][j];
+                columnSum[j] += t.counts[i][j];
+            }
+            if (sum == 0) continue;
+            rows.add(t.rows.get(i));
+            kept.add(t.counts[i]);
+        }
+        List<String> cols = new ArrayList<>();
+        for (int j = 0; j < columnSum.length; j++) if (columnSum[j] > 0) cols.add(t.cols.get(j));
+        long[][] counts = new long[kept.size()][cols.size()];
+        for (int i = 0; i < counts.length; i++) {
+            int to = 0;
+            for (int j = 0; j < columnSum.length; j++) if (columnSum[j] > 0) counts[i][to++] = kept.get(i)[j];
+        }
+        t.rows = rows;
+        t.cols = cols;
+        t.counts = counts;
+    }
+
+    /** Keeps a two-way table for {@code explain}; {@code p} is NaN when no test was asked for. */
+    static void rememberTable(ParsedCommand cmd, ExecutionContext ctx, Table table, double p, boolean exact) {
+        long[][] t = table.counts;
+        int r = table.rows.size();
+        int c = table.cols.size();
+        if (r < 2 || c < 2) return;
+        double smallest = Double.MAX_VALUE;
+        for (double[] line : Nonparametric.expected(t)) for (double v : line) smallest = Math.min(smallest, v);
+        Finding f = new Finding(Finding.Kind.TABLE, cmd.getRawCommand()).with("row", cmd.getVarList().get(0))
+                .with("col", cmd.getVarList().get(1)).with("n", table.n).with("rows", r).with("cols", c)
+                .with("v", Math.abs(Nonparametric.cramersV(t))).with("p", p)
+                .with("smallest", smallest).with("exact", exact ? 1 : 0);
+        if (r == 2 && c == 2) {
+            f.with("risk1", (double) t[0][1] / (t[0][0] + t[0][1])).with("risk2", (double) t[1][1] / (t[1][0] + t[1][1]))
+                    .with("row1", table.rows.get(0)).with("row2", table.rows.get(1)).with("event", table.cols.get(1));
+        }
+        Explain.remember(ctx, f);
+    }
+
+    private static void renderTable(ParsedCommand cmd, ExecutionContext ctx, String rv, String cv) {
+        DataFrame df = data(ctx);
+        Table table = crosstab(df, rv, cv);
+        int r = table.rows.size(), c = table.cols.size();
+        long[][] t = table.counts;
+        long n = table.n;
         boolean showExp = cmd.hasOption("expected") || cmd.hasOption("exp");
         double[][] e = Nonparametric.expected(t);
         long[] rs = new long[r], cs = new long[c];
@@ -1067,11 +1199,11 @@ public final class NonparamCommands {
         if (showExp) sb.append("+--------------------+\n| Key                |\n|--------------------|\n|     frequency      |\n| expected frequency |\n+--------------------+\n\n");
         sb.append(String.format(Locale.US, "%s |%s\n", label("", 12), centre(cv, 11 * c)));
         sb.append(label(rv, 12)).append(" |");
-        for (String l : colsG.labels) sb.append(label(l, 10)).append(' ');
+        for (String l : table.cols) sb.append(label(l, 10)).append(' ');
         sb.append("|     Total\n");
         sb.append("-------------+").append(repeat('-', 11 * c)).append("+----------\n");
         for (int i = 0; i < r; i++) {
-            sb.append(label(rowsG.labels.get(i), 12)).append(" |");
+            sb.append(label(table.rows.get(i), 12)).append(" |");
             for (int j = 0; j < c; j++) sb.append(String.format(Locale.US, "%10d ", t[i][j]));
             sb.append(String.format(Locale.US, "|%10d\n", rs[i]));
             if (showExp) {
@@ -1098,6 +1230,7 @@ public final class NonparamCommands {
         ret.setR("c", c);
         int dfree = (r - 1) * (c - 1);
         boolean degenerate = r < 2 || c < 2;
+        double pTest = Double.NaN;
         if (cmd.hasOption("chi2")) {
             if (degenerate) sb.append("          Pearson chi2 not computed (table has one row or column)\n");
             else {
@@ -1106,6 +1239,7 @@ public final class NonparamCommands {
                 sb.append(String.format(Locale.US, "          Pearson chi2(%d) = %9.4f   Pr = %5.3f\n", dfree, chi, p));
                 ret.setR("chi2", chi);
                 ret.setR("p", p);
+                pTest = p;
             }
         }
         if (cmd.hasOption("lrchi2") && !degenerate) {
@@ -1114,6 +1248,7 @@ public final class NonparamCommands {
             sb.append(String.format(Locale.US, " likelihood-ratio chi2(%d) = %9.4f   Pr = %5.3f\n", dfree, lr, p));
             ret.setR("chi2_lr", lr);
             ret.setR("p_lr", p);
+            if (Double.isNaN(pTest)) pTest = p;
         }
         if (cmd.hasOption("v") && !degenerate) {
             double v = Nonparametric.cramersV(t);
@@ -1132,8 +1267,10 @@ public final class NonparamCommands {
                 sb.append(String.format(Locale.US, "\n           Fisher's exact =                 %5.3f\n", fp[0]));
             }
             ret.setR("p_exact", fp[0]);
+            pTest = fp[0];
         }
         ctx.log(sb.toString());
+        rememberTable(cmd, ctx, table, pTest, exact);
     }
 
     private static String repeat(char ch, int n) {

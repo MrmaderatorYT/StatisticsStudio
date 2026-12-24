@@ -134,4 +134,23 @@ public class TTestResult implements Serializable {
     public double getPTwo() { return pTwo; }
     public double getPUpper() { return pUpper; }
     public double getHypothesizedMean() { return hypothesizedMean; }
+
+    private double level = 0.95;
+    private boolean paired;
+
+    TTestResult withLevel(double level) {
+        this.level = level;
+        return this;
+    }
+
+    TTestResult asPaired() {
+        paired = true;
+        return this;
+    }
+
+    /** Confidence level of the intervals, e.g. 0.95. */
+    public double getLevel() { return level; }
+
+    /** Whether the two samples are the same subjects measured twice. */
+    public boolean isPaired() { return paired; }
 }

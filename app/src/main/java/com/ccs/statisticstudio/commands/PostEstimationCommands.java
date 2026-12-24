@@ -61,7 +61,69 @@ public final class PostEstimationCommands {
         context.setLastModelFit(fit);
         context.setLastRegressionResult(result);
         context.publishEstimation(result);
+        rememberModel(context, fit);
         return fit;
+    }
+
+    /** Keeps the terms with the smallest p-values for {@code explain}, at most four of them. */
+    private static void rememberModel(ExecutionContext context, ModelFit fit) {
+        RegressionResult r = fit.result;
+        boolean linear = fit.kind.equals("ols") || fit.kind.equals("areg") || fit.kind.equals("ivregress")
+                || fit.kind.equals("fe") || fit.kind.equals("re") || fit.kind.equals("be");
+        boolean count = fit.kind.equals("poisson") || fit.kind.equals("nbreg");
+        boolean ratio = count || fit.kind.equals("logit") || fit.kind.equals("mlogit") || fit.kind.equals("cox");
+        List<String[]> names = new ArrayList<>();
+        List<Integer> index = new ArrayList<>();
+        if (r.getLayout() != null) {
+            String variable = "";
+            String base = null;
+            for (com.ccs.statisticstudio.engine.DesignMatrix.CoefRow row : r.getLayout()) {
+                String label = row.label.trim();
+                if (row.isHeader) {
+                    variable = label;
+                    base = null;
+                } else if (row.isBase) {
+                    base = label;
+                } else if (row.betaIndex >= 0 && row.betaIndex < r.getIndepVarNames().size()) {
+                    // A term such as 2.region is one level of a factor, told against its base.
+                    String term = r.getIndepVarNames().get(row.betaIndex);
+                    boolean level = base != null && term.matches("[^.#:]+\\." + java.util.regex.Pattern.quote(variable));
+                    names.add(level ? new String[]{variable + " = " + label, variable + " = " + base}
+                            : new String[]{term, null});
+                    index.add(row.betaIndex);
+                }
+            }
+        } else {
+            for (int i = 0; i < r.getIndepVarNames().size(); i++) {
+                names.add(new String[]{r.getIndepVarNames().get(i), null});
+                index.add(i);
+            }
+        }
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < index.size(); i++) {
+            // Cut points and dispersion are part of the model but say nothing about a predictor.
+            boolean ancillary = names.get(i)[0].matches("(cut\\d+|/.*|lnalpha|alpha|sigma|(.*:)?_cons)");
+            if (!ancillary && r.getStdErrors()[index.get(i)] > 0) order.add(i);
+        }
+        order.sort(java.util.Comparator.comparingDouble(i -> r.getPValues()[index.get(i)]));
+        int shown = Math.min(4, order.size());
+        Finding f = new Finding(Finding.Kind.MODEL, context.getCurrentCommand())
+                .with("outcome", fit.depVar)
+                .with("model", linear ? "linear" : count ? "count" : fit.kind)
+                .with("terms", shown).with("more", order.size() - shown).with("predictors", fit.terms.size())
+                .with("r2", r.getR2());
+        for (int k = 0; k < shown; k++) {
+            int i = order.get(k);
+            int at = index.get(i);
+            double b = r.getCoefficients()[at];
+            double low = r.getCiLow()[at];
+            double high = r.getCiHigh()[at];
+            f.with("name" + k, names.get(i)[0]).with("p" + k, r.getPValues()[at])
+                    .with("b" + k, ratio ? Math.exp(b) : b)
+                    .with("low" + k, ratio ? Math.exp(low) : low).with("high" + k, ratio ? Math.exp(high) : high);
+            if (names.get(i)[1] != null) f.with("base" + k, names.get(i)[1]);
+        }
+        Explain.remember(context, f);
     }
 
     private static ModelFit requireFit(ExecutionContext context) {
@@ -164,6 +226,7 @@ public final class PostEstimationCommands {
                 }
                 return "Pr(" + fit.depVar + ")";
             case COUNT: return "Predicted number of " + fit.depVar;
+            case HR: return "Predicted hazard ratio";
             case RESIDUALS: return "Residuals";
             case STDP: return "S.E. of linear prediction";
             case LEVERAGE: return "Leverage";
@@ -546,10 +609,19 @@ public final class PostEstimationCommands {
                 storeChiSquare(context, test);
                 return;
             }
+            case "classification":
+            case "class":
+            case "clas":
+                RocCommands.classification(cmd, context);
+                return;
+            case "phtest":
+            case "concordance":
+                SurvivalCommands.estat(sub, cmd, context);
+                return;
             default:
                 context.error("unknown estat subcommand '" + sub
                         + "'. Use: ic, vce, summarize, hettest, ovtest, vif, imtest, "
-                        + "dwatson, bgodfrey, archlm\nr(198);");
+                        + "dwatson, bgodfrey, archlm, classification, phtest, concordance\nr(198);");
         }
     }
 

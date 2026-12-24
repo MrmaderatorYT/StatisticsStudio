@@ -147,7 +147,13 @@ final class AdvancedHelpUkOptions {
         AdvancedHelpUk.registerOptions("estat",
                 "ic - Інформаційні критерії Акаїке та Шварца для порівняння невкладених моделей.",
                 "vce - Оцінена коваріаційна матриця коефіцієнтів.",
-                "summarize - Описові статистики за вибіркою оцінювання, а не за всім набором даних.");
+                "summarize - Описові статистики за вибіркою оцінювання, а не за всім набором даних.",
+                "classification - Після logit, probit, dtree чи svm: влучання, помилки, чутливість і специфічність.",
+                "cutoff(#) - Імовірність, з якої classification оголошує подію (типово 0.5).",
+                "phtest - Після stcox: чи не змінюються відношення ризиків із часом.",
+                "rank - Для phtest: черговість подій замість часу.",
+                "log - Для phtest: логарифм часу.",
+                "concordance - Після stcox: як часто модель правильно впорядковує двох людей.");
         AdvancedHelpUk.registerOptions("merge",
                 "nogenerate - Не створювати змінну _merge.",
                 "generate(newvar) - Дати змінній походження іншу назву, ніж _merge.",
@@ -264,12 +270,91 @@ final class AdvancedHelpUkOptions {
                 "style(name) - Стиль абзацу.",
                 "bold italic underline - Форматування символів тексту.",
                 "replace - Перезаписати наявний файл.");
+        AdvancedHelpUk.registerOptions("scatter",
+                "over(varname) - Свій колір для кожної групи.",
+                "by(varname) - Окрема панель для кожної групи, осі однакові.",
+                "lfit - Разом з over(): лінія для кожної групи.",
+                "nofit - Без підібраної лінії.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("histogram",
+                "bins(#) - Кількість стовпчиків (за замовчуванням 10).",
+                "percent - Відсотки замість кількостей.",
+                "density - Загальна площа стовпчиків дорівнює одиниці.",
+                "over(varname) - Накладені гістограми, свій колір для кожної групи.",
+                "by(varname) - Окрема панель для кожної групи, осі однакові.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("line",
+                "over(varname) - Лінія для кожної групи.",
+                "by(varname) - Окрема панель для кожної групи, осі однакові.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("box",
+                "over(varname) - Ящик для кожної групи.",
+                "by(varname) - Окрема панель для кожної групи, осі однакові.",
+                "horizontal - Ящики лежать на боці.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("dtree",
+                "maxdepth(#) - Найбільша кількість запитань поспіль, від 1 до 12 (за замовчуванням 3).",
+                "minsplit(#) - Скільки спостережень потрібно, щоб ділити групу (за замовчуванням 20).",
+                "minleaf(#) - Найменша кількість спостережень у листку (за замовчуванням 7).",
+                "cp(#) - Яке покращення має дати поділ, як частка загального (за замовчуванням 0.01).",
+                "class - Вважати результат групами.",
+                "regression - Вважати результат величиною; листки показують середні.",
+                "cv(#) - Точність за перехресною перевіркою на # частинах.",
+                "seed(#) - Випадковий поділ на частини; те саме число повторює результат.",
+                "generate(newvar) - Зберегти передбачення.",
+                "nograph - Лише таблиця.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("svm",
+                "kernel(name) - rbf (вигнута межа, за замовчуванням), linear або poly.",
+                "c(#) - Ціна помилки (за замовчуванням 1); більша точніше повторює вибірку.",
+                "gamma(#) - Дальність впливу спостереження; за замовчуванням 1 / кількість предикторів.",
+                "degree(#) - Степінь ядра poly (за замовчуванням 3).",
+                "cv(#) - Точність за перехресною перевіркою на # частинах.",
+                "seed(#) - Випадковий поділ на частини; те саме число повторює результат.",
+                "generate(newvar) - Зберегти передбачену групу.",
+                "bw - Сірі ділянки з білими й чорними точками, для друку.",
+                "nograph - Лише таблиця.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("regionplot",
+                "bw - Сірі ділянки з білими й чорними точками; лише для двох груп.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("cluster",
+                "k(#) - Кількість груп для kmeans, не більше 12.",
+                "standardize - Спершу звести кожну змінну до середнього 0 і відхилення 1.",
+                "groups(#) - Розрізати дерево на стільки груп і пофарбувати їх.",
+                "generate(newvar) - Зберегти номери груп.",
+                "labels(var) - Змінна з назвами спостережень для дендрограми.",
+                "cutnumber(#) - Показати лише # верхніх гілок (за замовчуванням 30).",
+                "seed(#) - Випадкові початкові точки; те саме число повторює результат.",
+                "nograph - Лише таблиця.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("pca",
+                "components(#) - Скільки компонент залишити (за замовчуванням усі).",
+                "covariance - Коваріації замість кореляцій, тож одиниці виміру мають значення.",
+                "generate(stub) - Зберегти оцінки компонент як stub1, stub2, ...");
+        AdvancedHelpUk.registerOptions("screeplot",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("scoreplot",
+                "over(varname) - Свій колір для кожної групи.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
+        AdvancedHelpUk.registerOptions("biplot",
+                "over(varname) - Свій колір для кожної групи.",
+                "covariance - Коваріації замість кореляцій.",
+                "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
         AdvancedHelpUk.registerOptions("graph",
-                "over(varname) - Групи для стовпців або секторів діаграми.",
-                "half - Лише нижній трикутник (graph matrix).",
+                "over(varname) - Групи для стовпців, ящиків, скрипок або секторів діаграми.",
+                "by(varname) - Окрема панель для кожної групи, осі однакові.",
+                "stack - Стовпчики груп один на одному.",
+                "percent - Кожен стовпчик або бік піраміди в сумі дає 100.",
+                "bins(#) - Кількість класів у піраміді (за замовчуванням близько 12).",
+                "half - Лише нижній трикутник (graph matrix, graph heatmap).",
+                "listwise - Кореляції лише за спостереженнями без пропусків у всіх змінних.",
                 "width(#), height(#) - Розмір експорту в пікселях, від 100 до 8000; якщо задано лише один, зберігається пропорція 8:5.",
                 "scale(#) - Масштаб тексту й ліній під час експорту; за замовчуванням зростає з розміром.",
-                "dpi(#) - Роздільність друку, що зберігається в PNG і визначає розмір сторінки PDF.",
+                "dpi(#) - Роздільність друку, будь-яке значення від 36 до 2400. Без width() і height() PNG "
+                        + "отримує стільки пікселів, скільки треба для фігури 6,4 × 4 дюйми: 300 дає 1920x1200, "
+                        + "500 — 3200x2000, 1024 — 6554x4096 (щонайбільше 1250). Якщо розмір задано, пікселі не "
+                        + "змінюються, а dpi() лише записується у файл. У PDF визначає розмір сторінки.",
                 "background(none|white|theme|#RRGGBB) - Заливка полотна; none означає прозорий фон.",
                 "scheme(name) - default, s2color, okabeito (безпечна для дальтоніків), grayscale, mono.",
                 "linewidth(#), fontscale(#) - Множники для ліній і тексту.",
@@ -282,6 +367,8 @@ final class AdvancedHelpUkOptions {
                 "bwidth(#) - Напівширина ядра.",
                 "n(#) - Кількість точок оцінювання (за замовчуванням min(N, 50)).",
                 "normal - Накласти нормальну щільність із вибірковими середнім і sd.",
+                "over(varname) - Крива для кожної групи.",
+                "by(varname) - Окрема панель для кожної групи, осі однакові.",
                 "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
         AdvancedHelpUk.registerOptions("qnorm",
                 "title(\"...\") subtitle() xtitle() ytitle() note() nolegend");
@@ -301,7 +388,8 @@ final class AdvancedHelpUkOptions {
                 "auto - 75 моделей автомобілів: price, mpg, weight, foreign та інші.",
                 "census - 50 штатів США: населення, медіанний вік, шлюби, розлучення.",
                 "nlsw_panel - 400 жінок x 5 хвиль: ln_wage, age, grade, tenure, union, south.",
-                "tsmacro - 120 кварталів: gdp, growth, inflation, interest.");
+                "tsmacro - 120 кварталів: gdp, growth, inflation, interest.",
+                "clinic - 240 пацієнтів: drug, bp_before, bp_after, marker, weeks, relapse.");
         AdvancedHelpUk.registerOptions("use",
                 "clear - Замінити дані в пам’яті, навіть якщо є незбережені зміни.");
         AdvancedHelpUk.registerOptions("save",
@@ -312,7 +400,10 @@ final class AdvancedHelpUkOptions {
                 "generate(newvar) - Назва числової змінної, яку буде створено (обов’язкова).");
         AdvancedHelpUk.registerOptions("ttest",
                 "by(groupvar) - Змінна, що поділяє вибірку на дві групи.",
-                "unequal - Тест Велча без припущення про рівність дисперсій.");
+                "unequal - Не припускати рівності дисперсій (ступені свободи за Саттертвейтом).",
+                "welch - Те саме зі ступенями свободи за формулою Велча.",
+                "unpaired - Дві змінні належать різним групам, а не тим самим об'єктам.",
+                "level(#) - Рівень довіри (типово 95).");
         AdvancedHelpUk.registerOptions("tsoperators",
                 "L#. - Лаг: значення на # періодів раніше.",
                 "F#. - Випередження: значення на # періодів пізніше.",

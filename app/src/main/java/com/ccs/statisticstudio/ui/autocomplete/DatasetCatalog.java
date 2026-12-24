@@ -17,6 +17,8 @@ public final class DatasetCatalog {
         KNOWN.put("auto", new String[]{"1978 Automobile Data", "Дані про автомобілі 1978 року"});
         KNOWN.put("census", new String[]{"1980 Census Data by State", "Дані перепису 1980 року за штатами"});
         KNOWN.put("tsmacro", new String[]{"Quarterly macroeconomic time series", "Квартальні макроекономічні часові ряди"});
+        KNOWN.put("clinic", new String[]{"Synthetic trial: 240 patients, time to relapse",
+                "Синтетичне випробування: 240 пацієнтів, час до рецидиву"});
         KNOWN.put("nlsw_panel", new String[]{"Panel of young women's wages", "Панель заробітків молодих жінок"});
     }
 

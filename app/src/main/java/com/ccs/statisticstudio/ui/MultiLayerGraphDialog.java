@@ -65,8 +65,10 @@ public class MultiLayerGraphDialog extends Dialog {
         if (spec != null && !spec.getTitle().isEmpty()) {
             title.setText(spec.getTitle());
         }
-        subtitle.setText(getContext().getString(R.string.subtitle_graph_layers,
-                spec != null ? spec.getLayers().size() : 0));
+        int layers = spec != null ? spec.getLayers().size() : 0;
+        // Trees, bars, panels and the like are drawn whole and have no layers to count.
+        subtitle.setText(layers > 0 ? getContext().getString(R.string.subtitle_graph_layers, layers)
+                : getContext().getString(R.string.subtitle_graph_gestures));
 
         btnClose.setOnClickListener(v -> dismiss());
         btnReset.setOnClickListener(v -> chart.resetTransform());

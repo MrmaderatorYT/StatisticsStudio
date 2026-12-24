@@ -13,3 +13,8 @@ nlsw_panel  SYNTHETIC nlswork-like panel: 400 women (idcode) x 5 waves (year = 7
 tsmacro     SYNTHETIC quarterly macro series, 1995q1-2024q4 (120 quarters).
             Variables: t (1..120) year quarter gdp growth inflation interest.
             Not real data.
+clinic      SYNTHETIC two-arm trial: 240 patients, one row each, generated with a fixed seed.
+            Variables: patient drug age female severity (1-3) smoker bp_before bp_after marker
+            weeks (follow-up) relapse (1 if it ended with a relapse, 0 if censored).
+            Some values of bp_after, marker and smoker are missing on purpose.
+            No real patients; use it for practice only.

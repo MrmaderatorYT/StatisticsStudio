@@ -134,4 +134,21 @@
             app:singleSelection="true"
             app:selectionRequired="true" />
 
+        <!-- Hint with the allowed range is set in code. -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilGxDpi"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_1">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etGxDpi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="number"
+                android:maxLength="4" />
+        </com.google.android.material.textfield.TextInputLayout>
+
 </LinearLayout>
