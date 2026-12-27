@@ -85,6 +85,7 @@ public class CommandParser {
         }
 
         String rawCommand = trimmed;
+        trimmed = foldRandomParts(trimmed);
 
         // Extract options after top-level comma
         List<String> options = new ArrayList<>();
@@ -162,6 +163,45 @@ public class CommandParser {
             }
         }
         return -1;
+    }
+
+    /** Pseudo-option that carries the {@code || group: varlist} parts of {@code mixed}. */
+    public static final String RANDOM_PART = "__random";
+    private static final Pattern RANDOM_START = Pattern.compile("\\|\\|\\s*([\\p{L}_][\\p{L}\\p{N}_*~]*)\\s*:");
+
+    /**
+     * Turns {@code mixed y x if c || g: z, cov(un) reml} into {@code mixed y x if c, reml
+     * __random(g: z, cov(un))}, so that the rest of the parser sees an ordinary command. The
+     * sign || inside a condition stays: only one followed by a name and a colon starts a part.
+     */
+    private static String foldRandomParts(String line) {
+        if (!line.toLowerCase(Locale.ROOT).startsWith("mixed ")) return line;
+        Matcher m = RANDOM_START.matcher(line);
+        if (!m.find()) return line;
+        String head = line.substring(0, m.start()).trim();
+        StringBuilder parts = new StringBuilder();
+        StringBuilder global = new StringBuilder();
+        int from = m.end();
+        String group = m.group(1);
+        while (group != null) {
+            boolean more = m.find();
+            String body = line.substring(from, more ? m.start() : line.length());
+            int comma = findTopLevelComma(body);
+            StringBuilder own = new StringBuilder();
+            if (comma >= 0) {
+                for (String o : parseOptionTokens(body.substring(comma + 1))) {
+                    boolean local = o.toLowerCase(Locale.ROOT).matches("cov[a-z]*\\(.*\\)|nocons[a-z]*");
+                    (local ? own : global).append(' ').append(o);
+                }
+                body = body.substring(0, comma);
+            }
+            if (parts.length() > 0) parts.append(" || ");
+            parts.append(group).append(": ").append(body.trim());
+            if (own.length() > 0) parts.append(',').append(own);
+            group = more ? m.group(1) : null;
+            from = more ? m.end() : line.length();
+        }
+        return head + (findTopLevelComma(head) < 0 ? "," : "") + global + " " + RANDOM_PART + "(" + parts + ")";
     }
 
     private static List<String> parseOptionTokens(String s) {
@@ -437,6 +477,9 @@ public class CommandParser {
         }
         if (c.equals("notes") || c.equals("note")) {
             return "notes";
+        }
+        if (c.length() >= 4 && "confirm".startsWith(c)) {
+            return "confirm";
         }
         if (c.equals("assert")) {
             return "assert";

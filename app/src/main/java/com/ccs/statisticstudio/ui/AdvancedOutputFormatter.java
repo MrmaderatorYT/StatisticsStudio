@@ -176,6 +176,13 @@ public final class AdvancedOutputFormatter {
         return out;
     }
 
+    /** The coefficient table alone, for a command with a header of its own. */
+    public static String coefficientTable(RegressionResult r) {
+        StringBuilder sb = new StringBuilder();
+        appendCoefficientTable(sb, r);
+        return sb.toString();
+    }
+
     private static void appendCoefficientTable(StringBuilder sb, RegressionResult r) {
         boolean normal = r.isUseNormalInference();
         String statLabel = normal ? "z" : "t";
@@ -189,8 +196,9 @@ public final class AdvancedOutputFormatter {
         String depName = truncate(r.getDepVarName(), 12);
         String ratio = r.getExtraLabel("eform");
         sb.append(String.format(Locale.US,
-                "%12s | %11s  Std. err. %6s    %-8s [95%% conf. interval]%n",
-                depName, ratio.isEmpty() ? "Coefficient" : ratio, statLabel, pLabel));
+                "%12s | %11s  Std. err. %6s    %-8s [%s%% conf. interval]%n",
+                depName, ratio.isEmpty() ? "Coefficient" : ratio, statLabel, pLabel,
+                String.valueOf(r.getExtraStat("level", 95)).replaceAll("\\.0$", "")));
         sb.append(TABLE_SPLIT).append('\n');
 
         double[] b = r.getCoefficients();
@@ -247,6 +255,7 @@ public final class AdvancedOutputFormatter {
 
     private static String coefficientLine(String name, double b, double se, double t,
                                           double p, double lo, double hi) {
+        if (b == 0 && se == 0) return String.format(Locale.US, "%12s | %11s  (omitted)%n", name, "0");
         return String.format(Locale.US, "%12s | %11.4f %10.4f %7.2f   %6.3f    %10.4f  %10.4f%n",
                 name, b, se, t, p, lo, hi);
     }

@@ -255,6 +255,10 @@ public final class DtaReader {
         // ---- Value labels ----
         if (valueLabelsOffset > 0 && valueLabelsOffset < src.size()) {
             Map<String, Map<Long, String>> labelSets = readValueLabels(src, valueLabelsOffset, nameWidth);
+            for (Map.Entry<String, Map<Long, String>> e : labelSets.entrySet()) {
+                // Kept by name as well: a set need not be used by any variable.
+                if (!e.getKey().isEmpty()) df.defineValueLabelSet(e.getKey(), e.getValue());
+            }
             for (int i = 0; i < nVars; i++) {
                 Map<Long, String> set = labelSets.get(valueLabelNames[i]);
                 if (set == null || set.isEmpty()) continue;

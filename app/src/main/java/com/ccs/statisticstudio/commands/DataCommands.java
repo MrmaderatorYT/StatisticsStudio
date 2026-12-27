@@ -671,11 +671,13 @@ public final class DataCommands {
             }
 
             ColumnType type = allIntegers(out) ? ColumnType.INTEGER : ColumnType.NUMERIC;
+            // getLabel() falls back to the name, which is not a label to carry over.
+            String label = src.getMeta().getLabel().equals(src.getName()) ? "" : src.getMeta().getLabel();
             if (replace) {
                 // Replacing in place has to preserve the variable's position, so rebuild
                 // through rename rather than dropping and appending.
                 String temp = v + "__destring";
-                df.addColumn(new Series(new VariableMeta(temp, type), out));
+                df.addColumn(new Series(new VariableMeta(temp, label, type), out));
                 df.moveColumnsAfter(java.util.Collections.singletonList(temp), v);
                 df.dropColumn(v);
                 df.renameColumn(temp, v);
@@ -687,7 +689,7 @@ public final class DataCommands {
                     context.error("variable " + newName + " already defined\nr(110);");
                     return;
                 }
-                df.addColumn(new Series(new VariableMeta(newName, type), out));
+                df.addColumn(new Series(new VariableMeta(newName, label, type), out));
                 context.log(v + ": all characters numeric; " + newName + " generated as "
                         + (type == ColumnType.INTEGER ? "int" : "double"));
             }
@@ -728,9 +730,11 @@ public final class DataCommands {
                 }
             }
 
+            // getLabel() falls back to the name, which is not a label to carry over.
+            String label = src.getMeta().getLabel().equals(src.getName()) ? "" : src.getMeta().getLabel();
             if (replace) {
                 String temp = v + "__tostring";
-                df.addColumn(new Series(new VariableMeta(temp, ColumnType.STRING), out));
+                df.addColumn(new Series(new VariableMeta(temp, label, ColumnType.STRING), out));
                 df.moveColumnsAfter(java.util.Collections.singletonList(temp), v);
                 df.dropColumn(v);
                 df.renameColumn(temp, v);
@@ -741,7 +745,7 @@ public final class DataCommands {
                     context.error("variable " + newName + " already defined\nr(110);");
                     return;
                 }
-                df.addColumn(new Series(new VariableMeta(newName, ColumnType.STRING), out));
+                df.addColumn(new Series(new VariableMeta(newName, label, ColumnType.STRING), out));
                 context.log(newName + " generated as str");
             }
         }
@@ -919,7 +923,7 @@ public final class DataCommands {
     private static void handlePreserve(ParsedCommand cmd, ExecutionContext context) {
         DataFrame df = requireData(context);
         SNAPSHOTS.computeIfAbsent(context, k -> new java.util.ArrayDeque<>())
-                .push(new Snapshot(df.copy(), context.getPanelSettings()));
+                .push(new Snapshot(df.snapshot(), context.getPanelSettings()));
     }
 
     private static void handleRestore(ParsedCommand cmd, ExecutionContext context) {
@@ -930,7 +934,7 @@ public final class DataCommands {
         }
         // "restore, preserve" puts the snapshot back and keeps it for a later restore.
         Snapshot snap = cmd.hasOption("preserve") ? stack.peek() : stack.pop();
-        DataFrame snapshot = cmd.hasOption("preserve") ? snap.data.copy() : snap.data;
+        DataFrame snapshot = cmd.hasOption("preserve") ? snap.data.snapshot() : snap.data;
         context.setPanelSettings(snap.settings);
         context.setActiveDataFrame(snapshot);
     }

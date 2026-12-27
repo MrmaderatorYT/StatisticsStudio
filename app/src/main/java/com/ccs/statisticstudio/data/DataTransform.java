@@ -837,14 +837,7 @@ public final class DataTransform {
     }
 
     private static VariableMeta copyMeta(VariableMeta src) {
-        VariableMeta meta = new VariableMeta(src.getName(), src.getType());
-        meta.setLabel(src.getLabel().equals(src.getName()) ? "" : src.getLabel());
-        meta.setFormat(src.getFormat());
-        meta.setValueLabelName(src.getValueLabelName());
-        for (Map.Entry<Long, String> e : src.getValueLabels().entrySet()) {
-            meta.addValueLabel(e.getKey(), e.getValue());
-        }
-        return meta;
+        return src.copy();
     }
 
     private static Set<String> lowerSet(List<String> names) {

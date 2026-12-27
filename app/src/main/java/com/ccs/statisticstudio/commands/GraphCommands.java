@@ -10,6 +10,7 @@ import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphExport;
 import com.ccs.statisticstudio.graph.GraphExportOptions;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.graph.GraphStats;
 import com.ccs.statisticstudio.graph.GraphStyle;
 import com.ccs.statisticstudio.graph.TwowayBuilder;
@@ -17,6 +18,7 @@ import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
 import com.ccs.statisticstudio.model.StatMissingValue;
 import com.ccs.statisticstudio.parser.ParsedCommand;
+import com.ccs.statisticstudio.parser.StatFormat;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -149,7 +151,7 @@ public final class GraphCommands {
         }
 
         String label() {
-            return stat + " of " + var;
+            return GraphText.format("%s of %s", GraphText.of(stat), var);
         }
     }
 
@@ -190,12 +192,12 @@ public final class GraphCommands {
             }
             int total = 0;
             for (List<Integer> rows : groups.values()) total += rows.size();
-            names = new String[]{"percent"};
+            names = new String[]{GraphText.of("percent")};
             values = new double[1][cats.length];
             for (int c = 0; c < cats.length; c++) {
                 values[0][c] = 100.0 * groups.get(cats[c]).size() / Math.max(1, total);
             }
-            valueTitle = "percent";
+            valueTitle = GraphText.of("percent");
         } else {
             names = new String[series.size()];
             values = new double[series.size()][cats.length];
@@ -405,7 +407,7 @@ public final class GraphCommands {
         GraphSpec spec = new GraphSpec();
         GraphLayer dens = new GraphLayer(GraphLayer.Kind.LINE, "Kernel density estimate", var);
         dens.setData(at, f);
-        dens.setLegendLabel("Kernel density estimate");
+        dens.setLegendLabel(GraphText.of("Kernel density estimate"));
         spec.addLayer(dens);
         if (normal) {
             double m = GraphStats.mean(x);
@@ -414,13 +416,13 @@ public final class GraphCommands {
             for (int i = 0; i < at.length; i++) nd[i] = Distributions.normalDen(at[i], m, s);
             GraphLayer nl = new GraphLayer(GraphLayer.Kind.LINE, "Normal density", var);
             nl.setData(at.clone(), nd);
-            nl.setLegendLabel("Normal density");
+            nl.setLegendLabel(GraphText.of("Normal density"));
             spec.addLayer(nl);
         }
-        spec.setTitle(KDE_TITLE);
+        spec.setTitle(GraphText.of(KDE_TITLE));
         spec.setXTitle(var);
-        spec.setYTitle("Density");
-        spec.setNote(String.format(Locale.US, "kernel = %s, bandwidth = %.4g", kernel.token, h));
+        spec.setYTitle(GraphText.of("Density"));
+        spec.setNote(GraphText.format("kernel = %s, bandwidth = %.4g", kernel.token, h));
         if (info != null && info.length >= 2) {
             info[0] = h;
             info[1] = x.length;
@@ -486,10 +488,10 @@ public final class GraphCommands {
         spec.addLayer(ref);
         spec.setShowLegend(false);
         if (pnorm) {
-            spec.setXTitle("Empirical P[i] = i/(N+1)");
-            spec.setYTitle("Normal F[(" + var + "-m)/s]");
+            spec.setXTitle(GraphText.of("Empirical P[i] = i/(N+1)"));
+            spec.setYTitle(GraphText.format("Normal F[(%s-m)/s]", var));
         } else {
-            spec.setXTitle("Inverse Normal");
+            spec.setXTitle(GraphText.of("Inverse Normal"));
             spec.setYTitle(var);
         }
         return spec;
@@ -541,7 +543,7 @@ public final class GraphCommands {
         }
         GraphSpec spec = new GraphSpec();
         spec.setPainter(new ChartPainters.Interval(labels.toArray(new String[0]), est, lo, hi, !vertical, false, 0.0,
-                String.format(Locale.US, "Coefficient with %s%% CI", fmtLevel(level))));
+                GraphText.format("Coefficient with %s%% CI", fmtLevel(level))));
         spec.setTitle(r.getDepVarName() != null ? r.getDepVarName() : "");
         return spec;
     }
@@ -584,8 +586,8 @@ public final class GraphCommands {
         }
         GraphSpec spec = new GraphSpec();
         spec.setPainter(new ChartPainters.Interval(labels.toArray(new String[0]), e, a, b, horizontal, false, 0.0,
-                "Effects on " + tables.get(0).result.getDepVarName()));
-        spec.setTitle("Average Marginal Effects with 95% CIs");
+                GraphText.format("Effects on %s", tables.get(0).result.getDepVarName())));
+        spec.setTitle(GraphText.of("Average Marginal Effects with 95% CIs"));
         return spec;
     }
 
@@ -645,8 +647,8 @@ public final class GraphCommands {
         zero.setLineWidth(1.5f);
         spec.addLayer(zero);
         spec.setShowLegend(false);
-        spec.setXTitle("Fitted values");
-        spec.setYTitle("Residuals");
+        spec.setXTitle(GraphText.of("Fitted values"));
+        spec.setYTitle(GraphText.of("Residuals"));
         return spec;
     }
 
@@ -722,7 +724,12 @@ public final class GraphCommands {
                 if (StatMissingValue.isMissing(v) || Double.isNaN(v)) continue;
                 byVal.computeIfAbsent(v, k -> new ArrayList<>()).add(i);
             }
-            for (List<Integer> rows : byVal.values()) out.put(s.getString(rows.get(0)), rows);
+            for (Map.Entry<Double, List<Integer>> e : byVal.entrySet()) {
+                String name = s.getString(e.getValue().get(0));
+                // Two codes with the same label are still two groups.
+                if (out.containsKey(name)) name += " (" + StatFormat.trimNumber(e.getKey()) + ")";
+                out.put(name, e.getValue());
+            }
         } else {
             TreeMap<String, List<Integer>> byStr = new TreeMap<>();
             for (int i = 0; i < n; i++) {

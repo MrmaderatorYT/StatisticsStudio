@@ -89,7 +89,8 @@ final class CoreHelp {
         put(pages, "describe", "Describe the variables in memory",
                 "describe [varlist]",
                 "Lists every variable with its storage type, display format and label, "
-                        + "together with the number of observations.",
+                        + "together with the number of observations. With a list, shows only the "
+                        + "variables named.",
                 new String[0],
                 new String[]{
                         "describe",
@@ -109,12 +110,13 @@ final class CoreHelp {
                         "summarize price if foreign == 1"});
 
         put(pages, "list", "List observations",
-                "list [varlist] [if] [in]",
+                "list [varlist] [if] [in] [, nolabel]",
                 "Prints the values of the listed variables, numbered as in the dataset. "
                         + "Without if or in the first ten observations are shown. A range "
                         + "counts from 1; f is the first observation, l the last and a "
                         + "negative number counts back from the end, so in -5/l is the last five.",
-                new String[0],
+                new String[]{
+                        "nolabel - Show the codes instead of their value labels."},
                 new String[]{
                         "list make price mpg in 1/5",
                         "list make price in -5/l",
@@ -194,13 +196,29 @@ final class CoreHelp {
                 new String[]{
                         "encode make, generate(makeId)"});
 
-        put(pages, "label", "Label a variable",
-                "label variable varname \"text\"",
-                "Attaches a descriptive label that describe and the output tables show next to "
-                        + "the variable name.",
-                new String[0],
+        put(pages, "label", "Label variables and their values",
+                "label variable varname \"text\"\n"
+                        + "label define name # \"text\" [# \"text\" ...] [, add modify replace]\n"
+                        + "label values varlist name\n"
+                        + "label list [names]\n"
+                        + "label drop names",
+                "label variable attaches a description that describe and the output tables show "
+                        + "next to the variable name. label define names the codes of a "
+                        + "categorical variable, and label values attaches those names to one or "
+                        + "more variables: tables, list and graphs then show Yes and No instead of "
+                        + "1 and 0, while the data stay numeric. A period in place of the name "
+                        + "detaches the labels. label list prints the definitions; label drop "
+                        + "removes them, all of them with _all. Value labels are saved in .dta "
+                        + "files; a .csv file keeps only the codes.",
                 new String[]{
-                        "label variable price \"Price in 1978 dollars\""});
+                        "add - Add codes to a label that already exists.",
+                        "modify - Change or add codes; an empty text removes one.",
+                        "replace - Define the label anew, discarding the old definition."},
+                new String[]{
+                        "label variable price \"Price in 1978 dollars\"",
+                        "label define repair 1 \"Poor\" 2 \"Fair\" 3 \"Average\" 4 \"Good\" 5 \"Excellent\", replace",
+                        "label values rep78 repair",
+                        "label list"});
 
         put(pages, "browse", "Open the data browser",
                 "browse",
@@ -336,19 +354,22 @@ final class CoreHelp {
 
         // ---- Programming and session ----
         put(pages, "quietly", "Suppress output, or survive a failure",
-                "quietly command\ncapture command\nquietly { ... }",
+                "quietly command\ncapture [noisily] command\nquietly { ... }\ncapture { ... }",
                 "quietly runs a command without printing its output; its stored results are "
-                        + "still available. capture runs a command and carries on even if it "
-                        + "fails, leaving the return code in _rc.",
+                        + "still available. capture also hides the error and carries on, leaving "
+                        + "the return code in _rc: 0 when the command worked, the number in r() "
+                        + "of its message when it did not. A block in braces stops at the first "
+                        + "error. capture noisily keeps the output and the message.",
                 new String[0],
                 new String[]{
                         "quietly regress price mpg",
                         "display e(r2)",
                         "capture drop yhat",
-                        "display _rc"});
+                        "display _rc",
+                        "if _rc display \"there was no yhat\""});
 
         put(pages, "while", "Loop while a condition holds; branch with if",
-                "while exp {\n    commands\n}\nif exp {\n    commands\n}\nelse {\n    commands\n}",
+                "while exp {\n    commands\n}\nif exp {\n    commands\n}\nelse {\n    commands\n}\nif exp command\nelse command",
                 "while repeats a block as long as the condition is true. if runs a block only "
                         + "when its condition is true, with an optional else block.",
                 new String[0],

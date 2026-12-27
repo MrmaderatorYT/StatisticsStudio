@@ -300,6 +300,100 @@ final class StudyHelp {
                         "demo lln, p(0.3)",
                         "demo pvalue, effect(0.5) n(30)"}));
 
+        pages.put("pwmean", new AdvancedHelp.Page(
+                "Pairwise comparisons of means",
+                "pwmean varname [if] [in], over(groupvar) [mcompare(method) unequal graph level(#)]",
+                "Compares the mean of a variable between every pair of groups. An analysis of "
+                        + "variance only says that some groups differ; this command says which. The more "
+                        + "pairs are compared, the easier it is to meet a \"significant\" difference by "
+                        + "pure chance, so the p-values are corrected.\n\nThe usual choice is tukey, made "
+                        + "for exactly this: all pairs of means. holm suits any set of tests and is never "
+                        + "worse than bonferroni, but gives no intervals. scheffe is the most cautious. "
+                        + "Add unequal when the groups are spread differently: each pair then uses its "
+                        + "own spreads (Games-Howell).",
+                new String[]{
+                        "over(groupvar) - Variable that forms the groups.",
+                        "mcompare(method) - Correction: tukey (default), bonferroni, holm, sidak, scheffe or noadjust.",
+                        "unequal - Do not assume that the groups are spread equally.",
+                        "graph - Draw the interval of every difference.",
+                        "level(#) - Confidence level (default 95)."},
+                new String[]{
+                        "pwmean mpg, over(rep78)",
+                        "pwmean mpg, over(rep78) unequal graph",
+                        "pwmean marker, over(severity) mcompare(holm)"}));
+
+        pages.put("dunntest", new AdvancedHelp.Page(
+                "Dunn's test: pairs of groups by ranks",
+                "dunntest varname [if] [in], by(groupvar) [ma(method)]",
+                "Says which groups differ after kwallis found that some do. Like that test it "
+                        + "compares ranks, so far values and skewed data do not spoil it. The p-values "
+                        + "are corrected for the number of pairs.",
+                new String[]{
+                        "by(groupvar) - Variable that forms the groups.",
+                        "ma(method) - Correction: holm (default), bonferroni, sidak or noadjust."},
+                new String[]{
+                        "kwallis mpg, by(rep78)",
+                        "dunntest mpg, by(rep78)"}));
+
+        pages.put("mixed", new AdvancedHelp.Page(
+                "Mixed-effects linear regression",
+                "mixed depvar [indepvars] [if] [in] || group: [varlist] [, covariance(type) noconstant] [|| inner: ...] [, reml level(#)]",
+                "Fits a regression to observations that come in groups: visits of the same "
+                        + "patient, pupils of the same class, years of the same person. Ordinary "
+                        + "regression takes such observations for independent and promises too much "
+                        + "precision. Here every group may have its own level, and with variables after "
+                        + "the colon its own slope too; the output shows how much groups differ (the "
+                        + "variance of the random effects) and how much is left inside them.\n\nList larger "
+                        + "groups first when groups lie inside each other: || school: || class:. The "
+                        + "likelihood-ratio test at the foot compares the model with ordinary regression. "
+                        + "Use reml with few groups; it does not underestimate the variances.\n\nAfterwards "
+                        + "estat icc gives the share of variation that lies between groups, predict with "
+                        + "reffects the effect of each group, and predict with fitted the prediction for "
+                        + "its own group.",
+                new String[]{
+                        "covariance(type) - Random effects of one group: independent (default), unstructured or identity.",
+                        "noconstant - Leave out the random level, keep the slopes.",
+                        "reml - Restricted maximum likelihood instead of maximum likelihood.",
+                        "level(#) - Confidence level (default 95)."},
+                new String[]{
+                        "mixed ln_wage tenure || idcode:",
+                        "estat icc",
+                        "predict effect, reffects",
+                        "mixed ln_wage tenure union || idcode: tenure, covariance(unstructured) reml"}));
+
+        pages.put("mi", new AdvancedHelp.Page(
+                "Multiple imputation of missing values",
+                "mi impute chained [(method)] varlist [= predictors] [, add(#) rseed(#) burnin(#) knn(#) replace]\n"
+                        + "mi impute {regress | pmm | logit} varname [predictors] [, add(#) rseed(#) replace]\n"
+                        + "mi estimate: command\n"
+                        + "mi describe\n"
+                        + "mi extract #, clear\n"
+                        + "mi unset",
+                "Fills missing values so that nothing is lost and nothing is pretended. Each "
+                        + "gap is filled several times with plausible values that differ from copy to "
+                        + "copy, the model is fitted to every copy, and the results are combined; the "
+                        + "spread between copies tells how uncertain the filling was. Filling once, for "
+                        + "example with the mean, would make the results look more certain than they "
+                        + "are.\n\nmi impute makes the copies, twenty unless add() says otherwise. The open "
+                        + "data keep their gaps, and mi estimate: before a model uses the copies. The "
+                        + "method follows from the variable: logit for 0 and 1, pmm for the rest, which "
+                        + "borrows values seen in similar observations; regress draws from the normal "
+                        + "curve. Put in the outcome and every variable of the later model.\n\nThe method "
+                        + "rests on the gaps depending only on what is in the data. If the sickest "
+                        + "patients stayed away for that very reason, no imputation can restore them.",
+                new String[]{
+                        "add(#) - Number of filled copies (default 20).",
+                        "rseed(#) - The same number repeats the same filling.",
+                        "replace - Make the copies anew instead of adding to them.",
+                        "burnin(#) - Rounds before the first copy (default 10).",
+                        "knn(#) - For pmm: from how many similar observations to borrow (default 5).",
+                        "clear - For extract: replace the open data with that copy."},
+                new String[]{
+                        "mi impute chained bp_after smoker marker = age drug bp_before relapse, add(10) rseed(1)",
+                        "mi describe",
+                        "mi estimate: regress bp_after drug age smoker",
+                        "mi estimate: logit relapse drug marker"}));
+
         pages.put("explain", new AdvancedHelp.Page(
                 "The last result in plain words",
                 "explain",
@@ -307,7 +401,7 @@ final class StudyHelp {
                         + "it is, and what does not follow from it. Knows ttest, ranksum, signrank, kwallis, "
                         + "oneway, prtest, correlate, spearman, ktau, pwcorr, tabulate of two variables, "
                         + "swilk, regression models, sts test, stcox, roctab, roccomp, lroc, misstable, "
-                        + "power and ciwidth.\n\n"
+                        + "power, ciwidth, pwmean, dunntest, mixed and mi estimate.\n\n"
                         + "\"Which test?\" in the menu goes the other way: from your question to a test.",
                 new String[0],
                 new String[]{

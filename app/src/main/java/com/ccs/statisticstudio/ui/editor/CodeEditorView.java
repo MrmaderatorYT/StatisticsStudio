@@ -161,7 +161,7 @@ public class CodeEditorView extends AppCompatEditText implements AssistTarget {
             CharSequence text = getText();
             int currentLogicalLine = 1;
 
-            int firstLine = layout.getLineForVertical(getScrollY());
+            int firstLine = layout.getLineForVertical(getScrollY() - getTotalPaddingTop());
             int lastLine = layout.getLineForVertical(getScrollY() + getHeight());
 
             // Count logical lines up to firstLine
@@ -180,7 +180,8 @@ public class CodeEditorView extends AppCompatEditText implements AssistTarget {
                 boolean isLogicalStart = (i == 0) || (text != null && lineStart > 0 && text.charAt(lineStart - 1) == '\n');
 
                 if (isLogicalStart) {
-                    int baseline = layout.getLineBaseline(i);
+                    // The layout counts from the first line of text, the canvas from the edge of the view.
+                    int baseline = getTotalPaddingTop() + layout.getLineBaseline(i);
                     float drawX = gutterWidth - (8 * density);
                     canvas.drawText(String.valueOf(currentLogicalLine), drawX, baseline, lineNumPaint);
                     currentLogicalLine++;

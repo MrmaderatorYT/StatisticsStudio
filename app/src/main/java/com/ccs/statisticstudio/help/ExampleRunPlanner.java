@@ -82,7 +82,7 @@ public final class ExampleRunPlanner {
     private static final Set<String> POSTESTIMATION = new HashSet<>(Arrays.asList(
             "predict", "margins", "lincom", "nlcom", "estat", "test", "hausman", "esttab",
             "estimates", "return", "matrix", "graph", "regionplot", "screeplot", "scoreplot",
-            "lroc", "lsens", "explain", "sts", "stsum", "stcox"));
+            "lroc", "lsens", "explain", "sts", "stsum", "stcox", "dunntest", "mi"));
 
     /** Commands that need an xtset or tsset declared first. */
     private static final Set<String> NEEDS_SETTINGS = new HashSet<>(Arrays.asList(
@@ -105,6 +105,9 @@ public final class ExampleRunPlanner {
             "close", "seed", "obs", "summarize", "ic", "vce", "xb", "pr", "residuals",
             "cooksd", "leverage", "stdp", "n", "t", "p", "_b", "_se", "variable", "var",
             "values", "cluster",
+            // mi and mixed
+            "impute", "chained", "estimate", "describe", "regress", "logit", "pmm", "reffects", "icc", "reml",
+            "unstructured", "covariance", "add", "rseed",
             // subcommands of graph and cluster
             "bar", "hbar", "pie", "hbox", "violin", "pyramid", "heatmap", "kmeans", "wardslinkage",
             "averagelinkage", "completelinkage", "singlelinkage", "dendrogram", "groups",
@@ -290,7 +293,7 @@ public final class ExampleRunPlanner {
             return SampleDatasets.TSMACRO;
         }
         // The one sample with an event, a time to it and a good number of missing values.
-        if (category == HelpCategory.STUDIES || command.equals("misstable")) return SampleDatasets.CLINIC;
+        if (category == HelpCategory.STUDIES || command.equals("misstable") || command.equals("mi")) return SampleDatasets.CLINIC;
         return null;
     }
 

@@ -292,7 +292,7 @@ public class SessionCommandsTest extends CommandTestBase {
         List<String> commands = Arrays.asList(
                 "egen", "import", "export", "rename", "order", "count", "recode",
                 "destring", "tostring", "duplicates", "gsort", "format", "codebook",
-                "inspect", "notes", "assert", "preserve", "log", "program", "matrix",
+                "inspect", "notes", "assert", "confirm", "preserve", "log", "program", "matrix",
                 "tempfile", "set", "poisson", "nbreg", "tobit", "ologit", "oprobit",
                 "mlogit", "ivregress", "areg", "oneway", "anova", "by",
                 "predict", "margins", "lincom", "nlcom", "estat");
@@ -328,7 +328,7 @@ public class SessionCommandsTest extends CommandTestBase {
     public void everyNewCommandNameCanonicalisesToItself() {
         List<String> commands = Arrays.asList(
                 "egen", "rename", "order", "count", "recode", "destring", "tostring",
-                "duplicates", "gsort", "format", "codebook", "inspect", "notes", "assert",
+                "duplicates", "gsort", "format", "codebook", "inspect", "notes", "assert", "confirm",
                 "preserve", "restore", "log", "program", "matrix", "tempfile", "tempvar",
                 "set", "poisson", "nbreg", "tobit", "ologit", "oprobit", "mlogit",
                 "ivregress", "areg", "oneway", "anova",

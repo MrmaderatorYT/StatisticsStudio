@@ -7,6 +7,7 @@ import com.ccs.statisticstudio.parser.MacroManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Executes Stata do-file text: the control-flow constructs, the command prefixes and the
@@ -24,7 +25,9 @@ import java.util.Locale;
  *   <li>{@code forvalues i = 1/10} and {@code forvalues i = 1(2)10};</li>
  *   <li>{@code while condition { ... }};</li>
  *   <li>{@code if condition { ... } else { ... }};</li>
- *   <li>the {@code quietly} and {@code capture} prefixes;</li>
+ *   <li>{@code if condition command} and {@code else command} on one line;</li>
+ *   <li>the {@code quietly}, {@code noisily} and {@code capture} prefixes, before a command or
+ *       a block in braces;</li>
  *   <li>{@code ///} line continuation and {@code /* ... *}{@code /} comment blocks.</li>
  * </ul>
  */
@@ -33,7 +36,7 @@ public final class ScriptRunner {
     /** Guard against a {@code while} condition that never becomes false. */
     private static final int MAX_LOOP_ITERATIONS = 100000;
 
-    /** Raised by a {@code capture}d failure so the enclosing block can carry on. */
+    /** Raised by a construct that cannot be run: it ends the script, or the capture around it. */
     private static class ScriptAbort extends RuntimeException {
         ScriptAbort(String message) {
             super(message);
@@ -188,7 +191,7 @@ public final class ScriptRunner {
     /** Executes {@code lines[from, to)}. */
     private static void execute(List<String> lines, int from, int to, ExecutionContext context) {
         int i = from;
-        while (i < to) {
+        while (i < to && !context.hasCaptureFailed()) {
             i = executeStatement(lines, i, to, context);
         }
     }
@@ -198,8 +201,16 @@ public final class ScriptRunner {
         context.getInterrupt().check();
 
         String raw = lines.get(index).trim();
+        // A line copied from a log keeps its prompt.
+        if (raw.startsWith(". ")) raw = raw.substring(2).trim();
         if (raw.isEmpty() || raw.equals("}")) {
             return index + 1;
+        }
+        // What is left of "quietly {" and the like once the prefix is off.
+        if (raw.equals("{")) {
+            int bodyEnd = findMatchingBrace(lines, index + 1, to);
+            execute(lines, index + 1, bodyEnd, context);
+            return bodyEnd + 1;
         }
 
         // Macro references are expanded now, so a loop body sees the current iteration's value.
@@ -219,23 +230,31 @@ public final class ScriptRunner {
 
         String captured = stripPrefix(lower, line, "capture", "cap", "capt");
         if (captured != null) {
+            // The command itself stays visible, as in a log; noisily echoes it on its own.
+            if (!captured.equals("{") && noisilyBody(captured) == null) context.log(". " + line);
+            context.pushCapture();
             try {
                 return runPrefixedBody(lines, index, to, context, captured);
             } catch (Interrupt.Cancelled cancelled) {
                 // capture is for failures the script should survive. A user pressing stop
                 // is not one of them, or the script would carry on regardless.
                 throw cancelled;
-            } catch (ScriptAbort abort) {
-                // capture swallows the failure and lets the script continue.
-                return skipBlock(lines, index, to);
             } catch (RuntimeException e) {
+                context.error(e.getMessage() != null ? e.getMessage() : e.toString());
                 return skipBlock(lines, index, to);
+            } finally {
+                context.popCapture();
             }
         }
 
-        String noisy = stripPrefix(lower, line, "noisily", "noi");
+        String noisy = noisilyBody(line);
         if (noisy != null) {
-            return runPrefixedBody(lines, index, to, context, noisy);
+            ExecutionContext.Noisy before = context.pushNoisy();
+            try {
+                return runPrefixedBody(lines, index, to, context, noisy);
+            } finally {
+                context.popNoisy(before);
+            }
         }
 
         // ---- Macro definitions ----
@@ -279,8 +298,14 @@ public final class ScriptRunner {
             // first value and the loop would never end.
             return runWhile(lines, index, to, raw, context);
         }
-        if (lower.startsWith("if ") && line.trim().endsWith("{")) {
+        if (lower.startsWith("if ")) {
             return runIf(lines, index, to, line, context);
+        }
+
+        // An else with no if before it, a while with no condition: the dispatcher would only
+        // send it back here.
+        if (CommandDispatcher.isScriptConstruct(line)) {
+            throw new ScriptAbort("\"" + line + "\" is incomplete or out of place\nr(198);");
         }
 
         // ---- Ordinary command ----
@@ -297,6 +322,10 @@ public final class ScriptRunner {
         List<String> rewritten = new ArrayList<>(lines);
         rewritten.set(index, body);
         return executeStatement(rewritten, index, to, context);
+    }
+
+    private static String noisilyBody(String line) {
+        return stripPrefix(line.toLowerCase(Locale.US), line, "noisily", "noi");
     }
 
     /** Returns the command after a prefix keyword, or {@code null} when no prefix is present. */
@@ -517,14 +546,16 @@ public final class ScriptRunner {
         int bodyStart = index + 1;
         int bodyEnd = findMatchingBrace(lines, bodyStart, to);
 
-        for (String item : items) {
-            context.getMacros().pushScope();
-            context.getMacros().setLocal(loopVar, item);
-            try {
+        // Only the loop's own macro is temporary: a counter kept in the body has to survive.
+        String before = context.getMacros().getOwnLocal(loopVar);
+        try {
+            for (String item : items) {
+                if (context.hasCaptureFailed()) break;
+                context.getMacros().setLocal(loopVar, item);
                 execute(lines, bodyStart, bodyEnd, context);
-            } finally {
-                context.getMacros().popScope();
             }
+        } finally {
+            context.getMacros().restoreLocal(loopVar, before);
         }
         return bodyEnd + 1;
     }
@@ -647,17 +678,18 @@ public final class ScriptRunner {
         int bodyEnd = findMatchingBrace(lines, bodyStart, to);
 
         int iterations = 0;
-        for (double v = start; (step > 0) ? (v <= end + 1e-9) : (v >= end - 1e-9); v += step) {
-            if (++iterations > MAX_LOOP_ITERATIONS) {
-                throw new ScriptAbort("forvalues exceeded " + MAX_LOOP_ITERATIONS + " iterations; loop aborted\nr(198);");
-            }
-            context.getMacros().pushScope();
-            context.getMacros().setLocal(loopVar, MacroManager.formatMacroNumber(v));
-            try {
+        String before = context.getMacros().getOwnLocal(loopVar);
+        try {
+            for (double v = start; (step > 0) ? (v <= end + 1e-9) : (v >= end - 1e-9); v += step) {
+                if (context.hasCaptureFailed()) break;
+                if (++iterations > MAX_LOOP_ITERATIONS) {
+                    throw new ScriptAbort("forvalues exceeded " + MAX_LOOP_ITERATIONS + " iterations; loop aborted\nr(198);");
+                }
+                context.getMacros().setLocal(loopVar, MacroManager.formatMacroNumber(v));
                 execute(lines, bodyStart, bodyEnd, context);
-            } finally {
-                context.getMacros().popScope();
             }
+        } finally {
+            context.getMacros().restoreLocal(loopVar, before);
         }
         return bodyEnd + 1;
     }
@@ -687,56 +719,52 @@ public final class ScriptRunner {
                 throw new ScriptAbort("while exceeded " + MAX_LOOP_ITERATIONS + " iterations; loop aborted\nr(198);");
             }
             execute(lines, bodyStart, bodyEnd, context);
+            if (context.hasCaptureFailed()) break;
         }
         return bodyEnd + 1;
     }
 
+    /**
+     * Runs {@code if} with the {@code else} branches after it. Each branch is either a block
+     * in braces or one command on the same line.
+     */
     private static int runIf(List<String> lines, int index, int to, String line, ExecutionContext context) {
-        String header = line.trim();
-        String condition = header.substring("if".length(), header.length() - 1).trim();
+        int at = index;
+        String rest = line.trim().substring("if".length()).trim();
+        boolean conditional = true;
+        boolean taken = false;
 
-        int bodyStart = index + 1;
-        int bodyEnd = findMatchingBrace(lines, bodyStart, to);
-        int next = bodyEnd + 1;
-
-        double v = ExpressionEvaluator.evaluateScalar(condition, context.getActiveDataFrame(), context.getReturns());
-        boolean taken = !Double.isNaN(v) && v != 0.0;
-
-        if (taken) {
-            execute(lines, bodyStart, bodyEnd, context);
-        }
-
-        // An "else" or "else if" may follow the closing brace.
-        while (next < to) {
-            String candidate = lines.get(next).trim();
-            String candidateLower = candidate.toLowerCase(Locale.US);
-            if (!candidateLower.startsWith("else")) break;
-
-            String elseBody = candidate.substring(4).trim();
-            if (!elseBody.endsWith("{")) break;
-
-            int elseStart = next + 1;
-            int elseEnd = findMatchingBrace(lines, elseStart, to);
-
-            if (!taken) {
-                String elseCondition = elseBody.substring(0, elseBody.length() - 1).trim();
-                boolean run;
-                if (elseCondition.toLowerCase(Locale.US).startsWith("if ")) {
-                    String cond = context.getMacros().expand(elseCondition.substring(3).trim());
-                    double ev = ExpressionEvaluator.evaluateScalar(cond,
-                            context.getActiveDataFrame(), context.getReturns());
-                    run = !Double.isNaN(ev) && ev != 0.0;
-                } else {
-                    run = true;
-                }
-                if (run) {
-                    execute(lines, elseStart, elseEnd, context);
-                    taken = true;
-                }
+        while (true) {
+            boolean block = rest.endsWith("{");
+            String body = block ? rest.substring(0, rest.length() - 1).trim() : rest;
+            int split = !conditional ? 0 : block ? body.length() : CommandSupport.expressionEnd(body, 0);
+            String condition = body.substring(0, split).trim();
+            String command = body.substring(split).trim();
+            if ((conditional && condition.isEmpty()) || block == !command.isEmpty()) {
+                throw new ScriptAbort("syntax: if exp command, or if exp { ... }\nr(198);");
             }
-            next = elseEnd + 1;
-        }
+            int next = block ? findMatchingBrace(lines, at + 1, to) + 1 : at + 1;
 
-        return next;
+            if (!taken && (!conditional || isTrue(condition, context))) {
+                taken = true;
+                if (block) execute(lines, at + 1, next - 1, context);
+                else runPrefixedBody(lines, at, at + 1, context, command);
+            }
+            // An "else" or "else if" may follow the closing brace or the command.
+            if (!conditional || next >= to || !ELSE.matcher(lines.get(next)).find()) return next;
+            at = next;
+            rest = ELSE.matcher(lines.get(at)).replaceFirst("").trim();
+            conditional = IF.matcher(rest).find();
+            if (conditional) rest = IF.matcher(rest).replaceFirst("").trim();
+        }
+    }
+
+    private static final Pattern ELSE = Pattern.compile("^\\s*else(?=\\s|$)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern IF = Pattern.compile("^if(?=\\s)", Pattern.CASE_INSENSITIVE);
+
+    private static boolean isTrue(String condition, ExecutionContext context) {
+        double v = ExpressionEvaluator.evaluateScalar(context.getMacros().expand(condition),
+                context.getActiveDataFrame(), context.getReturns());
+        return !Double.isNaN(v) && v != 0.0;
     }
 }

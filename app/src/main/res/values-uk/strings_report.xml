@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_open">Створити звіт</string>
+    <string name="report_title">Звіт</string>
+    <string name="report_subtitle">Результати, графіки й пояснення в одному файлі.</string>
+    <string name="report_name">Назва звіту</string>
+    <string name="report_default_title">Результати аналізу</string>
+    <string name="report_caption">Statistics Studio, %1$s</string>
+    <string name="report_pdf">PDF</string>
+    <string name="report_word">Word</string>
+    <string name="report_explain">Додати пояснення простими словами</string>
+    <string name="report_results">Що додати, спершу найновіше</string>
+    <string name="report_empty">Результатів ще немає. Спершу виконайте аналіз.</string>
+    <string name="report_save">Зберегти</string>
+    <string name="report_graph">Графік</string>
+    <string name="report_p">p</string>
+    <string name="report_interval">%s%% інтервал</string>
+    <string name="report_failed">Не вдалося створити звіт: %1$s</string>
+    <string name="report_too_large">замало пам’яті; візьміть менше графіків</string>
+</resources>

@@ -79,6 +79,7 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity
         implements ExecutionContext.OutputListener, CommandBuilderSheet.Host,
+        com.ccs.statisticstudio.ui.report.ReportSheet.Host, com.ccs.statisticstudio.ui.lessons.LessonsSheet.Host,
         NavigationBar.VariablesHost {
     private static final int REQUEST_DO_FILE = 201;
     public static final String EXTRA_SAMPLE_DATASET = "com.ccs.statisticstudio.SAMPLE_DATASET";
@@ -100,10 +101,10 @@ public class MainActivity extends AppCompatActivity
             "assert", "preserve", "restore", "merge", "append", "reshape", "collapse",
             // Session infrastructure
             "log", "cmdlog", "program", "matrix", "tempfile", "tempvar", "set",
-            "local", "global", "foreach", "forvalues", "while", "quietly", "capture",
+            "local", "global", "foreach", "forvalues", "while", "quietly", "capture", "confirm",
             "estimates", "esttab", "outreg2", "twoway", "graph", "display", "return",
             "dtree", "svm", "regionplot", "cluster", "pca", "screeplot", "scoreplot", "biplot",
-            "explain", "esize", "power", "ciwidth", "misstable", "roctab", "roccomp", "lroc", "lsens",
+            "explain", "esize", "pwmean", "dunntest", "mixed", "mi", "power", "ciwidth", "misstable", "roctab", "roccomp", "lroc", "lsens",
             "stset", "sts", "stsum", "stcox", "demo",
             // Postestimation
             "predict", "margins", "lincom", "nlcom", "estat"
@@ -247,6 +248,7 @@ public class MainActivity extends AppCompatActivity
                         executionContext.loadDataFrame(importedDf);
                         onOutput(". import delimited \"" + name + ".csv\"", false);
                         onOutput(String.format(Locale.US, "(%d vars, %d obs)", importedDf.getColumnCount(), importedDf.getRowCount()), false);
+                        offerDataCheck();
                     }
                 } catch (Exception e) {
                     onOutput("Error importing CSV: " + e.getMessage(), true);
@@ -293,6 +295,10 @@ public class MainActivity extends AppCompatActivity
                 drainConsole();
                 setRunning(false);
                 updateSuggestions();
+                // Data brought in by a command deserve the same look as those picked in the menu.
+                if (command.trim().startsWith("import ") && !interrupted && !executionContext.hasCommandFailed()) {
+                    offerDataCheck();
+                }
             }
         });
 
@@ -460,6 +466,11 @@ public class MainActivity extends AppCompatActivity
             }
 
             @Override
+            public void onCreateReport(ConsoleEntry entry) {
+                showReport(sConsoleLog.getEntries().indexOf(entry));
+            }
+
+            @Override
             public File getExportDirectory() {
                 return (executionContext != null) ? executionContext.getWorkingDir() : getFilesDir();
             }
@@ -543,6 +554,15 @@ public class MainActivity extends AppCompatActivity
         label.setPadding(0, 0, (int) (8 * getResources().getDisplayMetrics().density), 0);
         rowSuggestions.addView(label);
 
+        com.ccs.statisticstudio.ui.lessons.Lesson lesson =
+                com.ccs.statisticstudio.ui.lessons.LessonProgress.current(this);
+        if (lesson != null) {
+            com.google.android.material.chip.Chip chip =
+                    suggestionChip(getString(R.string.lessons_chip, getString(lesson.title)));
+            chip.setChipIconResource(R.drawable.ic_check_16);
+            chip.setOnClickListener(v -> showLessons());
+            rowSuggestions.addView(chip);
+        }
         if (hasData) {
             com.google.android.material.chip.Chip advisor = suggestionChip(getString(R.string.advisor_open));
             advisor.setChipIconResource(R.drawable.ic_help_outline_24);
@@ -642,6 +662,15 @@ public class MainActivity extends AppCompatActivity
             return true;
         } else if (id == R.id.action_test_advisor) {
             showTestAdvisor();
+            return true;
+        } else if (id == R.id.action_data_check) {
+            showDataCheck();
+            return true;
+        } else if (id == R.id.action_lessons) {
+            showLessons();
+            return true;
+        } else if (id == R.id.action_report) {
+            showReport(-1);
             return true;
         } else if (id == R.id.action_graph_gallery) {
             showGraphGallery();
@@ -1047,6 +1076,11 @@ public class MainActivity extends AppCompatActivity
     }
 
     @Override
+    public void onExplanationReady(com.ccs.statisticstudio.commands.Explain.Words words) {
+        postConsoleOp(() -> sConsoleLog.attachWords(words));
+    }
+
+    @Override
     public void onGraphRequested(String type, String yVar, String xVar, double slope, double intercept) {
         // The plot becomes part of the result card. A modal on every graph command
         // interrupted the session; the card can be tapped when a closer look is wanted.
@@ -1150,6 +1184,47 @@ public class MainActivity extends AppCompatActivity
         String tag = "test_advisor";
         if (getSupportFragmentManager().findFragmentByTag(tag) != null) return;
         new com.ccs.statisticstudio.ui.assistant.TestAdvisorSheet().show(getSupportFragmentManager(), tag);
+    }
+
+    private void showDataCheck() {
+        String tag = "data_check";
+        if (getSupportFragmentManager().isStateSaved()
+                || getSupportFragmentManager().findFragmentByTag(tag) != null) return;
+        new com.ccs.statisticstudio.ui.assistant.DataCheckSheet().show(getSupportFragmentManager(), tag);
+    }
+
+    /** After an import says how much there is to check, if anything. */
+    private void offerDataCheck() {
+        com.ccs.statisticstudio.ui.assistant.DataCheckSheet.check(executionContext.getActiveDataFrame(), issues -> {
+            if (issues.isEmpty() || isFinishing() || isDestroyed()) return;
+            com.google.android.material.snackbar.Snackbar.make(rvConsole,
+                            getString(R.string.check_offer, issues.size()), 8000)
+                    .setAction(R.string.check_offer_open, v -> showDataCheck()).show();
+        });
+    }
+
+    private void showLessons() {
+        String tag = "lessons";
+        if (getSupportFragmentManager().findFragmentByTag(tag) != null) return;
+        new com.ccs.statisticstudio.ui.lessons.LessonsSheet().show(getSupportFragmentManager(), tag);
+    }
+
+    @Override
+    public void onLessonsClosed() {
+        // The way back to a lesson under way is a chip above the command line.
+        updateSuggestions();
+    }
+
+    /** Opens the report with one result chosen, or with every analysis of the session. */
+    private void showReport(int only) {
+        String tag = "report";
+        if (getSupportFragmentManager().findFragmentByTag(tag) != null) return;
+        com.ccs.statisticstudio.ui.report.ReportSheet.newInstance(only).show(getSupportFragmentManager(), tag);
+    }
+
+    @Override
+    public List<ConsoleEntry> getReportEntries() {
+        return sConsoleLog.getEntries();
     }
 
     /** Opens the wall of pictures that writes graph commands. */

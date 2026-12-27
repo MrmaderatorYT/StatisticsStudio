@@ -221,8 +221,8 @@ public class StatOutputFormatter {
         sb.append("\n");
         if (!r.isTwoWay()) {
             String rowVar = r.getRowVar();
-            if (rowVar.length() > 12) rowVar = rowVar.substring(0, 12);
-            sb.append(String.format(Locale.US, "%12s |      Freq.     Percent        Cum.\n", rowVar));
+            if (rowVar.length() > 11) rowVar = rowVar.substring(0, 11);
+            sb.append(String.format(Locale.US, "%11s |      Freq.     Percent        Cum.\n", rowVar));
             sb.append("------------+-----------------------------------\n");
 
             List<String> labels = r.getRowLabels();
@@ -299,13 +299,21 @@ public class StatOutputFormatter {
                 df.getRowCount(), df.getProperties().getLabel()));
         sb.append(String.format(Locale.US, "    Variables:  %12d                  %d bytes\n",
                 df.getColumnCount(), df.getMemorySizeBytes()));
+        sb.append("-------------------------------------------------------------------------------");
+        sb.append(formatDescribe(df, df.getColumnNames()));
         sb.append("-------------------------------------------------------------------------------\n");
+        return sb.toString();
+    }
+
+    /** The named variables alone, without the lines about the dataset. */
+    public static String formatDescribe(DataFrame df, List<String> varNames) {
+        StringBuilder sb = new StringBuilder("\n");
         sb.append("Variable      Storage   Display    Value\n");
         sb.append("    name         type    format    label      Variable label\n");
         sb.append("-------------------------------------------------------------------------------\n");
 
-        for (Series s : df.getColumns()) {
-            VariableMeta m = s.getMeta();
+        for (String varName : varNames) {
+            VariableMeta m = df.getColumn(varName).getMeta();
             String name = (m.getName().length() > 12) ? m.getName().substring(0, 12) : m.getName();
             String type = (m.getType() == ColumnType.STRING) ? "str" : (m.getType() == ColumnType.INTEGER ? "int" : "numeric");
             String fmt = (m.getFormat().length() > 9) ? m.getFormat().substring(0, 9) : m.getFormat();
@@ -313,7 +321,6 @@ public class StatOutputFormatter {
             sb.append(String.format(Locale.US, "%-12s %8s %9s %-10s %s\n",
                     name, type, fmt, valLabel, m.getLabel()));
         }
-        sb.append("-------------------------------------------------------------------------------\n");
         return sb.toString();
     }
 
@@ -323,11 +330,11 @@ public class StatOutputFormatter {
         int e = Math.min(n, endRow);
         int[] rows = new int[Math.max(0, e - s)];
         for (int r = s; r < e; r++) rows[r - s] = r;
-        return formatList(df, varNames, rows);
+        return formatList(df, varNames, rows, true);
     }
 
-    /** Lists the given 0-based observations, numbered as in the dataset. */
-    public static String formatList(DataFrame df, List<String> varNames, int[] rows) {
+    /** Lists the given 0-based observations, numbered as in the dataset; {@code labels} shows value labels. */
+    public static String formatList(DataFrame df, List<String> varNames, int[] rows, boolean labels) {
         StringBuilder sb = new StringBuilder();
         List<String> targetVars = (varNames == null || varNames.isEmpty()) ? df.getColumnNames() : varNames;
 
@@ -350,7 +357,7 @@ public class StatOutputFormatter {
             sb.append(String.format(Locale.US, "%4d |", (r + 1)));
             for (String v : targetVars) {
                 Series col = df.getColumn(v);
-                String val = (col != null) ? cellText(col, r) : ".";
+                String val = (col != null) ? cellText(col, r, labels) : ".";
                 if (val.length() > 10) val = val.substring(0, 10);
                 sb.append(String.format(Locale.US, "%10s ", val));
             }
@@ -368,12 +375,14 @@ public class StatOutputFormatter {
      * <p>Without this a date prints as the number of days since 1960, which is what the
      * variable actually holds but never what the user meant by {@code format sold %td}.
      */
-    private static String cellText(Series col, int row) {
+    private static String cellText(Series col, int row, boolean labels) {
         if (!col.isNumeric()) {
             return col.getString(row);
         }
         double value = col.getDouble(row);
         if (Double.isNaN(value)) return ".";
+        String label = labels ? col.getMeta().getLabelForValue(value) : null;
+        if (label != null) return label;
         String fmt = (col.getMeta() != null) ? col.getMeta().getFormat() : null;
         if (fmt == null) return col.getString(row);
         return com.ccs.statisticstudio.parser.StatFormat.apply(fmt, value).trim();

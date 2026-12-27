@@ -29,6 +29,13 @@ public class ReturnContext {
     private final Map<String, String> eMacros = new LinkedHashMap<>();
     private final Map<String, double[][]> eMatrices = new LinkedHashMap<>();
 
+    /** What the last {@code capture} left: 0 when its command worked, the error code otherwise. */
+    private int returnCode;
+
+    public void setReturnCode(int returnCode) {
+        this.returnCode = returnCode;
+    }
+
     // ---- r() ----
 
     public void clearR() {
@@ -132,6 +139,7 @@ public class ReturnContext {
         if (token == null) return null;
         String t = token.trim();
         String lower = t.toLowerCase(Locale.US);
+        if (t.equals("_rc")) return (double) returnCode;
         if (lower.startsWith("r(") && t.endsWith(")")) {
             return getR(t.substring(2, t.length() - 1));
         }

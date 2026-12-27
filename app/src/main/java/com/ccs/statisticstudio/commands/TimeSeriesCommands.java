@@ -7,6 +7,7 @@ import com.ccs.statisticstudio.engine.TimeSeriesModels;
 import com.ccs.statisticstudio.engine.TimeSeriesModels.Deterministic;
 import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
 import com.ccs.statisticstudio.parser.ParsedCommand;
@@ -372,12 +373,12 @@ public final class TimeSeriesCommands {
         zero.setLineWidth(1f);
         spec.addLayer(zero);
         spec.setShowLegend(false);
-        String graphTitle = (partial ? "Partial autocorrelations of " : "Autocorrelations of ") + v;
+        String graphTitle = GraphText.format(partial ? "Partial autocorrelations of %s" : "Autocorrelations of %s", v);
         spec.setTitle(graphTitle);
-        spec.setXTitle("Lag");
+        spec.setXTitle(GraphText.of("Lag"));
         spec.setYTitle(graphTitle);
-        spec.setNote(partial ? "95% Confidence bands [se = 1/sqrt(n)]"
-                : "Bartlett's formula for MA(q) 95% confidence bands");
+        spec.setNote(GraphText.of(partial ? "95% Confidence bands [se = 1/sqrt(n)]"
+                : "Bartlett's formula for MA(q) 95% confidence bands"));
         context.showGraph(spec);
         context.log("(" + (partial ? "pac" : "ac") + " graph of " + v + " drawn, " + L + " lags)");
     }
@@ -660,9 +661,9 @@ public final class TimeSeriesCommands {
                         }
                     }
                     spec.setTitle(stat + ", " + which);
-                    spec.setXTitle("step");
+                    spec.setXTitle(GraphText.of("step"));
                     spec.setYTitle(stat);
-                    spec.setNote("Graphs by irfname, impulse variable, and response variable");
+                    spec.setNote(GraphText.of("Graphs by irfname, impulse variable, and response variable"));
                     context.showGraph(spec);
                     context.log("(irf graph of " + stat + " drawn: " + spec.getLayers().size() + " response(s))");
                 }
@@ -1203,7 +1204,7 @@ public final class TimeSeriesCommands {
                 x[i] = xs.get(i);
                 for (int j = 0; j < 3; j++) cols[j][i] = ys.get(i)[j];
             }
-            String[] lab = {"Forecast " + nm, "95% CI", "95% CI"};
+            String[] lab = {GraphText.format("Forecast %s", nm), GraphText.of("95% CI"), GraphText.of("95% CI")};
             int base = color;
             for (int j = 0; j < 3; j++) {
                 GraphLayer layer = new GraphLayer(GraphLayer.Kind.LINE, nm, "time");
@@ -1231,18 +1232,18 @@ public final class TimeSeriesCommands {
                         }
                         GraphLayer layer = new GraphLayer(GraphLayer.Kind.LINE, orig, "time");
                         layer.setData(ox, oy);
-                        layer.setLegendLabel("Observed " + orig);
+                        layer.setLegendLabel(GraphText.format("Observed %s", orig));
                         spec.addLayer(layer);
                         layer.setColorIndex(color++);
                     }
                 }
             }
         }
-        String graphTitle = "Forecast" + (names.size() > 1 ? "s" : "") + " for " + String.join(", ", names);
+        String graphTitle = GraphText.format(names.size() > 1 ? "Forecasts for %s" : "Forecast for %s", String.join(", ", names));
         spec.setTitle(graphTitle);
         spec.setXTitle(context.getPanelSettings().getTimeVar());
-        spec.setYTitle("forecast");
-        spec.setNote("95% CI; intervals ignore parameter uncertainty");
+        spec.setYTitle(GraphText.of("forecast"));
+        spec.setNote(GraphText.of("95% CI; intervals ignore parameter uncertainty"));
         context.showGraph(spec);
         context.log("(fcast graph drawn for " + String.join(" ", names) + ")");
     }

@@ -20,6 +20,7 @@ import com.ccs.statisticstudio.engine.RegressionResult;
 import com.ccs.statisticstudio.engine.Svm;
 import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.graph.ModelPainters;
 import com.ccs.statisticstudio.model.ColumnType;
 import com.ccs.statisticstudio.model.DataFrame;
@@ -51,8 +52,9 @@ import java.util.WeakHashMap;
 public final class LearnCommands {
 
     /** Titles inside graphs are Stata's, in English, whatever the interface language. */
-    private static final String KMEANS_TITLE = "K-means: ";
-    private static final String DENDROGRAM_TITLE = "Dendrogram, ";
+    private static final String KMEANS_TITLE = "K-means: %d groups";
+    private static final String KMEANS_ONE_TITLE = "K-means: %d group";
+    private static final String DENDROGRAM_TITLE = "Dendrogram, %s";
     private static final String SCREE_TITLE = "Scree plot of eigenvalues";
     private static final String SCORES_TITLE = "Component scores";
     private static final String BIPLOT_TITLE = "Biplot";
@@ -246,9 +248,9 @@ public final class LearnCommands {
     public static GraphSpec treeSpec(DecisionTree tree, String depVar) {
         GraphSpec spec = new GraphSpec().setTitle(depVar);
         spec.setPainter(new ModelPainters.Tree(tree));
-        if (tree.isRegression()) spec.setSubtitle("Leaves show the mean of " + depVar);
-        else if (tree.getClasses().length == 2) spec.setSubtitle("Leaves show the share of " + tree.getClasses()[1]);
-        else spec.setSubtitle("Leaves show the most frequent group and its share");
+        if (tree.isRegression()) spec.setSubtitle(GraphText.format("Leaves show the mean of %s", depVar));
+        else if (tree.getClasses().length == 2) spec.setSubtitle(GraphText.format("Leaves show the share of %s", tree.getClasses()[1]));
+        else spec.setSubtitle(GraphText.of("Leaves show the most frequent group and its share"));
         return spec;
     }
 
@@ -594,11 +596,11 @@ public final class LearnCommands {
                 cells[r][c] = f.model.classify(at);
             }
         }
-        GraphSpec spec = new GraphSpec().setTitle(f.title + ": " + f.depVar)
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(f.title) + ": " + f.depVar)
                 .setXTitle(f.x.names.get(ax)).setYTitle(f.x.names.get(ay));
         List<String> notes = new ArrayList<>();
-        if (mono) notes.add("dark region: predicted " + f.classes[0] + "; light region: predicted " + f.classes[1]);
-        if (f.x.names.size() > 2) notes.add("other predictors held at their average");
+        if (mono) notes.add(GraphText.format("dark region: predicted %s; light region: predicted %s", f.classes[0], f.classes[1]));
+        if (f.x.names.size() > 2) notes.add(GraphText.of("other predictors held at their average"));
         spec.setNote(String.join("; ", notes));
         spec.setPainter(new ModelPainters.Regions(f.classes, cells, e, px, py, f.y, mono));
         return spec;
@@ -727,7 +729,7 @@ public final class LearnCommands {
         double[] px = new double[n];
         double[] py = new double[n];
         GraphSpec spec = new GraphSpec();
-        spec.setTitle(KMEANS_TITLE + k + (k == 1 ? " group" : " groups"));
+        spec.setTitle(GraphText.format(k == 1 ? KMEANS_ONE_TITLE : KMEANS_TITLE, k));
         if (s.names.length == 2) {
             for (int i = 0; i < n; i++) {
                 px[i] = s.x[i][0];
@@ -743,7 +745,7 @@ public final class LearnCommands {
             spec.setXTitle(componentName(pca, 0)).setYTitle(componentName(pca, 1));
         }
         String[] labels = new String[k];
-        for (int g = 0; g < k; g++) labels[g] = "Group " + (g + 1);
+        for (int g = 0; g < k; g++) labels[g] = GraphText.format("Group %d", g + 1);
         addPoints(spec, px, py, r.group, labels);
         double[] cx = new double[k];
         double[] cy = new double[k];
@@ -760,7 +762,7 @@ public final class LearnCommands {
             centre.setGrouped(true);
             centre.setLegendLabel(labels[g]);
         }
-        spec.setNote("Large points mark the group means");
+        spec.setNote(GraphText.of("Large points mark the group means"));
         return spec;
     }
 
@@ -793,7 +795,7 @@ public final class LearnCommands {
             // Going from g + 1 groups to g costs this much; a jump suggests where to stop.
             rows.add(new String[]{(g + 1) + " -> " + g, general(t.hierarchy.heights[n - 1 - g])});
         }
-        sb.append(table(Arrays.asList("Groups", linkage == Clustering.Linkage.WARDS ? "Squared distance" : "Distance"),
+        sb.append(table(Arrays.asList("Groups", linkage == Clustering.Linkage.WARDS ? GraphText.of("Squared distance") : GraphText.of("Distance")),
                 rows, true));
         if (!std) scaleNote(sb, s);
         sb.append("(cluster generate newvar = groups(#) stores the groups)\n");
@@ -830,7 +832,7 @@ public final class LearnCommands {
             names[i] = label == null ? String.valueOf(t.rows[i] + 1) : label.getString(t.rows[i]);
         }
         GraphSpec spec = dendrogram(t.hierarchy, names, show, groups);
-        spec.setXTitle(label != null || t.rows.length > show ? "" : "Observation");
+        spec.setXTitle(label != null || t.rows.length > show ? "" : GraphText.of("Observation"));
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);
     }
@@ -871,8 +873,8 @@ public final class LearnCommands {
             for (int b = 0; b < k; b++) group[b] = g[first[b]];
             cut = h.cutHeight(groups);
         }
-        GraphSpec spec = new GraphSpec().setTitle(DENDROGRAM_TITLE + h.linkage.title)
-                .setYTitle(h.linkage == Clustering.Linkage.WARDS ? "Squared distance" : "Distance");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.format(DENDROGRAM_TITLE, GraphText.of(h.linkage.title)))
+                .setYTitle(h.linkage == Clustering.Linkage.WARDS ? GraphText.of("Squared distance") : GraphText.of("Distance"));
         spec.setPainter(new ModelPainters.Dendrogram(leaves, merges, heights, group, cut));
         return spec;
     }
@@ -1035,7 +1037,7 @@ public final class LearnCommands {
     }
 
     private static String componentName(Pca pca, int k) {
-        return String.format(Locale.US, "Component %d (%.1f%%)", k + 1, 100 * pca.eigenvalues[k] / pca.totalVariance());
+        return GraphText.format("Component %d (%.1f%%)", k + 1, 100 * pca.eigenvalues[k] / pca.totalVariance());
     }
 
     private static void handleScreeplot(ParsedCommand cmd, ExecutionContext context) {
@@ -1043,18 +1045,18 @@ public final class LearnCommands {
         int p = c.pca.eigenvalues.length;
         double[] x = new double[p];
         for (int k = 0; k < p; k++) x[k] = k + 1;
-        GraphSpec spec = new GraphSpec().setTitle(SCREE_TITLE).setXTitle("Component")
-                .setYTitle("Eigenvalue");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(SCREE_TITLE)).setXTitle(GraphText.of("Component"))
+                .setYTitle(GraphText.of("Eigenvalue"));
         GraphLayer line = new GraphLayer(GraphLayer.Kind.CONNECTED, "Eigenvalues", "");
         line.setData(x, c.pca.eigenvalues.clone());
         spec.addLayer(line);
-        line.setLegendLabel("Eigenvalues");
+        line.setLegendLabel(GraphText.of("Eigenvalues"));
         // A component below the average explains less than a single variable does.
         double mean = c.pca.totalVariance() / p;
         GraphLayer average = new GraphLayer(GraphLayer.Kind.LINE, "Average", "");
         average.setData(new double[]{1, p}, new double[]{mean, mean});
         spec.addLayer(average);
-        average.setLegendLabel("Average");
+        average.setLegendLabel(GraphText.of("Average"));
         spec.setRanges(0.7, p + 0.3, 0, c.pca.eigenvalues[0] * 1.08);
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);
@@ -1062,7 +1064,7 @@ public final class LearnCommands {
 
     private static void handleScoreplot(ParsedCommand cmd, ExecutionContext context) {
         Components c = lastComponents(context);
-        GraphSpec spec = scores(c, cmd, context).setTitle(SCORES_TITLE);
+        GraphSpec spec = scores(c, cmd, context).setTitle(GraphText.of(SCORES_TITLE));
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);
     }
@@ -1104,7 +1106,7 @@ public final class LearnCommands {
         double mx = (e[1] - e[0]) * 0.09;
         double my = (e[3] - e[2]) * 0.07;
         inner.setRanges(e[0] - mx, e[1] + mx, e[2] - my, e[3] + my);
-        GraphSpec spec = new GraphSpec().setTitle(BIPLOT_TITLE).setXTitle(inner.getXTitle()).setYTitle(inner.getYTitle());
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(BIPLOT_TITLE)).setXTitle(inner.getXTitle()).setYTitle(inner.getYTitle());
         spec.setPainter(new ModelPainters.Biplot(inner, c.names, tips));
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);
@@ -1124,7 +1126,7 @@ public final class LearnCommands {
             GraphLayer all = new GraphLayer(GraphLayer.Kind.SCATTER, "Scores", "");
             all.setData(px, py);
             spec.addLayer(all);
-            all.setLegendLabel("Scores");
+            all.setLegendLabel(GraphText.of("Scores"));
             spec.setShowLegend(false);
             return spec;
         }

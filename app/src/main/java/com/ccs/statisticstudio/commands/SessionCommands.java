@@ -1,5 +1,6 @@
 package com.ccs.statisticstudio.commands;
 
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.engine.LinAlg;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.parser.ExpressionEvaluator;
@@ -41,6 +42,7 @@ public final class SessionCommands {
             case "tempvar": handleTempName(cmd, context, false); return true;
             case "set": handleSet(cmd, context); return true;
             case "args": handleArgs(cmd, context); return true;
+            case "confirm": ConfirmCommand.run(cmd, context); return true;
             default: return false;
         }
     }
@@ -432,6 +434,15 @@ public final class SessionCommands {
         String value = (args.size() > 1) ? args.get(1) : "";
 
         switch (setting) {
+            case "graphlang": {
+                GraphText.Language chosen = GraphText.Language.parse(value);
+                if (chosen == null) {
+                    context.error("graphlang must be en, uk or auto\nr(198);");
+                    return;
+                }
+                GraphText.setLanguage(chosen);
+                return;
+            }
             case "seed": {
                 try {
                     ExpressionEvaluator.setSeed(Long.parseLong(value.trim()));

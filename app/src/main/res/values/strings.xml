@@ -677,6 +677,8 @@
     <string name="advisor_oneway_why">Compares the averages of all the groups at once.</string>
     <string name="advisor_kwallis">Kruskal–Wallis test</string>
     <string name="advisor_kwallis_why">Compares the groups by ranks instead of averages.</string>
+    <string name="advisor_pairs">Which groups differ</string>
+    <string name="advisor_pairs_why">Compares every pair, corrected for the number of pairs. Run it after the test of all the groups.</string>
     <string name="advisor_paired">Paired t test</string>
     <string name="advisor_paired_why">Looks at the average change within each observation.</string>
     <string name="advisor_signrank">Signed-rank test (Wilcoxon)</string>

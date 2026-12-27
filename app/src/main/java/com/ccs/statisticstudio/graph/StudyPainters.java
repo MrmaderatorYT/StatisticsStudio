@@ -193,7 +193,7 @@ public final class StudyPainters {
                     GraphSurface.Align.CENTER, false, -90f);
             if (table) {
                 float y = bottom + 62f * f + rowHeight + 6f * f;
-                s.text(AT_RISK, 14f, y, p.title, size, GraphSurface.Align.LEFT, true, 0);
+                s.text(GraphText.of(AT_RISK), 14f, y, p.title, size, GraphSurface.Align.LEFT, true, 0);
                 for (int g = 0; g < curves.length; g++) {
                     y += rowHeight;
                     s.text(ChartPainters.clip(curves[g].name, 14), b.left - 26f * f, y, p.groupColor(g), size,

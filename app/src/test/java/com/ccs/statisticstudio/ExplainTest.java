@@ -142,7 +142,8 @@ public class ExplainTest extends CommandTestBase {
     @Test
     public void helpExistsInBothLanguages() {
         for (String c : new String[]{"esize", "power", "ciwidth", "misstable", "roctab", "roccomp", "lroc", "lsens",
-                "stset", "sts", "stsum", "stcox", "demo", "explain", "ttest", "estat"}) {
+                "stset", "sts", "stsum", "stcox", "demo", "explain", "ttest", "estat", "pwmean", "dunntest", "mixed", "mi",
+                "oneway", "predict", "set"}) {
             language("en");
             clearMessages();
             CommandDispatcher.execute("help " + c, context());

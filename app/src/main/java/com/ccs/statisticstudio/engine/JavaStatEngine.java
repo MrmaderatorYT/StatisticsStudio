@@ -415,20 +415,56 @@ public class JavaStatEngine implements StatEngine {
         return new CorrelationResult(varNames, n, corr);
     }
 
+    private static boolean isMissing(Series s, int row) {
+        if (s.isNumeric()) return Double.isNaN(s.getDouble(row));
+        String text = s.getString(row);
+        return text.isEmpty() || text.equals(".");
+    }
+
+    /** What a value is counted under: its code when labelled, so equal texts of two codes stay apart. */
+    private static String tabulateKey(Series s, int row) {
+        if (s.isNumeric() && s.getMeta().getLabelForValue(s.getDouble(row)) != null) {
+            return String.valueOf(Math.round(s.getDouble(row)));
+        }
+        return s.getString(row);
+    }
+
+    private static String tabulateLabel(Series s, String key) {
+        if (!s.isNumeric()) return key;
+        try {
+            String label = s.getMeta().getLabelForValue(Double.parseDouble(key));
+            return label != null ? label : key;
+        } catch (NumberFormatException e) {
+            return key; // a missing value
+        }
+    }
+
+    /** Numbers by value with the missing ones after them, text alphabetically. */
+    private static java.util.Comparator<String> tabulateOrder(Series s) {
+        if (!s.isNumeric()) return java.util.Comparator.naturalOrder();
+        return java.util.Comparator.<String>comparingDouble(k -> {
+            try {
+                return Double.parseDouble(k);
+            } catch (NumberFormatException e) {
+                return Double.POSITIVE_INFINITY;
+            }
+        }).thenComparing(java.util.Comparator.naturalOrder());
+    }
+
     @Override
-    public TabulateResult tabulate(DataFrame df, String rowVar, String colVar) {
+    public TabulateResult tabulate(DataFrame df, String rowVar, String colVar, boolean missing) {
         Series rSeries = df.getColumn(rowVar);
         if (rSeries == null) {
             throw new IllegalArgumentException("Variable " + rowVar + " not found");
         }
 
         if (colVar == null || colVar.trim().isEmpty()) {
-            Map<String, Long> freqMap = new LinkedHashMap<>();
+            Map<String, Long> freqMap = new java.util.TreeMap<>(tabulateOrder(rSeries));
             int n = df.getRowCount();
             long total = 0;
             for (int i = 0; i < n; i++) {
-                String val = rSeries.getString(i);
-                if (val.equals(".") || val.isEmpty()) continue;
+                if (!missing && isMissing(rSeries, i)) continue;
+                String val = tabulateKey(rSeries, i);
                 freqMap.put(val, freqMap.getOrDefault(val, 0L) + 1L);
                 total++;
             }
@@ -437,6 +473,7 @@ public class JavaStatEngine implements StatEngine {
             for (int i = 0; i < labels.size(); i++) {
                 counts[i] = freqMap.get(labels.get(i));
             }
+            labels.replaceAll(k -> tabulateLabel(rSeries, k));
             return new TabulateResult(rowVar, labels, counts, total);
         } else {
             Series cSeries = df.getColumn(colVar);
@@ -445,16 +482,20 @@ public class JavaStatEngine implements StatEngine {
             }
 
             int n = df.getRowCount();
-            Map<String, Integer> rowMap = new LinkedHashMap<>();
-            Map<String, Integer> colMap = new LinkedHashMap<>();
+            Map<String, Integer> rowMap = new java.util.TreeMap<>(tabulateOrder(rSeries));
+            Map<String, Integer> colMap = new java.util.TreeMap<>(tabulateOrder(cSeries));
 
             for (int i = 0; i < n; i++) {
-                String rv = rSeries.getString(i);
-                String cv = cSeries.getString(i);
-                if (rv.equals(".") || rv.isEmpty() || cv.equals(".") || cv.isEmpty()) continue;
-                if (!rowMap.containsKey(rv)) rowMap.put(rv, rowMap.size());
-                if (!colMap.containsKey(cv)) colMap.put(cv, colMap.size());
+                if (!missing && (isMissing(rSeries, i) || isMissing(cSeries, i))) continue;
+                String rv = tabulateKey(rSeries, i);
+                String cv = tabulateKey(cSeries, i);
+                rowMap.put(rv, 0);
+                colMap.put(cv, 0);
             }
+            int next = 0;
+            for (Map.Entry<String, Integer> e : rowMap.entrySet()) e.setValue(next++);
+            next = 0;
+            for (Map.Entry<String, Integer> e : colMap.entrySet()) e.setValue(next++);
 
             int numRows = rowMap.size();
             int numCols = colMap.size();
@@ -462,9 +503,9 @@ public class JavaStatEngine implements StatEngine {
             long total = 0;
 
             for (int i = 0; i < n; i++) {
-                String rv = rSeries.getString(i);
-                String cv = cSeries.getString(i);
-                if (rv.equals(".") || rv.isEmpty() || cv.equals(".") || cv.isEmpty()) continue;
+                if (!missing && (isMissing(rSeries, i) || isMissing(cSeries, i))) continue;
+                String rv = tabulateKey(rSeries, i);
+                String cv = tabulateKey(cSeries, i);
                 int rIdx = rowMap.get(rv);
                 int cIdx = colMap.get(cv);
                 matrix[rIdx][cIdx]++;
@@ -473,6 +514,8 @@ public class JavaStatEngine implements StatEngine {
 
             List<String> rLabels = new ArrayList<>(rowMap.keySet());
             List<String> cLabels = new ArrayList<>(colMap.keySet());
+            rLabels.replaceAll(k -> tabulateLabel(rSeries, k));
+            cLabels.replaceAll(k -> tabulateLabel(cSeries, k));
 
             double chi2 = 0.0;
             int dfChi2 = Math.max(1, (numRows - 1) * (numCols - 1));

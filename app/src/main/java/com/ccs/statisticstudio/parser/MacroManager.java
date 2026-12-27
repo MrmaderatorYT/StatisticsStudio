@@ -15,8 +15,9 @@ import java.util.Map;
  * <p>Two namespaces exist, exactly as in Stata:
  * <ul>
  *   <li><b>local</b> macros live in the innermost scope only ({@code local x "a b"},
- *       referenced as <code>`x'</code>). Do-files, loop bodies and program bodies each
- *       push a scope, so a local defined inside a loop disappears when the loop ends.</li>
+ *       referenced as <code>`x'</code>). Do-files and program bodies each push a scope.
+ *       A loop does not: what its body defines is still there when the loop ends, and
+ *       only the loop's own macro goes away.</li>
  *   <li><b>global</b> macros live for the whole session ({@code global path "/sdcard"},
  *       referenced as {@code $path} or <code>${path}</code>).</li>
  * </ul>
@@ -46,7 +47,7 @@ public class MacroManager {
 
     // ---- Scope management ----
 
-    /** Enters a new local scope (do-file, loop body, program body). */
+    /** Enters a new local scope (do-file, program body). */
     public void pushScope() {
         localScopes.push(new LinkedHashMap<>());
     }
@@ -73,6 +74,17 @@ public class MacroManager {
     public void clearLocal(String name) {
         if (name == null) return;
         localScopes.peek().remove(name.trim());
+    }
+
+    /** The value {@code name} has in the innermost scope itself, or null. */
+    public String getOwnLocal(String name) {
+        return name == null ? null : localScopes.peek().get(name.trim());
+    }
+
+    /** Puts back what {@link #getOwnLocal} returned, removing the local when that was null. */
+    public void restoreLocal(String name, String value) {
+        if (value == null) clearLocal(name);
+        else setLocal(name, value);
     }
 
     /** Returns the local's contents, or {@code ""} — Stata treats undefined macros as empty. */

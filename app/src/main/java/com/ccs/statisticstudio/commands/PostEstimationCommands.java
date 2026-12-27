@@ -66,10 +66,10 @@ public final class PostEstimationCommands {
     }
 
     /** Keeps the terms with the smallest p-values for {@code explain}, at most four of them. */
-    private static void rememberModel(ExecutionContext context, ModelFit fit) {
+    static void rememberModel(ExecutionContext context, ModelFit fit) {
         RegressionResult r = fit.result;
         boolean linear = fit.kind.equals("ols") || fit.kind.equals("areg") || fit.kind.equals("ivregress")
-                || fit.kind.equals("fe") || fit.kind.equals("re") || fit.kind.equals("be");
+                || fit.kind.equals("fe") || fit.kind.equals("re") || fit.kind.equals("be") || fit.kind.equals("mixed");
         boolean count = fit.kind.equals("poisson") || fit.kind.equals("nbreg");
         boolean ratio = count || fit.kind.equals("logit") || fit.kind.equals("mlogit") || fit.kind.equals("cox");
         List<String[]> names = new ArrayList<>();
@@ -141,6 +141,7 @@ public final class PostEstimationCommands {
     private static void handlePredict(ParsedCommand cmd, ExecutionContext context) {
         // After arima and var, predict is the time-series (Kalman / VAR) prediction.
         if (TimeSeriesCommands.predict(cmd, context)) return;
+        if (MixedCommands.predict(cmd, context)) return;
         ModelFit fit = requireFit(context);
         DataFrame df = context.getActiveDataFrame();
         if (df == null || df.getRowCount() == 0) {
@@ -614,6 +615,9 @@ public final class PostEstimationCommands {
             case "clas":
                 RocCommands.classification(cmd, context);
                 return;
+            case "icc":
+                MixedCommands.icc(context);
+                return;
             case "phtest":
             case "concordance":
                 SurvivalCommands.estat(sub, cmd, context);
@@ -621,7 +625,7 @@ public final class PostEstimationCommands {
             default:
                 context.error("unknown estat subcommand '" + sub
                         + "'. Use: ic, vce, summarize, hettest, ovtest, vif, imtest, "
-                        + "dwatson, bgodfrey, archlm, classification, phtest, concordance\nr(198);");
+                        + "dwatson, bgodfrey, archlm, classification, icc, phtest, concordance\nr(198);");
         }
     }
 

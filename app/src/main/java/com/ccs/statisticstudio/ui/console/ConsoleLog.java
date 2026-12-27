@@ -97,7 +97,15 @@ public class ConsoleLog {
         ConsoleEntry entry = last();
         if (entry != null && !entry.isBanner) {
             entry.setEstimation(result);
+            // Variance components and imputation notes exist only in the text.
+            entry.setShowRawText("mixed".equals(result.getEstimatorKind()) || result.getExtraStats().containsKey("M_mi"));
         }
+    }
+
+    /** Remembers how the result of the card being filled reads in plain words. */
+    public void attachWords(com.ccs.statisticstudio.commands.Explain.Words words) {
+        ConsoleEntry entry = last();
+        if (entry != null && !entry.isBanner) entry.setWords(words);
     }
 
     /** Marks the current card as having produced a graph. */

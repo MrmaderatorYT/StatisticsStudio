@@ -83,15 +83,17 @@ final class NonparamHelp {
                         + "that two standard deviations are equal (ratio of variances).",
                 new String[]{"by(groupvar) - Compare two groups.", "level(#) - Confidence level."},
                 new String[]{"sdtest mpg == 5", "sdtest mpg, by(foreign)"}));
-        pages.put("tabulate", p("Two-way tables of frequencies with tests",
-                "tabulate var1 var2 [if] [in] [, chi2 exact lrchi2 V expected]",
-                "Displays the cross-tabulation of two variables and, on request, tests of "
+        pages.put("tabulate", p("Tables of frequencies, with tests for two variables",
+                "tabulate varname [if] [in] [, missing]\n"
+                        + "tabulate var1 var2 [if] [in] [, chi2 exact lrchi2 V expected missing]",
+                "Counts the values of one variable, or cross-tabulates two with, on request, tests of "
                         + "independence. Fisher's exact test is computed by full enumeration of "
                         + "tables with the observed margins (2x2 tables also report the "
                         + "one-sided p-value).",
                 new String[]{"chi2 - Pearson chi2 test.", "exact - Fisher's exact test.",
                         "lrchi2 - Likelihood-ratio chi2.", "V - Cramer's V.",
-                        "expected - Show expected frequencies in each cell."},
-                new String[]{"tabulate rep78 foreign, chi2 lrchi2 V", "tab foreign rep78, exact expected"}));
+                        "expected - Show expected frequencies in each cell.",
+                        "missing - Count missing values too; without it they are left out."},
+                new String[]{"tabulate rep78, missing", "tabulate rep78 foreign, chi2 lrchi2 V", "tab foreign rep78, exact expected"}));
     }
 }

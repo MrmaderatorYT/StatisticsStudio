@@ -1,6 +1,8 @@
 package com.ccs.statisticstudio.model;
 
 import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
 
 public class DatasetProperties implements Serializable {
     private String name;
@@ -8,6 +10,8 @@ public class DatasetProperties implements Serializable {
     private String filename;
     private long lastModified;
     private String notes;
+    /** Named value label sets, including those no variable uses yet. */
+    private Map<String, Map<Long, String>> valueLabelSets;
 
     public DatasetProperties(String name) {
         this.name = name;
@@ -47,6 +51,25 @@ public class DatasetProperties implements Serializable {
 
     public void setLastModified(long lastModified) {
         this.lastModified = lastModified;
+    }
+
+    /** The named value label sets, live; see {@link DataFrame#valueLabelSets()} for all of them. */
+    Map<String, Map<Long, String>> getValueLabelSets() {
+        if (valueLabelSets == null) valueLabelSets = new HashMap<>();
+        return valueLabelSets;
+    }
+
+    /** An independent copy, so later changes to the labels do not reach it. */
+    DatasetProperties copy() {
+        DatasetProperties p = new DatasetProperties(name);
+        p.label = label;
+        p.filename = filename;
+        p.lastModified = lastModified;
+        p.notes = notes;
+        for (Map.Entry<String, Map<Long, String>> e : getValueLabelSets().entrySet()) {
+            p.getValueLabelSets().put(e.getKey(), new HashMap<>(e.getValue()));
+        }
+        return p;
     }
 
     public String getNotes() {

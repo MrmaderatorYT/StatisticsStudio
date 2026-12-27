@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_open">Check the data</string>
+    <string name="check_title">Data check</string>
+    <string name="check_subtitle">Pick what to put right. The file you imported stays as it is; only the open data change.</string>
+    <string name="check_working">Looking through the data…</string>
+    <string name="check_clean">Nothing to put right: no repeated rows, text among numbers or odd values were found.</string>
+    <string name="check_run">Put right</string>
+    <string name="check_look">Show</string>
+    <string name="check_to_change">Can be put right</string>
+    <string name="check_to_look">Worth a look</string>
+    <string name="check_offer">Things to check in the data: %1$d</string>
+    <string name="check_offer_open">Open</string>
+    <string name="check_empty_rows">Completely empty rows: %1$d. They will be removed.</string>
+    <string name="check_duplicates">Rows that repeat an earlier one: %1$d (%2$s). The first of each will stay.</string>
+    <string name="check_empty_variable">%1$s has no values at all. It will be removed.</string>
+    <string name="check_constant">%1$s is the same everywhere: %2$s. It cannot explain anything and can be removed.</string>
+    <string name="check_code">%1$s: the value %2$s occurs %3$d times, while the rest lie between %4$s and %5$s. It probably means “no answer” and will become missing.</string>
+    <string name="check_far">%1$s: values far from the rest: %2$d, for example %3$s. Check whether they were typed correctly.</string>
+    <string name="check_text_numbers">%1$s holds numbers stored as text. It will become numeric.</string>
+    <string name="check_text_numbers_lost">%1$s holds numbers stored as text, but also: %2$s. These will become missing.</string>
+    <string name="check_date">%1$s holds dates stored as text. A new variable %2$s will hold them as dates (order %3$s).</string>
+    <string name="check_nothing">%1$s: notes that there is no value: %2$d (%3$s). They will become missing.</string>
+    <string name="check_spaces">%1$s: values with extra spaces at the ends: %2$d. The spaces will be removed.</string>
+    <string name="check_spelling">%1$s: the same category is spelled differently: %2$s. The commonest spelling will stay.</string>
+    <string name="check_missing">Variables with missing values: %1$d. The most are in %2$s: %3$d (%4$s). Models drop such rows; mi impute can fill them.</string>
+</resources>

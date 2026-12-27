@@ -65,6 +65,10 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
         default void onOpenHelp(String topic) {
         }
 
+        /** Put this card's result into a report. */
+        default void onCreateReport(ConsoleEntry entry) {
+        }
+
         /** Where "To project" in the graph export dialog writes; null hides that action. */
         default java.io.File getExportDirectory() {
             return null;
@@ -302,7 +306,13 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
             addStat(ctx, stats, ctx.getString(R.string.stat_obs), String.valueOf(r.getNObs()));
 
             boolean likelihood = !Double.isNaN(r.getExtraStat("ll", Double.NaN));
-            if (likelihood) {
+            if (!likelihood && Double.isNaN(r.getR2()) || "mixed".equals(r.getEstimatorKind())) {
+                // No R-squared to show; the chi-squared only where the model has one.
+                if (r.getExtraStats().containsKey("chi2_p")) {
+                    addStat(ctx, stats, ctx.getString(R.string.stat_chi2), format(r.getExtraStat("chi2", 0), 2));
+                    addStat(ctx, stats, ctx.getString(R.string.stat_prob), format(r.getExtraStat("chi2_p", 1), 4));
+                }
+            } else if (likelihood) {
                 addStat(ctx, stats, ctx.getString(R.string.stat_pseudo_r2),
                         format(r.getExtraStat("r2_p", 0), 4));
                 addStat(ctx, stats, ctx.getString(R.string.stat_chi2),
@@ -502,7 +512,8 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
             }
 
             boolean graphAction = entry.hasGraph();
-            if (suggestions.isEmpty() && !graphAction) {
+            boolean report = com.ccs.statisticstudio.ui.report.Report.isAnalysis(entry);
+            if (suggestions.isEmpty() && !graphAction && !report) {
                 actionsScroll.setVisibility(View.GONE);
                 return;
             }
@@ -518,6 +529,18 @@ public class ConsoleAdapter extends RecyclerView.Adapter<ConsoleAdapter.EntryHol
                 download.setChipIconVisible(true);
                 download.setOnClickListener(v -> openGraphExport(ctx, entry));
                 actions.addView(download);
+            }
+
+            if (report) {
+                Chip chip = new Chip(ctx);
+                chip.setText(R.string.report_open);
+                chip.setTextSize(12f);
+                chip.setChipMinHeight(ctx.getResources().getDisplayMetrics().density * 32);
+                chip.setEnsureMinTouchTargetSize(false);
+                chip.setChipIconResource(R.drawable.ic_share_24);
+                chip.setChipIconVisible(true);
+                chip.setOnClickListener(v -> listener.onCreateReport(entry));
+                actions.addView(chip);
             }
 
             for (String[] suggestion : suggestions) {

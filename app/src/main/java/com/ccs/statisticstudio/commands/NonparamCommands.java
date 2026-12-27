@@ -92,11 +92,17 @@ public final class NonparamCommands {
     }
 
     static Groups groups(DataFrame df, String byVar, String valueVar) {
+        return groups(df, byVar, valueVar, false);
+    }
+
+    /** @param missing make groups of the missing values too, after the others */
+    private static Groups groups(DataFrame df, String byVar, String valueVar, boolean missing) {
         if (!df.hasColumn(byVar)) throw new CmdError("variable " + byVar + " not found\nr(111);");
         Series g = df.getColumn(byVar);
         Series v = valueVar == null ? null : numeric(df, valueVar);
         Map<Object, List<Integer>> map = new TreeMap<>((a, b) -> {
             if (a instanceof Double && b instanceof Double) return Double.compare((Double) a, (Double) b);
+            if (a instanceof Double || b instanceof Double) return a instanceof Double ? -1 : 1;
             return a.toString().compareTo(b.toString());
         });
         Map<Object, String> lab = new LinkedHashMap<>();
@@ -105,12 +111,13 @@ public final class NonparamCommands {
             Object key;
             if (g.isNumeric()) {
                 double d = g.getDouble(i);
-                if (miss(d)) continue;
-                key = d;
+                if (miss(d) && !missing) continue;
+                // As text, .a stays apart from the plain missing value.
+                key = miss(d) ? (Object) g.getString(i) : (Object) d;
             } else {
                 String s = g.getString(i);
-                if (s == null || s.isEmpty()) continue;
-                key = s;
+                if ((s == null || s.isEmpty()) && !missing) continue;
+                key = s == null ? "" : s;
             }
             map.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
             if (!lab.containsKey(key)) lab.put(key, g.getString(i));
@@ -1111,9 +1118,18 @@ public final class NonparamCommands {
         int n;
     }
 
-    static Table crosstab(DataFrame df, String rv, String cv) {
-        Groups rowsG = groups(df, rv, null);
-        Groups colsG = groups(df, cv, null);
+    /** Whether {@code tabulate} was given {@code missing}, which may be shortened down to {@code m}. */
+    static boolean countsMissing(ParsedCommand cmd) {
+        if (cmd.getOptions() == null) return false;
+        for (String o : cmd.getOptions()) {
+            if (!o.isEmpty() && "missing".startsWith(o.toLowerCase(Locale.ROOT))) return true;
+        }
+        return false;
+    }
+
+    static Table crosstab(DataFrame df, String rv, String cv, boolean missing) {
+        Groups rowsG = groups(df, rv, null, missing);
+        Groups colsG = groups(df, cv, null, missing);
         int[] rowOf = new int[df.getRowCount()];
         int[] colOf = new int[df.getRowCount()];
         Arrays.fill(rowOf, -1);
@@ -1183,7 +1199,7 @@ public final class NonparamCommands {
 
     private static void renderTable(ParsedCommand cmd, ExecutionContext ctx, String rv, String cv) {
         DataFrame df = data(ctx);
-        Table table = crosstab(df, rv, cv);
+        Table table = crosstab(df, rv, cv, countsMissing(cmd));
         int r = table.rows.size(), c = table.cols.size();
         long[][] t = table.counts;
         long n = table.n;

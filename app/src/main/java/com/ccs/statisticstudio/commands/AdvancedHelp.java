@@ -315,6 +315,28 @@ public final class AdvancedHelp {
                         "assert price > 0",
                         "assert price < . if foreign == 1"}));
 
+        PAGES.put("confirm", new Page(
+                "Check that something is what a script expects",
+                "confirm [numeric | string] variable varlist [, exact]\n"
+                        + "confirm new variable names\n"
+                        + "confirm [new] file \"filename\"\n"
+                        + "confirm [integer] number text\n"
+                        + "confirm names names\n"
+                        + "confirm matrix name\n"
+                        + "confirm existence [text]",
+                "Prints nothing when the check holds and fails with a return code when it does "
+                        + "not. After capture the code is in _rc, so a script can choose what to do: "
+                        + "111 variable or matrix not found, 110 variable already defined, 601 file "
+                        + "not found, 602 file already exists, 7 the wrong kind, 6 nothing given.",
+                new String[]{
+                        "exact - Tell upper-case letters in variable names from lower-case ones."},
+                new String[]{
+                        "confirm variable price mpg",
+                        "confirm numeric variable price",
+                        "capture confirm variable yhat",
+                        "if _rc display \"there is no yhat yet\"",
+                        "capture confirm file \"results.dta\""}));
+
         PAGES.put("preserve", new Page(
                 "Save and restore the data in memory",
                 "preserve\nrestore [, preserve]",
@@ -386,7 +408,8 @@ public final class AdvancedHelp {
                         + "output are accepted and ignored, so a portable do-file still runs.",
                 new String[]{
                         "seed # - Seed the generator behind runiform() and rnormal(), for reproducibility.",
-                        "obs # - Grow the dataset to # observations, filling new ones with missing."},
+                        "obs # - Grow the dataset to # observations, filling new ones with missing.",
+                        "graphlang en|uk|auto - Language of the words inside graphs; auto follows the interface."},
                 new String[]{
                         "set seed 12345",
                         "set obs 1000"}));
@@ -501,12 +524,14 @@ public final class AdvancedHelp {
 
         PAGES.put("oneway", new Page(
                 "One-way analysis of variance",
-                "oneway response groupvar [if] [in] [, tabulate]",
+                "oneway response groupvar [if] [in] [, tabulate tukey bonferroni holm sidak scheffe]",
                 "Tests whether the group means are equal. Bartlett's test of equal variances "
                         + "is reported alongside, because the F test assumes them and a user needs "
                         + "to know when that is the assumption that failed.",
-                new String[]{"tabulate - Also print each group's mean, standard deviation and count."},
-                new String[]{"oneway price rep78, tabulate"}));
+                new String[]{
+                        "tabulate - Also print each group's mean, standard deviation and count.",
+                        "tukey - Also compare every pair of groups; bonferroni, holm, sidak and scheffe do the same with another correction. See pwmean."},
+                new String[]{"oneway price rep78, tabulate", "oneway mpg rep78, tukey"}));
 
         PAGES.put("anova", new Page(
                 "Analysis of variance",
@@ -647,7 +672,9 @@ public final class AdvancedHelp {
                         "cooksd - Cook's distance, measuring each observation's influence on the fit.",
                         "rstandard - Residual divided by its estimated standard deviation.",
                         "rstudent - As rstandard, with the observation itself excluded from that estimate.",
-                        "outcome(#) - Which outcome's probability to predict."},
+                        "outcome(#) - Which outcome's probability to predict.",
+                        "reffects - After mixed: the random effects of each group; give a name for each or stub*.",
+                        "fitted - After mixed: the prediction for the observation's own group."},
                 new String[]{
                         "regress price mpg weight",
                         "predict yhat, xb",
@@ -685,7 +712,7 @@ public final class AdvancedHelp {
         PAGES.put("estat", new Page(
                 "Reports about the last estimation",
                 "estat {ic | vce | summarize}\nestat classification [, cutoff(#)]\n"
-                        + "estat phtest [, rank log]\nestat concordance",
+                        + "estat phtest [, rank log]\nestat concordance\nestat icc",
                 "Describes the model that was just fitted rather than fitting a new one.",
                 new String[]{
                         "ic - Akaike and Schwarz information criteria, for comparing non-nested models.",
@@ -696,7 +723,8 @@ public final class AdvancedHelp {
                         "phtest - After stcox: whether hazard ratios stay the same over time.",
                         "rank - Order of the events instead of time, for phtest.",
                         "log - Logarithm of time, for phtest.",
-                        "concordance - After stcox: how often the model orders two people rightly."},
+                        "concordance - After stcox: how often the model orders two people rightly.",
+                        "icc - After mixed: the share of variation that lies between groups."},
                 new String[]{
                         "regress price mpg weight",
                         "estat ic",
@@ -821,14 +849,20 @@ public final class AdvancedHelp {
         PAGES.put("local", new Page(
                 "Define a local macro",
                 "local name text\nlocal name = expression",
-                "Stores text under a name that lives only in the current do-file, loop body or "
-                        + "program. Reference it as `name'. The = form evaluates an expression first, "
-                        + "so `local n = _N' stores the observation count rather than the literal text.",
+                "Stores text under a name that lives only in the current do-file or program. "
+                        + "Reference it as `name'. The = form evaluates an expression first, "
+                        + "so `local n = _N' stores the observation count rather than the literal "
+                        + "text. A local set inside a loop is still there after it, so it can count.",
                 new String[0],
                 new String[]{
                         "local controls mpg weight length",
                         "regress price `controls'",
-                        "local half = _N / 2"}));
+                        "local half = _N / 2",
+                        "local n = 0",
+                        "foreach v of varlist price mpg weight {",
+                        "    local n = `n' + 1",
+                        "}",
+                        "display `n'"}));
 
         PAGES.put("global", new Page(
                 "Define a global macro",
@@ -845,7 +879,7 @@ public final class AdvancedHelp {
                         + "foreach lname of numlist numbers { ... }\n"
                         + "foreach lname in list { ... }",
                 "Runs the body once per element of the list, with the element available as the "
-                        + "local macro `lname'. The braces must open at the end of the foreach line "
+                        + "local macro `lname', which goes away when the loop ends. The braces must open at the end of the foreach line "
                         + "and close on a line of their own.",
                 new String[0],
                 new String[]{
@@ -883,14 +917,16 @@ public final class AdvancedHelp {
 
         PAGES.put("display", new Page(
                 "Display strings and expression results",
-                "display [\"text\"] [expression] ...",
+                "display [\"text\"] [[%fmt] expression] ...",
                 "Prints text and evaluated expressions, which makes it the usual way to inspect a "
-                        + "macro or a stored result while a do-file runs.",
+                        + "macro or a stored result while a do-file runs. A format before an "
+                        + "expression sets how its number looks.",
                 new String[0],
                 new String[]{
                         "summarize price",
                         "display \"mean price is \" r(mean)",
-                        "display 2 + 2"}));
+                        "display 2 + 2",
+                        "display \"rounded: \" %9.2f r(mean)"}));
         NonparamHelp.register(PAGES);
     }
 
@@ -976,6 +1012,7 @@ public final class AdvancedHelp {
                 + "  while condition { }             - Loop while a condition holds\n"
                 + "  if condition { } else { }       - Branch on a condition\n"
                 + "  quietly cmd | capture cmd       - Suppress output | continue past a failure\n"
+                + "  confirm variable x              - Check that a variable or file is there\n"
                 + "  return list | ereturn list      - Inspect r() and e() stored results\n"
                 + "  display \"text\" expression       - Print text and evaluated expressions\n"
                 + "\n"
@@ -1036,6 +1073,9 @@ public final class AdvancedHelp {
                 + "  ivregress 2sls y (x = z)        - Instrumental variables, with a weak-IV check\n"
                 + "  areg y x, absorb(id)            - OLS with one set of indicators swept out\n"
                 + "  oneway y group | anova y a b    - Analysis of variance, one-way or n-way\n"
+                + "  pwmean y, over(g)               - Which groups differ, corrected for many pairs\n"
+                + "  mixed y x || g:                 - Observations in groups, random effects\n"
+                + "  mi estimate: regress y x        - Model on multiply imputed data\n"
                 + "  regress y x, vce(cluster id)    - Cluster-robust standard errors\n"
                 + "  regress y x [fweight = w]       - Frequency, analytic, importance or sampling weights\n"
                 + "\n"

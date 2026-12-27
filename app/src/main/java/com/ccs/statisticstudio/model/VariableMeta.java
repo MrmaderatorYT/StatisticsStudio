@@ -77,6 +77,20 @@ public class VariableMeta implements Serializable {
         valueLabels.put(value, text);
     }
 
+    /** Replaces the whole set of value labels; the map is copied. */
+    public void setValueLabels(String setName, Map<Long, String> labels) {
+        valueLabelName = setName;
+        valueLabels = labels != null ? new HashMap<>(labels) : new HashMap<>();
+    }
+
+    /** An independent copy: changing its labels leaves this one alone. */
+    public VariableMeta copy() {
+        VariableMeta meta = new VariableMeta(name, label, type);
+        meta.format = format;
+        meta.setValueLabels(valueLabelName, valueLabels);
+        return meta;
+    }
+
     public String getLabelForValue(double val) {
         if (valueLabels != null && !valueLabels.isEmpty()) {
             long l = (long) Math.round(val);

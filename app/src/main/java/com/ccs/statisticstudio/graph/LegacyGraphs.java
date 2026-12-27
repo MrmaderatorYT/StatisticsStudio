@@ -63,7 +63,7 @@ public final class LegacyGraphs {
         if (x == null || y == null) return null;
         double[][] xy = completeCases(x, y);
         GraphSpec spec = new GraphSpec()
-                .setTitle(yVar + " vs " + xVar)
+                .setTitle(GraphText.format("%s vs %s", yVar, xVar))
                 .setXTitle(xVar)
                 .setYTitle(yVar);
 
@@ -89,7 +89,7 @@ public final class LegacyGraphs {
         GraphLayer layer = new GraphLayer(GraphLayer.Kind.CONNECTED, yVar, xVar);
         layer.setData(xy[0], xy[1]);
         return new GraphSpec()
-                .setTitle(yVar + " over " + xVar)
+                .setTitle(GraphText.format("%s over %s", yVar, xVar))
                 .setXTitle(xVar)
                 .setYTitle(yVar)
                 .addLayer(layer);
@@ -102,7 +102,7 @@ public final class LegacyGraphs {
         GraphSpec spec = new GraphSpec()
                 .setTitle(var)
                 .setXTitle(var)
-                .setYTitle("Frequency");
+                .setYTitle(GraphText.of("Frequency"));
         if (v.length == 0) return spec;
 
         double lo = min(v);
@@ -128,7 +128,7 @@ public final class LegacyGraphs {
         bars.setBarWidth(binWidth * 0.94);
         bars.setFillAlpha(0.45f);
         bars.setValueLabels(true);
-        bars.setLegendLabel("Frequency");
+        bars.setLegendLabel(GraphText.of("Frequency"));
         spec.addLayer(bars);
         spec.setRanges(lo, hi, 0, Math.max(1, Math.ceil(maxFreq * 1.15)));
         return spec;

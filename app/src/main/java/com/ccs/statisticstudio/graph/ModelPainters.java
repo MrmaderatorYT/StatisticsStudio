@@ -115,7 +115,7 @@ public final class ModelPainters {
                 s.line(q.x, y0, c.x, y1, p.axis, 2.5f * ChartPainters.ls(p), false);
                 boolean yes = c == q.yes;
                 float t = 0.55f;
-                s.text(yes ? "yes" : "no", q.x + (c.x - q.x) * t + (yes ? -8f : 8f) * f, y0 + (y1 - y0) * t,
+                s.text(GraphText.of(yes ? "yes" : "no"), q.x + (c.x - q.x) * t + (yes ? -8f : 8f) * f, y0 + (y1 - y0) * t,
                         p.text, size, yes ? GraphSurface.Align.RIGHT : GraphSurface.Align.LEFT, true, 0);
                 edges(c, s, p, f);
             }

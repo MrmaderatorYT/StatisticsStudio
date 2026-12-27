@@ -626,6 +626,8 @@
     <string name="advisor_oneway_why">Порівнює середні всіх груп одразу.</string>
     <string name="advisor_kwallis">Тест Краскела – Волліса</string>
     <string name="advisor_kwallis_why">Порівнює групи за рангами, а не за середніми.</string>
+    <string name="advisor_pairs">Які саме групи різняться</string>
+    <string name="advisor_pairs_why">Порівнює всі пари з поправкою на їхню кількість. Запускайте після тесту для всіх груп.</string>
     <string name="advisor_paired">Парний t-тест</string>
     <string name="advisor_paired_why">Дивиться на середню зміну в кожному спостереженні.</string>
     <string name="advisor_signrank">Знаковий ранговий тест (Вілкоксона)</string>

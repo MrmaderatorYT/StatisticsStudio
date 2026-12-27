@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lessons_open">Lessons</string>
+    <string name="lessons_title">Lessons with a check</string>
+    <string name="lessons_subtitle">A short task, work in the console, and an answer that is checked at once.</string>
+    <string name="lessons_progress">Done: %1$d of %2$d</string>
+    <string name="lessons_numbered">%1$d. %2$s</string>
+    <string name="lessons_done_badge">Done</string>
+    <string name="lessons_back">Back to the lessons</string>
+    <string name="lessons_open_data">Open the data and start</string>
+    <string name="lessons_start">Start</string>
+    <string name="lessons_replaces">The data open now will be replaced by the training data. Save them first if you changed them.</string>
+    <string name="lessons_come_back">The task will wait: the lesson button above the command line brings you back to answer.</string>
+    <string name="lessons_show_hint">Give me a hint</string>
+    <string name="lessons_answer">Your answer, a number</string>
+    <string name="lessons_check">Check</string>
+    <string name="lessons_next">Next lesson</string>
+    <string name="lessons_all">All lessons</string>
+    <string name="lessons_type_number">Type a number.</string>
+    <string name="lessons_choose">Choose an answer.</string>
+    <string name="lessons_wrong">Not quite. Look at the output once more or open the hint.</string>
+    <string name="lessons_right">Correct! %1$s</string>
+    <string name="lessons_chip">Lesson: %1$s</string>
+    <string name="lesson_average">The average</string>
+    <string name="lesson_average_task">The data describe cars. What is the average price of a car (variable price)?</string>
+    <string name="lesson_average_hint">summarize prints a line for the variable; the average is in the column Mean.</string>
+    <string name="lesson_average_why">The average is the sum of all prices divided by the number of cars. It uses every value, so a few very expensive cars pull it up.</string>
+    <string name="lesson_median">The middle value</string>
+    <string name="lesson_median_task">Half of the cars cost less than a certain price and half cost more. What is this price, the median of price?</string>
+    <string name="lesson_median_hint">With the option detail summarize also prints percentiles. The median is the 50% line.</string>
+    <string name="lesson_median_why">The median is well below the average of about 6073: a few expensive cars raise the average but not the middle. When the two differ this much, the median describes a typical car better.</string>
+    <string name="lesson_compare">Comparing on a graph</string>
+    <string name="lesson_compare_task">Variable mpg says how many miles a car goes on a gallon of fuel, foreign tells domestic cars from foreign ones. Which go further on average?</string>
+    <string name="lesson_compare_hint">Draw a bar for the mean of mpg in each group of foreign and compare their heights.</string>
+    <string name="lesson_compare_a">Domestic</string>
+    <string name="lesson_compare_b">Foreign</string>
+    <string name="lesson_compare_c">The same</string>
+    <string name="lesson_compare_why">Foreign cars average about 25 miles, domestic ones about 20. A graph shows the difference at a glance, but not yet whether chance could explain it.</string>
+    <string name="lesson_correlation">Moving together</string>
+    <string name="lesson_correlation_task">How strongly does the price of a car go together with its weight? Find the correlation of price and weight.</string>
+    <string name="lesson_correlation_hint">correlate prints a table; the number you need is where the row weight meets the column price.</string>
+    <string name="lesson_correlation_why">About 0.55: heavier cars tend to cost more, but far from always. A correlation runs from −1 to 1 and says nothing about what causes what.</string>
+    <string name="lesson_chance">Could it be chance?</string>
+    <string name="lesson_chance_task">Foreign and domestic cars differ in mpg. Test whether chance alone would easily give such a difference.</string>
+    <string name="lesson_chance_hint">In the output of ttest look at Pr(|T| &gt; |t|), the p-value. Below 0.05 usually counts as hard to put down to chance.</string>
+    <string name="lesson_chance_a">Chance would rarely give it</string>
+    <string name="lesson_chance_b">Chance would easily give it</string>
+    <string name="lesson_chance_c">The test does not say</string>
+    <string name="lesson_chance_why">The p-value is about 0.0002: if there were no difference between such cars, samples like this one would come up about twice in ten thousand. The command explain puts the whole result into words.</string>
+    <string name="lesson_slope">The slope of a line</string>
+    <string name="lesson_slope_task">Heavier cars burn more fuel. According to a straight line, how many mpg does a car lose for every extra 1000 pounds of weight?</string>
+    <string name="lesson_slope_hint">In the output of regress take the coefficient of weight. It is for one pound, so multiply it by 1000.</string>
+    <string name="lesson_slope_why">About 5.9 miles per gallon for every 1000 pounds. The coefficient looks tiny only because a pound is a small unit: always read it together with the units.</string>
+    <string name="lesson_hidden">A hidden cause</string>
+    <string name="lesson_hidden_task">Regress price on foreign, and then on foreign and weight together. What happens to the coefficient of foreign when weight is taken into account?</string>
+    <string name="lesson_hidden_hint">Compare the line foreign in the two tables: the coefficient and P&gt;|t|.</string>
+    <string name="lesson_hidden_a">It stays about the same</string>
+    <string name="lesson_hidden_b">It grows from almost nothing to about 3500</string>
+    <string name="lesson_hidden_c">It becomes negative</string>
+    <string name="lesson_hidden_why">Foreign cars are lighter, and light cars are cheaper, so the raw comparison hid the difference. At equal weight foreign cars cost about 3500 more. A variable left out can hide a link or invent one.</string>
+    <string name="lesson_gaps">Missing values</string>
+    <string name="lesson_gaps_task">The data are from a drug trial. Which variable has the most missing values?</string>
+    <string name="lesson_gaps_hint">misstable summarize lists the variables with gaps; compare the column Missing.</string>
+    <string name="lesson_gaps_a">bp_after</string>
+    <string name="lesson_gaps_b">smoker</string>
+    <string name="lesson_gaps_c">marker</string>
+    <string name="lesson_gaps_why">marker has 20 gaps. A model that uses several such variables keeps only the rows complete in all of them, so the losses add up. The command mi impute fills gaps honestly, keeping the uncertainty.</string>
+    <string name="lesson_share">Shares in a table</string>
+    <string name="lesson_share_task">What percentage of the patients who got the drug (drug = 1) had a relapse (relapse = 1)?</string>
+    <string name="lesson_share_hint">In the row drug = 1 divide the count under relapse = 1 by the row total and multiply by 100.</string>
+    <string name="lesson_share_why">72 of 120, that is 60%, against 73% without the drug. The chi-squared test gives p = 0.028: chance alone would make such a gap in about 3 trials of 100.</string>
+    <string name="lesson_paired">Before and after</string>
+    <string name="lesson_paired_task">By how much, on average, did the blood pressure of the same patients fall: from bp_before to bp_after?</string>
+    <string name="lesson_paired_hint">In a paired test look at the Mean of the row diff.</string>
+    <string name="lesson_paired_why">About 9.3. Each patient is compared with themselves, so differences between people do not blur the result. Still, everyone may have improved for other reasons; only the group without the drug can tell.</string>
+    <string name="lesson_pairs">Which groups differ?</string>
+    <string name="lesson_pairs_task">Compare the mean of marker between all pairs of severity groups, with a correction for the number of comparisons. Which pair does not clearly differ?</string>
+    <string name="lesson_pairs_hint">pwmean prints a line for each pair; look for the interval that contains zero.</string>
+    <string name="lesson_pairs_a">1 and 2</string>
+    <string name="lesson_pairs_b">1 and 3</string>
+    <string name="lesson_pairs_c">2 and 3</string>
+    <string name="lesson_pairs_why">For groups 2 and 3 p = 0.068 and the interval contains zero. That does not prove they are equal, only that these data cannot tell. Without the correction the same pair would have looked significant.</string>
+    <string name="lesson_lucky">Lucky finds</string>
+    <string name="lesson_lucky_task">Someone tests 20 drugs, none of which works, each at the 5% level. How many “significant” results should they expect on average?</string>
+    <string name="lesson_lucky_hint">demo pvalue shows how often a study of nothing gives p &lt; 0.05. Multiply that share by 20.</string>
+    <string name="lesson_lucky_why">0.05 × 20 = 1. One finding out of twenty tests is what chance gives, so it proves little. That is why several comparisons need a correction, and why it matters how many tests were tried.</string>
+</resources>

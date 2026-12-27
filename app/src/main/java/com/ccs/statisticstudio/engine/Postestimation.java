@@ -874,7 +874,8 @@ public final class Postestimation {
         }
 
         // Parameters: the estimated coefficients plus, for a linear model, the variance.
-        int params = r.getCoefficients().length + (isLinear(fit) ? 1 : 0);
+        int params = r.getCoefficients().length + (isLinear(fit) ? 1 : 0)
+                + (int) r.getExtraStat("k_extra", 0);
         ic.logLikelihood = ll;
         ic.logLikelihoodNull = r.getExtraStat("ll_0", Double.NaN);
         ic.dfModel = params;

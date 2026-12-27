@@ -60,6 +60,8 @@ public class DoFileActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         ThemeManager.applyTheme(this);
         super.onCreate(savedInstanceState);
+        // Also gives the clock and the battery a colour that shows on a light theme.
+        androidx.activity.EdgeToEdge.enable(this);
         setContentView(R.layout.activity_do_file);
         InputUtils.applySystemBarInsets(findViewById(R.id.doFileRoot));
 

@@ -120,7 +120,7 @@ public final class GraphRenderer {
             return;
         }
         if (spec == null || spec.isEmpty()) {
-            surface.text("no data to plot", canvasWidth / 2f, canvasHeight / 2f,
+            surface.text(GraphText.of("no data to plot"), canvasWidth / 2f, canvasHeight / 2f,
                     palette.text, 26f * fs, GraphSurface.Align.CENTER, false, 0);
             return;
         }

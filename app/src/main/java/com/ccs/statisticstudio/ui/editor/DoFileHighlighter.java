@@ -93,10 +93,10 @@ public class DoFileHighlighter {
             "scatter|twoway|graph|histogram|hist|line|box|kdensity|" +
             "dtree|svm|regionplot|cluster|pca|screeplot|scoreplot|biplot|" +
             // Effect size, planning, diagnosis and survival
-            "explain|esize|power|ciwidth|misstable|roctab|roccomp|lroc|lsens|stset|sts|stsum|stcox|demo|" +
+            "explain|esize|pwmean|dunntest|mixed|mi|power|ciwidth|misstable|roctab|roccomp|lroc|lsens|stset|sts|stsum|stcox|demo|" +
             // Scripting & Macros
             "local|global|display|di|quietly|qui|noisily|noi|capture|cap|" +
-            "program|end|args|matrix|mat|tempfile|tempvar|set|return|ereturn|" +
+            "confirm|program|end|args|matrix|mat|tempfile|tempvar|set|return|ereturn|" +
             // Flow Control
             "foreach|forvalues|while|if|else|in|by|bysort|" +
             // File I/O

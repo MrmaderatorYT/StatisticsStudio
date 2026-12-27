@@ -106,7 +106,7 @@ public final class TwowayBuilder {
         Series xS = df.getColumn(firstX);
         spec.setYTitle(yS != null ? yS.getMeta().getLabel() : firstY);
         spec.setXTitle(xS != null ? xS.getMeta().getLabel() : firstX);
-        spec.setTitle(firstY + " vs " + firstX);
+        spec.setTitle(GraphText.format("%s vs %s", firstY, firstX));
         return spec;
     }
 
@@ -163,9 +163,9 @@ public final class TwowayBuilder {
         switch (kind) {
             case QFIT:
             case QFITCI:
-                return "Quadratic fit";
+                return GraphText.of("Quadratic fit");
             default:
-                return "Fitted values";
+                return GraphText.of("Fitted values");
         }
     }
 

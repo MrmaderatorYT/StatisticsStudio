@@ -32,6 +32,7 @@ public final class DocxWriter {
 
     private final List<Block> blocks = new ArrayList<>();
     private List<Run> current;
+    private final List<byte[]> images = new ArrayList<>();
 
     /** Starts a new paragraph; {@code style} may be null. */
     public void paragraph(String style) {
@@ -87,6 +88,49 @@ public final class DocxWriter {
         });
     }
 
+    /** A paragraph behind a bullet, with the lines after the first hanging under the text. */
+    public void bullet(String text) {
+        current = null;
+        blocks.add(sb -> {
+            sb.append("<w:p><w:pPr><w:ind w:left=\"360\" w:hanging=\"240\"/></w:pPr>");
+            appendRun(sb, new Run("•  " + text, false, false, false));
+            sb.append("</w:p>");
+        });
+    }
+
+    /** Fixed-width text, line by line, {@code size} points high. */
+    public void code(String text, double size) {
+        current = null;
+        final long half = Math.round(2 * size);
+        blocks.add(sb -> {
+            sb.append("<w:p><w:pPr><w:spacing w:after=\"120\"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Courier New\"")
+                    .append(" w:hAnsi=\"Courier New\" w:cs=\"Courier New\"/><w:noProof/><w:sz w:val=\"").append(half)
+                    .append("\"/></w:rPr>");
+            appendLines(sb, text);
+            sb.append("</w:r></w:p>");
+        });
+    }
+
+    /** A PNG picture, its size on the page in points and a description for screen readers. */
+    public void image(byte[] png, double width, double height, String description) {
+        current = null;
+        images.add(png);
+        final int id = images.size();
+        final long cx = Math.round(width * 12700);
+        final long cy = Math.round(height * 12700);
+        blocks.add(sb -> sb.append("<w:p><w:r><w:drawing>")
+                .append("<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"").append(cx)
+                .append("\" cy=\"").append(cy).append("\"/><wp:docPr id=\"").append(id).append("\" name=\"Picture ")
+                .append(id).append("\" descr=\"").append(XlsxIO.xml(description)).append("\"/>")
+                .append("<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic>")
+                .append("<pic:nvPicPr><pic:cNvPr id=\"").append(id).append("\" name=\"image").append(id)
+                .append(".png\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rIdImage").append(id)
+                .append("\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/>")
+                .append("<a:ext cx=\"").append(cx).append("\" cy=\"").append(cy)
+                .append("\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>")
+                .append("</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"));
+    }
+
     public int blockCount() {
         return blocks.size();
     }
@@ -100,18 +144,26 @@ public final class DocxWriter {
             if (r.underline) sb.append("<w:u w:val=\"single\"/>");
             sb.append("</w:rPr>");
         }
-        String[] lines = r.text.split("\n", -1);
+        appendLines(sb, r.text);
+        sb.append("</w:r>");
+    }
+
+    private static void appendLines(StringBuilder sb, String text) {
+        String[] lines = text.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             if (i > 0) sb.append("<w:br/>");
             sb.append("<w:t xml:space=\"preserve\">").append(XlsxIO.xml(lines[i])).append("</w:t>");
         }
-        sb.append("</w:r>");
     }
 
     public void save(File file) throws IOException {
         StringBuilder body = new StringBuilder();
         body.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n")
-                .append("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>");
+                .append("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"")
+                .append(" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"")
+                .append(" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"")
+                .append(" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"")
+                .append(" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>");
         for (Block b : blocks) b.write(body);
         body.append("<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>")
                 .append("<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>")
@@ -123,6 +175,7 @@ public final class DocxWriter {
                             + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
                             + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
                             + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+                            + (images.isEmpty() ? "" : "<Default Extension=\"png\" ContentType=\"image/png\"/>")
                             + "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>"
                             + "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>"
                             + "</Types>");
@@ -131,10 +184,18 @@ public final class DocxWriter {
                             + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
                             + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>"
                             + "</Relationships>");
+            StringBuilder pictures = new StringBuilder();
+            for (int i = 1; i <= images.size(); i++) {
+                pictures.append("<Relationship Id=\"rIdImage").append(i).append("\" Type=\"http://schemas.openxmlformats.org/")
+                        .append("officeDocument/2006/relationships/image\" Target=\"media/image").append(i).append(".png\"/>");
+                zip.putNextEntry(new java.util.zip.ZipEntry("word/media/image" + i + ".png"));
+                zip.write(images.get(i - 1));
+                zip.closeEntry();
+            }
             XlsxIO.put(zip, "word/_rels/document.xml.rels",
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
                             + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-                            + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
+                            + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>" + pictures
                             + "</Relationships>");
             XlsxIO.put(zip, "word/styles.xml", styles());
             XlsxIO.put(zip, "word/document.xml", body.toString());

@@ -5,6 +5,7 @@ import static com.ccs.statisticstudio.commands.CommandTools.paragraph;
 import static com.ccs.statisticstudio.commands.CommandTools.table;
 
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.graph.StudyPainters;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
@@ -251,10 +252,10 @@ public final class MissingCommands {
             shares[r] = (double) patterns.get(r).getValue() / m.n;
             covered += patterns.get(r).getValue();
         }
-        GraphSpec spec = new GraphSpec().setTitle(MAP_TITLE).setSubtitle(MAP_SUBTITLE);
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(MAP_TITLE)).setSubtitle(GraphText.of(MAP_SUBTITLE));
         if (skip > 0 || covered < m.n) {
-            spec.setNote((skip > 0 ? "The " + k + " least complete variables. " : "")
-                    + (covered < m.n ? String.format(Locale.US, "Rarer patterns, %.1f%% of observations, not shown.",
+            spec.setNote((skip > 0 ? GraphText.format("The %d least complete variables.", k) + " " : "")
+                    + (covered < m.n ? GraphText.format("Rarer patterns, %.1f%% of observations, not shown.",
                     100.0 * (m.n - covered) / m.n) : ""));
         }
         spec.setPainter(new StudyPainters.MissingMap(m.incomplete.toArray(new String[0]), missing, cells, shares));

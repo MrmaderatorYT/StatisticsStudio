@@ -4,6 +4,7 @@ import com.ccs.statisticstudio.engine.ChoiceModels;
 import com.ccs.statisticstudio.engine.CountModels;
 import com.ccs.statisticstudio.engine.DesignMatrix;
 import com.ccs.statisticstudio.engine.LinearModels;
+import com.ccs.statisticstudio.engine.MultipleComparisons;
 import com.ccs.statisticstudio.engine.ModelFit;
 import com.ccs.statisticstudio.engine.RegressionResult;
 import com.ccs.statisticstudio.model.DataFrame;
@@ -395,6 +396,9 @@ public final class ModelCommands {
         for (int i = 0; i < means.length; i++) means[i] = r.groupStats.get(i)[0];
         Explain.remember(context, NonparamCommands.manyGroups(Finding.Kind.MEANS_MANY, cmd, vars.get(0), vars.get(1),
                 r.groupLabels, means).with("share", r.r2).with("bartlett", r.bartlettP).with("p", r.p));
+        for (MultipleComparisons.Method m : MultipleComparisons.Method.values()) {
+            if (cmd.hasOption(m.option)) PairwiseCommands.means(cmd, context, r, m, false);
+        }
     }
 
     private static void handleAnova(ParsedCommand cmd, ExecutionContext context) {

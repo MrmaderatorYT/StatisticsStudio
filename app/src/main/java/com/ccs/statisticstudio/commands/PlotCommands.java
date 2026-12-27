@@ -4,6 +4,7 @@ import com.ccs.statisticstudio.graph.ChartPainters;
 import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphRenderer;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.graph.GraphStats;
 import com.ccs.statisticstudio.graph.GroupPainters;
 import com.ccs.statisticstudio.graph.TwowayBuilder;
@@ -200,7 +201,7 @@ public final class PlotCommands {
         }
         GraphSpec spec = new GraphSpec();
         spec.setXTitle(x).setYTitle(ys.size() == 1 ? ys.get(0) : "");
-        spec.setTitle(String.join(", ", ys) + (kind == GraphLayer.Kind.LINE ? " over " : " vs ") + x);
+        spec.setTitle(GraphText.format(kind == GraphLayer.Kind.LINE ? "%s over %s" : "%s vs %s", String.join(", ", ys), x));
         if (over == null) {
             for (int k = 0; k < ys.size(); k++) {
                 add(spec, TwowayBuilder.buildLayer(df, kind, ys.get(k), x), k, ys.get(k));
@@ -286,8 +287,8 @@ public final class PlotCommands {
         List<String> labels = over == null ? Collections.singletonList("")
                 : new ArrayList<>(groups(full, over, MAX_COLOUR_GROUPS, "over()").keySet());
         Map<String, List<Integer>> rows = over == null ? null : groups(df, over, MAX_COLOUR_GROUPS, "over()");
-        String yTitle = scale == HistogramScale.PERCENT ? "Percent"
-                : scale == HistogramScale.DENSITY ? "Density" : "Frequency";
+        String yTitle = scale == HistogramScale.PERCENT ? GraphText.of("Percent")
+                : GraphText.of(scale == HistogramScale.DENSITY ? "Density" : "Frequency");
         GraphSpec spec = new GraphSpec().setTitle(var).setXTitle(var).setYTitle(yTitle);
         double top = 0;
         for (int g = 0; g < labels.size(); g++) {
@@ -321,7 +322,7 @@ public final class PlotCommands {
         double[] col = GraphCommands.column(df, var);
         List<String> labels = new ArrayList<>(groups(full, over, MAX_COLOUR_GROUPS, "over()").keySet());
         Map<String, List<Integer>> rows = groups(df, over, MAX_COLOUR_GROUPS, "over()");
-        GraphSpec spec = new GraphSpec().setTitle(KDE_TITLE).setXTitle(var).setYTitle("Density");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(KDE_TITLE)).setXTitle(var).setYTitle(GraphText.of("Density"));
         for (int g = 0; g < labels.size(); g++) {
             double[] v = GraphStats.sortedFinite(pick(col, rows.get(labels.get(g))));
             double h = v.length < 2 ? 0 : bw != null ? bw : GraphStats.defaultBandwidth(v);
@@ -333,7 +334,7 @@ public final class PlotCommands {
             add(spec, curve, g, labels.get(g));
         }
         if (spec.isEmpty()) throw new IllegalArgumentException("insufficient observations\nr(2001);");
-        spec.setNote("kernel = " + kernel.token);
+        spec.setNote(GraphText.format("kernel = %s", kernel.token));
         return spec;
     }
 
@@ -431,7 +432,7 @@ public final class PlotCommands {
 
     private static String comparisonTitle(List<String> vars, String over) {
         String v = String.join(", ", vars);
-        return over == null ? v : v + " by " + over;
+        return over == null ? v : GraphText.format("%s by %s", v, over);
     }
 
     // =====================================================================
@@ -473,7 +474,8 @@ public final class PlotCommands {
         }
         GraphSpec spec = new GraphSpec().setTitle(comparisonTitle(vars.subList(0, 1), over));
         spec.setYTitle(vars.get(0));
-        String unit = percent ? "Percent of group" : total == null ? "Frequency" : "Sum of " + vars.get(1);
+        String unit = percent ? GraphText.of("Percent of group") : total == null ? GraphText.of("Frequency")
+                : GraphText.format("Sum of %s", vars.get(1));
         spec.setPainter(new GroupPainters.Pyramid(labels, sides.keySet().toArray(new String[0]), v, unit));
         return spec;
     }
@@ -570,7 +572,7 @@ public final class PlotCommands {
                 r[b][a] = r[a][b];
             }
         }
-        GraphSpec spec = new GraphSpec().setTitle(HEATMAP_TITLE);
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(HEATMAP_TITLE));
         spec.setPainter(new GroupPainters.Heatmap(names.toArray(new String[0]), r, half));
         return spec;
     }
@@ -644,7 +646,7 @@ public final class PlotCommands {
             if (col == null && !percent) {
                 for (double[] row : v) for (int c = 0; c < row.length; c++) row[c] *= 100.0 / Math.max(1, total);
             }
-            unit = col == null ? "percent" : stats.get(0).label();
+            unit = col == null ? GraphText.of("percent") : stats.get(0).label();
         } else {
             Map<String, List<Integer>> outer = catVar == null ? null : categoryRows(df, catVar);
             int ns = Math.max(1, stats.size());
@@ -653,7 +655,7 @@ public final class PlotCommands {
             int total = 0;
             if (stats.isEmpty()) for (List<Integer> r : outer.values()) total += r.size();
             for (int k = 0; k < ns; k++) {
-                names[k] = stats.isEmpty() ? "percent" : stats.get(k).label();
+                names[k] = stats.isEmpty() ? GraphText.of("percent") : stats.get(k).label();
                 double[] col = stats.isEmpty() ? null : GraphCommands.column(df, stats.get(k).var);
                 for (int c = 0; c < cats.size(); c++) {
                     List<Integer> r = outer == null ? null : rowsOf(outer, cats.get(c));
@@ -669,7 +671,7 @@ public final class PlotCommands {
                 for (double[] row : v) if (!Double.isNaN(row[c])) sum += Math.abs(row[c]);
                 if (sum > 0) for (double[] row : v) row[c] *= 100 / sum;
             }
-            unit = "percent";
+            unit = GraphText.of("percent");
         }
         GraphSpec spec = new GraphSpec();
         if (catVar != null) spec.setXTitle(catVar);
@@ -729,7 +731,9 @@ public final class PlotCommands {
         Series s = df.getColumn(var);
         Map<String, List<Integer>> out = new LinkedHashMap<>();
         for (Map.Entry<String, List<Integer>> e : raw.entrySet()) {
-            out.put(valueLabel(s, e.getValue().get(0)), e.getValue());
+            int row = e.getValue().get(0);
+            boolean bare = s.isNumeric() && s.getMeta().getLabelForValue(s.getDouble(row)) == null;
+            out.put(bare ? valueLabel(s, row) : e.getKey(), e.getValue());
         }
         return out;
     }

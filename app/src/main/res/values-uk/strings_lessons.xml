@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lessons_open">Уроки</string>
+    <string name="lessons_title">Уроки з перевіркою</string>
+    <string name="lessons_subtitle">Коротке завдання, робота в консолі й відповідь, яку одразу перевірено.</string>
+    <string name="lessons_progress">Пройдено: %1$d із %2$d</string>
+    <string name="lessons_numbered">%1$d. %2$s</string>
+    <string name="lessons_done_badge">Пройдено</string>
+    <string name="lessons_back">Назад до уроків</string>
+    <string name="lessons_open_data">Відкрити дані й почати</string>
+    <string name="lessons_start">Почати</string>
+    <string name="lessons_replaces">Відкриті зараз дані буде замінено навчальними. Якщо ви їх змінювали, спершу збережіть.</string>
+    <string name="lessons_come_back">Завдання зачекає: кнопка уроку над рядком команди поверне вас сюди, щоб відповісти.</string>
+    <string name="lessons_show_hint">Підказати</string>
+    <string name="lessons_answer">Ваша відповідь, число</string>
+    <string name="lessons_check">Перевірити</string>
+    <string name="lessons_next">Наступний урок</string>
+    <string name="lessons_all">Усі уроки</string>
+    <string name="lessons_type_number">Введіть число.</string>
+    <string name="lessons_choose">Оберіть відповідь.</string>
+    <string name="lessons_wrong">Поки ні. Погляньте на результат ще раз або відкрийте підказку.</string>
+    <string name="lessons_right">Правильно! %1$s</string>
+    <string name="lessons_chip">Урок: %1$s</string>
+    <string name="lesson_average">Середнє</string>
+    <string name="lesson_average_task">Дані описують автомобілі. Яка середня ціна автомобіля (змінна price)?</string>
+    <string name="lesson_average_hint">summarize друкує рядок про змінну; середнє стоїть у стовпці Mean.</string>
+    <string name="lesson_average_why">Середнє дорівнює сумі всіх цін, поділеній на кількість автомобілів. Воно враховує кожне значення, тож кілька дуже дорогих машин тягнуть його вгору.</string>
+    <string name="lesson_median">Значення посередині</string>
+    <string name="lesson_median_task">Половина автомобілів дешевша за певну ціну, половина дорожча. Яка це ціна, тобто медіана price?</string>
+    <string name="lesson_median_hint">З опцією detail команда summarize друкує й перцентилі. Медіана стоїть у рядку 50%.</string>
+    <string name="lesson_median_why">Медіана помітно нижча за середнє (близько 6073): кілька дорогих машин піднімають середнє, але не середину. Коли вони так різняться, типовий автомобіль краще описує медіана.</string>
+    <string name="lesson_compare">Порівняння на графіку</string>
+    <string name="lesson_compare_task">Змінна mpg показує, скільки миль машина проїжджає на галоні пального, foreign відрізняє американські машини від іноземних. Які в середньому проїжджають більше?</string>
+    <string name="lesson_compare_hint">Намалюйте стовпчик із середнім mpg для кожної групи foreign і порівняйте висоту.</string>
+    <string name="lesson_compare_a">Американські</string>
+    <string name="lesson_compare_b">Іноземні</string>
+    <string name="lesson_compare_c">Однаково</string>
+    <string name="lesson_compare_why">Іноземні машини проїжджають у середньому близько 25 миль, американські близько 20. Графік одразу показує різницю, але ще не каже, чи не випадкова вона.</string>
+    <string name="lesson_correlation">Разом чи нарізно</string>
+    <string name="lesson_correlation_task">Наскільки ціна машини пов’язана з її вагою? Знайдіть кореляцію price і weight.</string>
+    <string name="lesson_correlation_hint">correlate друкує таблицю; потрібне число стоїть там, де рядок weight перетинає стовпець price.</string>
+    <string name="lesson_correlation_why">Близько 0.55: важчі машини зазвичай дорожчі, але далеко не завжди. Кореляція буває від −1 до 1 і не каже, що є причиною чого.</string>
+    <string name="lesson_chance">Чи це випадковість?</string>
+    <string name="lesson_chance_task">Іноземні й американські машини різняться за mpg. Перевірте, чи легко така різниця виникла б суто випадково.</string>
+    <string name="lesson_chance_hint">У виводі ttest погляньте на Pr(|T| &gt; |t|), тобто p-значення. Менше ніж 0.05 зазвичай означає, що списати на випадок важко.</string>
+    <string name="lesson_chance_a">Випадок дав би таке рідко</string>
+    <string name="lesson_chance_b">Випадок легко дав би таке</string>
+    <string name="lesson_chance_c">Тест про це не каже</string>
+    <string name="lesson_chance_why">P-значення близько 0.0002: якби різниці між такими машинами не було, подібні вибірки траплялися б приблизно двічі на десять тисяч. Команда explain переказує словами весь результат.</string>
+    <string name="lesson_slope">Нахил прямої</string>
+    <string name="lesson_slope_task">Важчі машини витрачають більше пального. Скільки mpg, якщо вірити прямій, втрачає машина на кожні додаткові 1000 фунтів ваги (weight)?</string>
+    <string name="lesson_slope_hint">У виводі regress візьміть коефіцієнт при weight. Він стосується одного фунта, тож помножте його на 1000.</string>
+    <string name="lesson_slope_why">Близько 5.9 милі на галон за кожні 1000 фунтів. Коефіцієнт здається крихітним лише тому, що фунт мала одиниця: читайте його завжди разом з одиницями.</string>
+    <string name="lesson_hidden">Прихована причина</string>
+    <string name="lesson_hidden_task">Побудуйте регресію price від foreign, а потім від foreign і weight разом. Що стається з коефіцієнтом при foreign, коли врахувати вагу?</string>
+    <string name="lesson_hidden_hint">Порівняйте рядок foreign у двох таблицях: коефіцієнт і P&gt;|t|.</string>
+    <string name="lesson_hidden_a">Лишається майже таким самим</string>
+    <string name="lesson_hidden_b">Зростає майже з нуля до приблизно 3500</string>
+    <string name="lesson_hidden_c">Стає від’ємним</string>
+    <string name="lesson_hidden_why">Іноземні машини легші, а легкі дешевші, тож просте порівняння сховало різницю. За однакової ваги іноземні дорожчі приблизно на 3500. Неврахована змінна може сховати зв’язок або вигадати його.</string>
+    <string name="lesson_gaps">Пропуски</string>
+    <string name="lesson_gaps_task">Дані з випробування ліків. У якій змінній найбільше пропусків?</string>
+    <string name="lesson_gaps_hint">misstable summarize перелічує змінні з пропусками; порівняйте стовпець Missing.</string>
+    <string name="lesson_gaps_a">bp_after</string>
+    <string name="lesson_gaps_b">smoker</string>
+    <string name="lesson_gaps_c">marker</string>
+    <string name="lesson_gaps_why">У marker 20 пропусків. Модель із кількома такими змінними бере лише рядки, повні в усіх, тож втрати накопичуються. Команда mi impute заповнює пропуски чесно, зберігаючи невизначеність.</string>
+    <string name="lesson_share">Частки в таблиці</string>
+    <string name="lesson_share_task">Який відсоток пацієнтів, що отримували ліки (drug = 1), мав рецидив (relapse = 1)?</string>
+    <string name="lesson_share_hint">У рядку drug = 1 поділіть кількість під relapse = 1 на підсумок рядка й помножте на 100.</string>
+    <string name="lesson_share_why">72 зі 120, тобто 60%, проти 73% без ліків. Тест хі-квадрат дає p = 0.028: суто випадково така різниця виникла б приблизно в 3 випробуваннях зі 100.</string>
+    <string name="lesson_paired">До і після</string>
+    <string name="lesson_paired_task">На скільки в середньому знизився тиск тих самих пацієнтів: від bp_before до bp_after?</string>
+    <string name="lesson_paired_hint">У парному тесті погляньте на Mean у рядку diff.</string>
+    <string name="lesson_paired_why">Близько 9.3. Кожного пацієнта порівняно з ним самим, тож відмінності між людьми не заважають. Проте всім могло стати краще з інших причин; це покаже лише група без ліків.</string>
+    <string name="lesson_pairs">Які групи різняться?</string>
+    <string name="lesson_pairs_task">Порівняйте середнє marker між усіма парами груп severity з поправкою на кількість порівнянь. Яка пара чітко не різниться?</string>
+    <string name="lesson_pairs_hint">pwmean друкує рядок для кожної пари; шукайте інтервал, що містить нуль.</string>
+    <string name="lesson_pairs_a">1 і 2</string>
+    <string name="lesson_pairs_b">1 і 3</string>
+    <string name="lesson_pairs_c">2 і 3</string>
+    <string name="lesson_pairs_why">Для груп 2 і 3 p = 0.068, а інтервал містить нуль. Це не доводить, що вони однакові, лише що цих даних замало для висновку. Без поправки та сама пара здалася б значущою.</string>
+    <string name="lesson_lucky">Випадкові знахідки</string>
+    <string name="lesson_lucky_task">Хтось перевіряє 20 препаратів, жоден із яких не діє, кожен на рівні 5%. Скільки «значущих» результатів у середньому варто чекати?</string>
+    <string name="lesson_lucky_hint">demo pvalue показує, як часто дослідження без жодного ефекту дає p &lt; 0.05. Помножте цю частку на 20.</string>
+    <string name="lesson_lucky_why">0.05 × 20 = 1. Одна знахідка з двадцяти перевірок цілком може бути випадковою, тож вона мало що доводить. Тому кілька порівнянь потребують поправки, і важливо знати, скільки тестів спробували.</string>
+</resources>

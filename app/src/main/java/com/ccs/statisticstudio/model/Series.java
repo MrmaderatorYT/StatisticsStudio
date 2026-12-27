@@ -198,6 +198,11 @@ public class Series implements Serializable {
     }
 
     public Series copy() {
+        return copy(meta);
+    }
+
+    /** The same values under another description of the same storage type. */
+    Series copy(VariableMeta meta) {
         if (isNumeric()) {
             return new Series(meta, Arrays.copyOf(doubleData, size));
         } else {

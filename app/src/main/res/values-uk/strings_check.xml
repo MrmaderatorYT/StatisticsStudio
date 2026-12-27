@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="check_open">Перевірити дані</string>
+    <string name="check_title">Перевірка даних</string>
+    <string name="check_subtitle">Оберіть, що виправити. Імпортований файл лишиться як був, зміняться тільки відкриті дані.</string>
+    <string name="check_working">Переглядаю дані…</string>
+    <string name="check_clean">Виправляти нічого: повторів рядків, тексту серед чисел і дивних значень не знайдено.</string>
+    <string name="check_run">Виправити</string>
+    <string name="check_look">Показати</string>
+    <string name="check_to_change">Можна виправити</string>
+    <string name="check_to_look">Варто поглянути</string>
+    <string name="check_offer">Що перевірити в даних: %1$d</string>
+    <string name="check_offer_open">Відкрити</string>
+    <string name="check_empty_rows">Повністю порожніх рядків: %1$d. Їх буде вилучено.</string>
+    <string name="check_duplicates">Рядків, що повторюють попередні: %1$d (%2$s). Перший із кожних лишиться.</string>
+    <string name="check_empty_variable">%1$s не має жодного значення. Змінну буде вилучено.</string>
+    <string name="check_constant">%1$s всюди однакова: %2$s. Вона нічого не пояснить, її можна вилучити.</string>
+    <string name="check_code">%1$s: значення %2$s трапляється, разів: %3$d, а решта лежить між %4$s і %5$s. Мабуть, це «немає відповіді», тож воно стане пропуском.</string>
+    <string name="check_far">%1$s: значень далеко від решти: %2$d, наприклад %3$s. Перевірте, чи їх правильно введено.</string>
+    <string name="check_text_numbers">%1$s містить числа, записані як текст. Змінна стане числовою.</string>
+    <string name="check_text_numbers_lost">%1$s містить числа, записані як текст, а ще: %2$s. Це стане пропусками.</string>
+    <string name="check_date">%1$s містить дати, записані як текст. Нова змінна %2$s міститиме їх як дати (порядок %3$s).</string>
+    <string name="check_nothing">%1$s: позначок, що значення немає: %2$d (%3$s). Вони стануть пропусками.</string>
+    <string name="check_spaces">%1$s: значень із зайвими пробілами на краях: %2$d. Пробіли буде прибрано.</string>
+    <string name="check_spelling">%1$s: ту саму категорію записано по-різному: %2$s. Лишиться найчастіше написання.</string>
+    <string name="check_missing">Змінних із пропусками: %1$d. Найбільше у %2$s: %3$d (%4$s). Моделі відкидають такі рядки; заповнити їх може mi impute.</string>
+</resources>

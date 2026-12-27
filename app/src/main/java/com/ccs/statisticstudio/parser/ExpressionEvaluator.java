@@ -149,8 +149,8 @@ public class ExpressionEvaluator {
 
             // A quoted literal or a string column on either side means a text comparison.
             if (isStringOperand(left, df) || isStringOperand(right, df)) {
-                String l = stringValueOf(left, df, rowIndex);
-                String r = stringValueOf(right, df, rowIndex);
+                String l = stringValueOf(left, df, rowIndex, returns, obs);
+                String r = stringValueOf(right, df, rowIndex, returns, obs);
                 boolean eq = l.equals(r);
                 switch (op) {
                     case "==": return eq ? 1.0 : 0.0;
@@ -219,14 +219,22 @@ public class ExpressionEvaluator {
         return evaluateForRow(expression, frame, row, returns);
     }
 
+    /** Functions whose result is text, so that a comparison with them compares text. */
+    private static final java.util.Set<String> TEXT_FUNCTIONS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "substr", "upper", "strupper", "lower", "strlower", "trim", "strtrim", "ltrim", "rtrim", "proper", "string", "word", "regexs", "regexr", "subinstr"));
+
     private static boolean isStringOperand(String token, DataFrame df) {
         String t = token.trim();
         if (t.startsWith("\"") && t.endsWith("\"") && t.length() >= 2) return true;
+        int open = t.indexOf('(');
+        if (open > 0 && t.endsWith(")") && TEXT_FUNCTIONS.contains(t.substring(0, open).trim().toLowerCase(Locale.US))
+                && isMatchingOuterParens(t.substring(open))) return true;
         Series s = df.getColumn(t);
         return s != null && !s.isNumeric();
     }
 
-    private static String stringValueOf(String token, DataFrame df, int rowIndex) {
+    private static String stringValueOf(String token, DataFrame df, int rowIndex, ReturnContext returns,
+                                        ObsContext obs) {
         String t = token.trim();
         if (t.startsWith("\"") && t.endsWith("\"") && t.length() >= 2) {
             return t.substring(1, t.length() - 1);
@@ -234,6 +242,10 @@ public class ExpressionEvaluator {
         Series s = df.getColumn(t);
         if (s != null && rowIndex >= 0 && rowIndex < s.size()) {
             return s.getString(rowIndex);
+        }
+        if (t.indexOf('(') >= 0 || findTopLevelStringPlus(t) > 0) {
+            String v = evaluateStringForRow(t, df, rowIndex, returns, obs);
+            return v == null ? "" : v;
         }
         return t;
     }

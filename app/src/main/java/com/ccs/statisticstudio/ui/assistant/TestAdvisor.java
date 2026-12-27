@@ -329,6 +329,11 @@ public final class TestAdvisor {
         a.option(R.string.advisor_oneway, R.string.advisor_oneway_why, "oneway " + value + " " + by + ", tabulate", graph);
         a.option(R.string.advisor_kwallis, R.string.advisor_kwallis_why, "kwallis " + value + ", by(" + by + ")", graph);
         a.preferSecond(ranks || uneven);
+        // The tests above say that some groups differ; this one says which.
+        if (groups.size() > 2) {
+            a.option(R.string.advisor_pairs, R.string.advisor_pairs_why, ranks || uneven
+                    ? "dunntest " + value + ", by(" + by + ")" : "pwmean " + value + ", over(" + by + ")", graph);
+        }
         return a.check(Check.Level.ASK, R.string.advisor_check_independent);
     }
 

@@ -11,6 +11,7 @@ import com.ccs.statisticstudio.engine.Postestimation;
 import com.ccs.statisticstudio.engine.Roc;
 import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
 import com.ccs.statisticstudio.model.StatMissingValue;
@@ -265,7 +266,7 @@ public final class RocCommands {
     }
 
     private static GraphSpec curve(ParsedCommand cmd, Roc roc, String title) {
-        GraphSpec spec = axes(title).setSubtitle(String.format(Locale.US, "area = %.3f", roc.area));
+        GraphSpec spec = axes(title).setSubtitle(GraphText.format("area = %.3f", roc.area));
         addCurve(spec, roc, "ROC", 0);
         Roc.Cut best = roc.best();
         if (best.youden() > 0 && !Double.isInfinite(best.threshold)) {
@@ -274,7 +275,7 @@ public final class RocCommands {
             mark.setColorIndex(1);
             mark.setMarkerSize(mark.getMarkerSize() * 1.6f);
             spec.addLayer(mark);
-            mark.setLegendLabel("cutoff " + general(best.threshold));
+            mark.setLegendLabel(GraphText.format("cutoff %s", general(best.threshold)));
         }
         addGuess(spec, 2);
         GraphCommands.applyOptions(cmd, spec);
@@ -282,7 +283,7 @@ public final class RocCommands {
     }
 
     private static GraphSpec axes(String title) {
-        return new GraphSpec().setTitle(title).setXTitle(X_TITLE).setYTitle(Y_TITLE).setRanges(-0.01, 1.01, -0.01, 1.02);
+        return new GraphSpec().setTitle(GraphText.of(title)).setXTitle(GraphText.of(X_TITLE)).setYTitle(GraphText.of(Y_TITLE)).setRanges(-0.01, 1.01, -0.01, 1.02);
     }
 
     private static void addCurve(GraphSpec spec, Roc roc, String name, int color) {
@@ -307,7 +308,7 @@ public final class RocCommands {
         guess.setColorIndex(color);
         guess.setLineWidth(guess.getLineWidth() * 0.6f);
         spec.addLayer(guess);
-        guess.setLegendLabel("guessing");
+        guess.setLegendLabel(GraphText.of("guessing"));
         spec.setRanges(-0.01, 1.01, -0.01, 1.02);
     }
 
@@ -366,7 +367,7 @@ public final class RocCommands {
         if (cmd.hasOption("graph")) {
             GraphSpec spec = axes(COMPARE_TITLE);
             for (int k = 0; k < roc.length; k++) {
-                addCurve(spec, roc[k], String.format(Locale.US, "%s, area %.3f", names.get(k), roc[k].area), k);
+                addCurve(spec, roc[k], GraphText.format("%s, area %.3f", names.get(k), roc[k].area), k);
             }
             addGuess(spec, roc.length);
             GraphCommands.applyOptions(cmd, spec);
@@ -389,9 +390,9 @@ public final class RocCommands {
             sens[i] = c.sensitivity;
             spec[i] = c.specificity;
         }
-        GraphSpec graph = new GraphSpec().setTitle(CUTOFF_TITLE).setSubtitle(s.title)
-                .setXTitle(s.probability ? "Probability cutoff" : "Score cutoff").setYTitle("Share");
-        String[] names = {"Sensitivity", "Specificity"};
+        GraphSpec graph = new GraphSpec().setTitle(GraphText.of(CUTOFF_TITLE)).setSubtitle(GraphText.of(s.title))
+                .setXTitle(GraphText.of(s.probability ? "Probability cutoff" : "Score cutoff")).setYTitle(GraphText.of("Share"));
+        String[] names = {GraphText.of("Sensitivity"), GraphText.of("Specificity")};
         double[][] values = {sens, spec};
         for (int k = 0; k < 2; k++) {
             GraphLayer line = new GraphLayer(GraphLayer.Kind.LINE, names[k], "");

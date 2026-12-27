@@ -117,10 +117,10 @@ public class GraphLayer implements Serializable {
         switch (kind) {
             case LFIT:
             case LFITCI:
-                return "Fitted values";
+                return GraphText.of("Fitted values");
             case QFIT:
             case QFITCI:
-                return "Quadratic fit";
+                return GraphText.of("Quadratic fit");
             default:
                 return yVar != null ? yVar : "";
         }

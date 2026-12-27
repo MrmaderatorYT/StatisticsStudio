@@ -72,7 +72,7 @@ public class CommandDispatcher {
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("tabstat", "table", "pwcorr")); }
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("graph", "kdensity", "qnorm", "pnorm")); }
     static { SAMPLE_RESTRICTED.addAll(java.util.Arrays.asList("esize", "misstable", "roctab", "roccomp",
-            "sts", "stsum", "stcox", "demo")); }
+            "sts", "stsum", "stcox", "demo", "pwmean", "dunntest", "mixed")); }
 
     public static void execute(String commandLine, ExecutionContext context) {
         executeInternal(commandLine, context, true);
@@ -195,7 +195,8 @@ public class CommandDispatcher {
                 mask[i] &= restriction[i];
             }
         }
-        if (CommandSupport.countTrue(mask) == 0) {
+        // Zero is an answer to count, not a failure.
+        if (CommandSupport.countTrue(mask) == 0 && !name.equals("count")) {
             context.error("no observations\nr(2000);");
             return;
         }
@@ -286,7 +287,7 @@ public class CommandDispatcher {
                     handleEncode(cmd, context);
                     break;
                 case "label":
-                    handleLabel(cmd, context);
+                    LabelCommands.run(cmd, context);
                     break;
                 case "drop":
                     handleDrop(cmd, context);
@@ -349,6 +350,9 @@ public class CommandDispatcher {
                     if (EffectCommands.execute(cmd, context)) break;
                     if (PowerCommands.execute(cmd, context)) break;
                     if (MissingCommands.execute(cmd, context)) break;
+                    if (PairwiseCommands.execute(cmd, context)) break;
+                    if (MixedCommands.execute(cmd, context)) break;
+                    if (MiCommands.execute(cmd, context)) break;
                     if (RocCommands.execute(cmd, context)) break;
                     if (SurvivalCommands.execute(cmd, context)) break;
                     if (DemoCommands.execute(cmd, context)) break;
@@ -362,7 +366,7 @@ public class CommandDispatcher {
     }
 
     /** True when the first word of {@code line} names a construct only ScriptRunner can run. */
-    private static boolean isScriptConstruct(String line) {
+    static boolean isScriptConstruct(String line) {
         String trimmed = line.trim();
         if (trimmed.startsWith(".")) trimmed = trimmed.substring(1).trim();
         if (trimmed.isEmpty()) return false;
@@ -783,49 +787,32 @@ public class CommandDispatcher {
         }
         Collections.sort(uniqueVals);
 
+        // A label of this name defined beforehand decides the codes; new texts follow it.
+        java.util.TreeMap<Long, String> labels = new java.util.TreeMap<>();
+        java.util.Map<Long, String> defined = df.findValueLabelSet(genVar);
+        if (defined != null) labels.putAll(defined);
+        java.util.Map<String, Long> codes = new java.util.HashMap<>();
+        for (java.util.Map.Entry<Long, String> e : labels.entrySet()) codes.putIfAbsent(e.getValue(), e.getKey());
+        long next = labels.isEmpty() ? 1 : Math.max(0, labels.lastKey()) + 1;
+        for (String text : uniqueVals) {
+            if (codes.containsKey(text)) continue;
+            codes.put(text, next);
+            labels.put(next++, text);
+        }
         VariableMeta meta = new VariableMeta(genVar, ColumnType.INTEGER);
         meta.setValueLabelName(genVar);
-        for (int i = 0; i < uniqueVals.size(); i++) {
-            meta.addValueLabel(i + 1, uniqueVals.get(i));
-        }
 
         Series newSeries = new Series(meta, n);
         for (int i = 0; i < n; i++) {
             String val = s.getString(i);
-            int idx = uniqueVals.indexOf(val);
-            if (idx >= 0) {
-                newSeries.addDouble(idx + 1);
-            } else {
-                newSeries.addDouble(Double.NaN);
-            }
+            Long code = val.equals(".") ? null : codes.get(val);
+            newSeries.addDouble(code != null ? code : Double.NaN);
         }
 
         df.addColumn(newSeries);
+        df.defineValueLabelSet(genVar, labels);
         context.setActiveDataFrame(df);
         context.log(String.format(Locale.US, "(%d value labels defined for %s)", uniqueVals.size(), genVar));
-    }
-
-    private static void handleLabel(ParsedCommand cmd, ExecutionContext context) {
-        DataFrame df = context.getActiveDataFrame();
-        if (df == null) return;
-
-        List<String> vars = cmd.getVarList();
-        if (vars.size() >= 3 && (vars.get(0).equalsIgnoreCase("variable") || vars.get(0).equalsIgnoreCase("var"))) {
-            String varName = vars.get(1);
-            String raw = cmd.getRawCommand();
-            int quoteStart = raw.indexOf('\"');
-            int quoteEnd = raw.lastIndexOf('\"');
-            String lbl = (quoteStart >= 0 && quoteEnd > quoteStart) ?
-                    raw.substring(quoteStart + 1, quoteEnd) : vars.get(2);
-
-            Series s = df.getColumn(varName);
-            if (s != null) {
-                s.getMeta().setLabel(lbl);
-                context.log("");
-            } else {
-                context.error("variable " + varName + " not found\nr(111);");
-            }
-        }
     }
 
     private static void handleCorrelate(ParsedCommand cmd, ExecutionContext context) {
@@ -891,10 +878,11 @@ public class CommandDispatcher {
         String var2 = (vars.size() > 1) ? vars.get(1) : null;
 
         StatEngine engine = context.getStatEngine();
-        TabulateResult r = engine.tabulate(df, var1, var2);
+        boolean missing = NonparamCommands.countsMissing(cmd);
+        TabulateResult r = engine.tabulate(df, var1, var2, missing);
         context.log(StatOutputFormatter.formatTabulate(r));
         if (var2 != null) {
-            NonparamCommands.rememberTable(cmd, context, NonparamCommands.crosstab(df, var1, var2), Double.NaN, false);
+            NonparamCommands.rememberTable(cmd, context, NonparamCommands.crosstab(df, var1, var2, missing), Double.NaN, false);
         }
     }
 
@@ -904,7 +892,13 @@ public class CommandDispatcher {
             context.log("\n(no data in memory)");
             return;
         }
-        context.log(StatOutputFormatter.formatDescribe(df));
+        if (cmd.getVarList().isEmpty()) {
+            context.log(StatOutputFormatter.formatDescribe(df));
+            return;
+        }
+        List<String> vars = CommandSupport.expandVarList(cmd.getVarList(), df);
+        CommandSupport.requireVars(df, vars);
+        context.log(StatOutputFormatter.formatDescribe(df, vars));
     }
 
     private static void handleList(ParsedCommand cmd, ExecutionContext context) {
@@ -954,7 +948,8 @@ public class CommandDispatcher {
 
         // Like Stata, nothing is printed when no observation qualifies.
         if (rows.length == 0) return;
-        context.log(StatOutputFormatter.formatList(df, vars, rows));
+        context.log(StatOutputFormatter.formatList(df, vars, rows,
+                !cmd.hasOption("nolabel") && !cmd.hasOption("nol")));
     }
 
     private static void handleGenerate(ParsedCommand cmd, ExecutionContext context) {
@@ -1046,7 +1041,7 @@ public class CommandDispatcher {
      * True when {@code exp} evaluates to text: a quoted literal, a string variable, or a
      * call to one of the string functions.
      */
-    private static boolean producesString(String exp, DataFrame df) {
+    static boolean producesString(String exp, DataFrame df) {
         String t = exp.trim();
         if (t.startsWith("\"")) return true;
         Series s = df.getColumn(t);
@@ -1702,6 +1697,8 @@ public class CommandDispatcher {
         sb.append("  tabulate var [var2]             - 1-way / 2-way table with Chi2\n");
         sb.append("  encode strvar, gen(newvar)      - Convert string to labeled factor\n");
         sb.append("  label variable var \"text\"       - Assign variable label\n");
+        sb.append("  label define name # \"text\"      - Name the codes of a variable\n");
+        sb.append("  label values varlist name        - Show those names instead of codes\n");
         sb.append("  generate newvar = exp           - Create variable with log, sqrt, exp\n");
         sb.append("  replace var = exp [if ...]      - Modify variable values\n");
         sb.append("  scatter y x [, over(g) by(g)]   - Scatter plot; colours or panels by group\n");

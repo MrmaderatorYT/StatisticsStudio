@@ -414,4 +414,38 @@ public final class CommandSupport {
         bits = (bits < 0) ? ~bits : (bits ^ 0x8000000000000000L);
         return String.format(Locale.US, "%016x", bits);
     }
+
+    private static final String OPERATORS = "+-*/^&|<>=!~";
+
+    /**
+     * Where the expression starting at {@code from} ends in a line that goes on after it, as in
+     * {@code if _rc > 0 display 1} or {@code display 2 + 3 " apples"}: at the first gap, or edge
+     * of a quoted text, that no operator bridges.
+     */
+    static int expressionEnd(String s, int from) {
+        boolean inQuotes = false;
+        int depth = 0;
+        char last = 0;
+        int end = from;
+        for (int i = from; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (inQuotes) {
+                inQuotes = c != '"';
+            } else if (Character.isWhitespace(c)) {
+                continue;
+            } else {
+                boolean edge = i > end || last == '"' || c == '"';
+                // Nothing is taken away from text, so a minus after it starts a new number.
+                boolean bridged = OPERATORS.indexOf(last) >= 0
+                        || (OPERATORS.indexOf(c) >= 0 && !(c == '-' && last == '"'));
+                if (last != 0 && depth == 0 && edge && !bridged) return end;
+                if (c == '"') inQuotes = true;
+                else if (c == '(' || c == '[') depth++;
+                else if (c == ')' || c == ']') depth--;
+            }
+            last = c;
+            end = i + 1;
+        }
+        return s.length();
+    }
 }

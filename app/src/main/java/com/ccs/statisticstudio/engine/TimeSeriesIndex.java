@@ -56,7 +56,9 @@ public final class TimeSeriesIndex {
         String panelVar = settings.getPanelVar();
         Series panelCol = (panelVar == null) ? null : df.getColumn(panelVar);
         for (int i = 0; i < n; i++) {
-            panel[i] = (panelCol == null) ? "" : panelCol.getString(i);
+            panel[i] = (panelCol == null) ? ""
+                    // By value: two panels may carry the same value label.
+                    : panelCol.isNumeric() ? String.valueOf(panelCol.getDouble(i)) : panelCol.getString(i);
         }
 
         return new TimeSeriesIndex(time, panel, settings.getDelta());

@@ -237,7 +237,7 @@ public final class EffectCommands {
 
     private static void table(ParsedCommand cmd, ExecutionContext context, DataFrame df, String rv, String cv) {
         double level = NonparamCommands.level(cmd) / 100;
-        NonparamCommands.Table t = NonparamCommands.crosstab(df, rv, cv);
+        NonparamCommands.Table t = NonparamCommands.crosstab(df, rv, cv, false);
         int r = t.rows.size();
         int c = t.cols.size();
         if (r < 2 || c < 2) throw new IllegalArgumentException("the table has one row or column\nr(459);");

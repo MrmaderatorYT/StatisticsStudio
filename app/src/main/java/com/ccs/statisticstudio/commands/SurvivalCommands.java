@@ -15,6 +15,7 @@ import com.ccs.statisticstudio.engine.Nonparametric;
 import com.ccs.statisticstudio.engine.RegressionResult;
 import com.ccs.statisticstudio.engine.Survival;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.graph.StudyPainters;
 import com.ccs.statisticstudio.model.ColumnType;
 import com.ccs.statisticstudio.model.DataFrame;
@@ -364,11 +365,11 @@ public final class SurvivalCommands {
             last = Math.max(last, curves[g].time[curves[g].time.length - 1]);
         }
         boolean risk = cmd.hasOption("risktable") || cmd.hasOption("atrisk");
-        GraphSpec spec = new GraphSpec().setTitle(failure ? FAILURE_TITLE : SURVIVOR_TITLE)
-                .setXTitle(d.timeName).setYTitle(failure ? FAILURE_AXIS : SURVIVOR_AXIS);
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(failure ? FAILURE_TITLE : SURVIVOR_TITLE))
+                .setXTitle(TIME_AXIS.equals(d.timeName) ? GraphText.of(TIME_AXIS) : d.timeName).setYTitle(GraphText.of(failure ? FAILURE_AXIS : SURVIVOR_AXIS));
         if (cmd.hasOption("ci")) {
-            spec.setNote("Bands: " + NonparamCommands.fmtLevel(Math.round(1e6 * level) / 1e4)
-                    + "% confidence. Ticks: follow-up ended without the event.");
+            spec.setNote(GraphText.format("Bands: %s%% confidence. Ticks: follow-up ended without the event.",
+                    NonparamCommands.fmtLevel(Math.round(1e6 * level) / 1e4)));
         }
         spec.setPainter(new StudyPainters.Survivors(steps, last, cmd.hasOption("ci"),
                 risk ? (g, t) -> curves[g].atRisk(t) : null));
@@ -574,6 +575,7 @@ public final class SurvivalCommands {
         r.setHasConstant(false);
         r.setLayout(dm.getLayout());
         r.putExtraStat("ll", fit.logLik);
+        r.putExtraStat("level", 100 * level);
         r.putExtraStat("ll_0", fit.logLikNull);
         r.putExtraStat("chi2", chi2);
         r.putExtraStat("chi2_df", p);

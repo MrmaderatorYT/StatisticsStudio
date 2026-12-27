@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_open">Create a report</string>
+    <string name="report_title">Report</string>
+    <string name="report_subtitle">Results, graphs and explanations in one file.</string>
+    <string name="report_name">Title of the report</string>
+    <string name="report_default_title">Analysis results</string>
+    <string name="report_caption">Statistics Studio, %1$s</string>
+    <string name="report_pdf">PDF</string>
+    <string name="report_word">Word</string>
+    <string name="report_explain">Add explanations in plain words</string>
+    <string name="report_results">What to include, newest first</string>
+    <string name="report_empty">No results yet. Run an analysis first.</string>
+    <string name="report_save">Save</string>
+    <string name="report_graph">Graph</string>
+    <string name="report_p">p</string>
+    <string name="report_interval">%s%% interval</string>
+    <string name="report_failed">Could not create the report: %1$s</string>
+    <string name="report_too_large">not enough memory; include fewer graphs</string>
+</resources>

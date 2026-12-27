@@ -87,6 +87,8 @@ public class DataBrowserActivity extends AppCompatActivity implements Navigation
     protected void onCreate(Bundle savedInstanceState) {
         ThemeManager.applyTheme(this);
         super.onCreate(savedInstanceState);
+        // Also gives the clock and the battery a colour that shows on a light theme.
+        androidx.activity.EdgeToEdge.enable(this);
         setContentView(R.layout.activity_data_browser);
         InputUtils.applySystemBarInsets(findViewById(R.id.browserRoot));
 
@@ -301,6 +303,8 @@ public class DataBrowserActivity extends AppCompatActivity implements Navigation
 
     private void buildHeader() {
         rowHeader.removeAllViews();
+        // Lined up by their text, the taller cells would slip under the edge of the row.
+        rowHeader.setBaselineAligned(false);
         int headerBg = ThemeManager.getTableHeaderBg(this);
         int headerText = ThemeManager.getTableHeaderTextColor(this);
         int defaultText = ThemeManager.getTableTextColor(this);
@@ -317,7 +321,7 @@ public class DataBrowserActivity extends AppCompatActivity implements Navigation
         tvIdx.setTextSize(browserHeaderFontSize);
         tvIdx.setBackgroundColor(headerBg);
         tvIdx.setPadding(dp(4), dp(8), dp(4), dp(8));
-        rowHeader.addView(tvIdx);
+        rowHeader.addView(tvIdx, fullHeight());
 
         for (Series col : df.getColumns()) {
             TextView tv = new TextView(this);
@@ -355,6 +359,12 @@ public class DataBrowserActivity extends AppCompatActivity implements Navigation
         }
     }
 
+    /** For the number of a row: its background has to reach the bottom of a row with long text. */
+    private static TableRow.LayoutParams fullHeight() {
+        return new TableRow.LayoutParams(TableRow.LayoutParams.WRAP_CONTENT,
+                TableRow.LayoutParams.MATCH_PARENT);
+    }
+
     private void renderRows() {
         tableData.removeAllViews();
         List<Series> cols = df.getColumns();
@@ -370,18 +380,19 @@ public class DataBrowserActivity extends AppCompatActivity implements Navigation
             int rowIdx = visibleRowIndices.get(i);
             TableRow tr = new TableRow(this);
             tr.setBackgroundColor((i % 2 == 0) ? rowEven : rowOdd);
+            tr.setBaselineAligned(false);
 
             // Row index cell
             TextView tvIdx = new TextView(this);
             tvIdx.setText(String.valueOf(rowIdx + 1));
             tvIdx.setWidth(idxWidth);
-            tvIdx.setGravity(Gravity.CENTER);
+            tvIdx.setGravity(Gravity.CENTER_HORIZONTAL);
             tvIdx.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
             tvIdx.setTextColor(cellText);
             tvIdx.setTextSize(browserCellFontSize);
             tvIdx.setBackgroundColor(headerBg);
             tvIdx.setPadding(dp(4), dp(10), dp(4), dp(10));
-            tr.addView(tvIdx);
+            tr.addView(tvIdx, fullHeight());
 
             for (Series s : cols) {
                 TextView tvVal = new TextView(this);

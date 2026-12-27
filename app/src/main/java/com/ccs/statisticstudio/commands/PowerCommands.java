@@ -10,6 +10,7 @@ import com.ccs.statisticstudio.engine.PowerAnalysis;
 import com.ccs.statisticstudio.engine.PowerAnalysis.Design;
 import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.parser.ParsedCommand;
 
 import java.util.ArrayList;
@@ -464,8 +465,8 @@ public final class PowerCommands {
         private GraphSpec graph(List<Row> rows) {
             Row last = rows.get(0);
             for (Row r : rows) if (r.total() > last.total()) last = r;
-            GraphSpec spec = new GraphSpec().setTitle(POWER_TITLE).setSubtitle(title())
-                    .setXTitle("Total sample size").setYTitle("Power");
+            GraphSpec spec = new GraphSpec().setTitle(GraphText.of(POWER_TITLE)).setSubtitle(GraphText.of(title()))
+                    .setXTitle(GraphText.of("Total sample size")).setYTitle(GraphText.of("Power"));
             double target = findEffect || totals == null ? powers[powers.length - 1] : 0.8;
             double maxN = last.total() * 1.6;
             double minN = Double.MAX_VALUE;
@@ -490,14 +491,14 @@ public final class PowerCommands {
                 line.setData(x, y);
                 line.setColorIndex(series++);
                 spec.addLayer(line);
-                line.setLegendLabel("alpha = " + general(alpha));
+                line.setLegendLabel(GraphText.format("alpha = %s", general(alpha)));
             }
             GraphLayer goal = new GraphLayer(GraphLayer.Kind.LINE, "target", "");
             goal.setData(new double[]{minN, maxN}, new double[]{target, target});
             goal.setColorIndex(series++);
             goal.setLineWidth(goal.getLineWidth() * 0.6f);
             spec.addLayer(goal);
-            goal.setLegendLabel("power = " + general(target));
+            goal.setLegendLabel(GraphText.format("power = %s", general(target)));
             GraphLayer marks = new GraphLayer(GraphLayer.Kind.SCATTER, "solutions", "");
             double[] mx = new double[rows.size()];
             double[] my = new double[rows.size()];
@@ -508,7 +509,7 @@ public final class PowerCommands {
             marks.setData(mx, my);
             marks.setColorIndex(series);
             spec.addLayer(marks);
-            marks.setLegendLabel(rows.size() == 1 ? "N = " + (long) rows.get(0).total() : "requested");
+            marks.setLegendLabel(rows.size() == 1 ? "N = " + (long) rows.get(0).total() : GraphText.of("requested"));
             spec.setRanges(minN, maxN, 0, 1.02);
             GraphCommands.applyOptions(cmd, spec);
             return spec;
@@ -649,20 +650,20 @@ public final class PowerCommands {
             x[i] = Math.rint(from + (to - from) * i / (x.length - 1.0));
             y[i] = scale * marginOf(share, p, sd, x[i], level, population);
         }
-        GraphSpec spec = new GraphSpec().setTitle(MARGIN_TITLE).setXTitle("Sample size")
-                .setYTitle(share ? "Percentage points either way" : "Units either way");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(MARGIN_TITLE)).setXTitle(GraphText.of("Sample size"))
+                .setYTitle(GraphText.of(share ? "Percentage points either way" : "Units either way"));
         GraphLayer line = new GraphLayer(GraphLayer.Kind.LINE, "margin", "");
         line.setData(x, y);
         line.setColorIndex(0);
         spec.addLayer(line);
-        line.setLegendLabel("margin of error");
+        line.setLegendLabel(GraphText.of("margin of error"));
         GraphLayer marks = new GraphLayer(GraphLayer.Kind.SCATTER, "requested", "");
         double[] my = new double[margin.length];
         for (int i = 0; i < my.length; i++) my[i] = scale * margin[i];
         marks.setData(n.clone(), my);
         marks.setColorIndex(1);
         spec.addLayer(marks);
-        marks.setLegendLabel(n.length == 1 ? "N = " + (long) n[0] : "requested");
+        marks.setLegendLabel(n.length == 1 ? "N = " + (long) n[0] : GraphText.of("requested"));
         spec.setRanges(0, to * 1.02, 0, 1.06 * Math.max(y[0], my[0]));
         GraphCommands.applyOptions(cmd, spec);
         return spec;

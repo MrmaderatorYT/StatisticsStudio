@@ -2,6 +2,7 @@ package com.ccs.statisticstudio.commands;
 
 import com.ccs.statisticstudio.parser.ParsedCommand;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,39 @@ public final class Explain {
     /** Called by a command that found something worth explaining. */
     static void remember(ExecutionContext context, Finding finding) {
         LAST.put(context, finding);
+        if (context.getOutputListener() != null) context.getOutputListener().onExplanationReady(new Words(finding));
+    }
+
+    /** A heading of an explanation with the sentences under it. */
+    public static final class Section {
+        public final String title;
+        public final List<String> lines;
+
+        Section(String title, List<String> lines) {
+            this.title = title;
+            this.lines = lines;
+        }
+    }
+
+    /** What {@code explain} would say about one result, whenever it is asked for. */
+    public static final class Words {
+        private final Finding finding;
+
+        Words(Finding finding) {
+            this.finding = finding;
+        }
+
+        /** The sections that have something to say, in the language of the interface. */
+        public List<Section> sections() {
+            boolean uk = AdvancedHelpUk.ukrainianActive();
+            Explanation e = new Explanation(finding, uk);
+            List<Section> out = new ArrayList<>();
+            out.add(new Section(uk ? "Що вийшло" : "What came out", e.found));
+            out.add(new Section(uk ? "Наскільки це багато" : "How large it is", e.size));
+            out.add(new Section(uk ? "Чого з цього не випливає" : "What does not follow", e.limits));
+            out.removeIf(s -> s.lines.isEmpty());
+            return out;
+        }
     }
 
     /** Whether {@code explain} has something to say about the command that ran last. */
@@ -63,17 +97,13 @@ public final class Explain {
                     : "nothing to explain yet: run a test or a model first, for example ttest or regress")
                     + "\nr(301);");
         }
-        Explanation e = new Explanation(f, uk);
         StringBuilder sb = new StringBuilder("\n").append(CommandTools.paragraph(context,
                 (uk ? "Пояснення до команди: " : "Explaining: ") + f.line));
-        section(context, sb, uk ? "Що вийшло" : "What came out", e.found);
-        section(context, sb, uk ? "Наскільки це багато" : "How large it is", e.size);
-        section(context, sb, uk ? "Чого з цього не випливає" : "What does not follow", e.limits);
+        for (Section s : new Words(f).sections()) section(context, sb, s.title, s.lines);
         context.log(sb.toString());
     }
 
     private static void section(ExecutionContext context, StringBuilder sb, String title, List<String> lines) {
-        if (lines.isEmpty()) return;
         sb.append('\n').append(title).append('\n');
         for (String line : lines) sb.append(CommandTools.paragraph(context, "  - ", "    ", line));
     }

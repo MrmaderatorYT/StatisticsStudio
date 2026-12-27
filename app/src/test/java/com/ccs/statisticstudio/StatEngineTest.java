@@ -120,7 +120,7 @@ public class StatEngineTest {
         cat1.addString("C");
         tabDf.addColumn(cat1);
 
-        TabulateResult res = engine.tabulate(tabDf, "cat1", null);
+        TabulateResult res = engine.tabulate(tabDf, "cat1", null, false);
         assertFalse(res.isTwoWay());
         assertEquals(6, res.getTotal());
         assertEquals(3, res.getRowLabels().size());

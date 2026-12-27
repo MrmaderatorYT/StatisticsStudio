@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 public class DataFrame implements Serializable {
     private final Map<String, Series> columns;
@@ -427,6 +428,80 @@ public class DataFrame implements Serializable {
             copy.addColumn(col.copy());
         }
         return copy;
+    }
+
+    /**
+     * A copy that shares nothing with this dataset. {@link #copy()} shares the variables'
+     * descriptions, so a label changed afterwards would show in both.
+     */
+    public DataFrame snapshot() {
+        DataFrame copy = new DataFrame(properties.getName());
+        copy.setProperties(properties.copy());
+        copy.rowCount = this.rowCount;
+        for (Series col : columns.values()) {
+            copy.addColumn(col.copy(col.getMeta().copy()));
+        }
+        return copy;
+    }
+
+    // ---- Value labels ----
+
+    /**
+     * Every value label set by name, codes in ascending order: those defined on their own
+     * and those that came with a variable (from a file, {@code encode} or the samples).
+     */
+    public Map<String, Map<Long, String>> valueLabelSets() {
+        Map<String, Map<Long, String>> out = new TreeMap<>();
+        for (Map.Entry<String, Map<Long, String>> e : properties.getValueLabelSets().entrySet()) {
+            out.put(e.getKey(), new TreeMap<>(e.getValue()));
+        }
+        for (Series s : columns.values()) {
+            Map<Long, String> labels = s.getMeta().getValueLabels();
+            if (labels == null || labels.isEmpty()) continue;
+            String set = labelSetName(s.getMeta());
+            if (!out.containsKey(set)) out.put(set, new TreeMap<>(labels));
+        }
+        return out;
+    }
+
+    /** The set called {@code name}, or {@code null}. */
+    public Map<Long, String> findValueLabelSet(String name) {
+        return valueLabelSets().get(name);
+    }
+
+    /** Stores a set and updates every variable that uses it. */
+    public void defineValueLabelSet(String name, Map<Long, String> labels) {
+        properties.getValueLabelSets().put(name, new TreeMap<>(labels));
+        for (Series s : columns.values()) {
+            if (name.equals(labelSetName(s.getMeta()))) s.getMeta().setValueLabels(name, labels);
+        }
+    }
+
+    /**
+     * Makes {@code varName} use the set {@code name}, which may be defined later; an empty
+     * name detaches the labels. A set the variable brought with it stays in the dataset.
+     */
+    public void attachValueLabelSet(String varName, String name) {
+        VariableMeta meta = getColumn(varName).getMeta();
+        if (meta.getValueLabels() != null && !meta.getValueLabels().isEmpty()) {
+            properties.getValueLabelSets().putIfAbsent(labelSetName(meta), new TreeMap<>(meta.getValueLabels()));
+        }
+        meta.setValueLabels(name, findValueLabelSet(name));
+    }
+
+    /** Forgets a set. Variables keep its name, so defining it again labels them again. */
+    public void dropValueLabelSet(String name) {
+        properties.getValueLabelSets().remove(name);
+        for (Series s : columns.values()) {
+            if (name.equals(labelSetName(s.getMeta()))) s.getMeta().setValueLabels(name, null);
+        }
+    }
+
+    /** The name of a variable's set; labels that came without one go by the variable's name. */
+    private static String labelSetName(VariableMeta meta) {
+        String set = meta.getValueLabelName();
+        if (set != null && !set.trim().isEmpty()) return set.trim();
+        return meta.getValueLabels() == null || meta.getValueLabels().isEmpty() ? "" : meta.getName();
     }
 
     public long getMemorySizeBytes() {

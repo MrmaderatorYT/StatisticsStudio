@@ -86,7 +86,8 @@ final class AdvancedHelpUkOptions {
                 "close - Закрити журнал; on і off призупиняють і відновлюють запис.");
         AdvancedHelpUk.registerOptions("set",
                 "seed # - Задати початкове значення генератора для runiform() і rnormal() для відтворюваності.",
-                "obs # - Збільшити набір даних до # спостережень, заповнивши нові пропущеними значеннями.");
+                "obs # - Збільшити набір даних до # спостережень, заповнивши нові пропущеними значеннями.",
+                "graphlang en|uk|auto - Мова написів на графіках; auto — як в інтерфейсі.");
         AdvancedHelpUk.registerOptions("poisson",
                 "robust - Стандартні похибки Губера/Вайта.",
                 "exposure(varname) - Знаменник у натуральній шкалі; його логарифм додається до індексу.",
@@ -114,7 +115,8 @@ final class AdvancedHelpUkOptions {
                 "absorb(varname) - Категоріальна змінна, індикатори якої поглинаються.",
                 "robust - Стандартні похибки Губера/Вайта.");
         AdvancedHelpUk.registerOptions("oneway",
-                "tabulate - Також вивести середнє, стандартне відхилення та кількість для кожної групи.");
+                "tabulate - Також вивести середнє, стандартне відхилення та кількість для кожної групи.",
+                "tukey - Також порівняти всі пари груп; bonferroni, holm, sidak і scheffe роблять те саме з іншою поправкою. Див. pwmean.");
         AdvancedHelpUk.registerOptions("xtset",
                 "delta(#) - Інтервал між послідовними періодами часу; за замовчуванням 1.");
         AdvancedHelpUk.registerOptions("xtreg",
@@ -143,7 +145,9 @@ final class AdvancedHelpUkOptions {
                 "cooksd - Відстань Кука, що вимірює вплив кожного спостереження на підгонку.",
                 "rstandard - Залишок, поділений на його оцінене стандартне відхилення.",
                 "rstudent - Як rstandard, але саме спостереження виключено з цієї оцінки.",
-                "outcome(#) - Для якого результату прогнозувати ймовірність.");
+                "outcome(#) - Для якого результату прогнозувати ймовірність.",
+                "reffects - Після mixed: випадкові ефекти кожної групи; ім'я для кожного або stub*.",
+                "fitted - Після mixed: прогноз для власної групи спостереження.");
         AdvancedHelpUk.registerOptions("estat",
                 "ic - Інформаційні критерії Акаїке та Шварца для порівняння невкладених моделей.",
                 "vce - Оцінена коваріаційна матриця коефіцієнтів.",
@@ -153,7 +157,8 @@ final class AdvancedHelpUkOptions {
                 "phtest - Після stcox: чи не змінюються відношення ризиків із часом.",
                 "rank - Для phtest: черговість подій замість часу.",
                 "log - Для phtest: логарифм часу.",
-                "concordance - Після stcox: як часто модель правильно впорядковує двох людей.");
+                "concordance - Після stcox: як часто модель правильно впорядковує двох людей.",
+                "icc - Після mixed: частка розкиду, що припадає на відмінності між групами.");
         AdvancedHelpUk.registerOptions("merge",
                 "nogenerate - Не створювати змінну _merge.",
                 "generate(newvar) - Дати змінній походження іншу назву, ніж _merge.",
@@ -162,6 +167,8 @@ final class AdvancedHelpUkOptions {
         AdvancedHelpUk.registerOptions("reshape",
                 "i(idvars) - Змінні, що ідентифікують одиницю спостереження.",
                 "j(newvar) - Змінна з періодом; створюється в long, використовується в wide.");
+        AdvancedHelpUk.registerOptions("confirm",
+                "exact - Розрізняти великі й малі літери в назвах змінних.");
         AdvancedHelpUk.registerOptions("collapse",
                 "by(groupvars) - Обчислити статистики окремо в кожній групі.");
         AdvancedHelpUk.registerOptions("estimates",
@@ -206,7 +213,8 @@ final class AdvancedHelpUkOptions {
                 "exact - Точний тест Фішера.",
                 "lrchi2 - chi2 відношення правдоподібності.",
                 "V - V Крамера.",
-                "expected - Показати очікувані частоти в кожній клітинці.");
+                "expected - Показати очікувані частоти в кожній клітинці.",
+                "missing - Рахувати й пропуски; без цього параметра їх не враховано.");
         AdvancedHelpUk.registerOptions("dfuller",
                 "noconstant - Без константи в тестовій регресії.",
                 "trend - Додати лінійний часовий тренд.",
@@ -396,6 +404,12 @@ final class AdvancedHelpUkOptions {
                 "replace - Перезаписати файл, якщо він уже існує.");
         AdvancedHelpUk.registerOptions("summarize",
                 "detail - Також процентилі, дисперсія, асиметрія та ексцес.");
+        AdvancedHelpUk.registerOptions("list",
+                "nolabel - Показати коди замість міток значень.");
+        AdvancedHelpUk.registerOptions("label",
+                "add - Додати коди до вже наявної мітки.",
+                "modify - Змінити або додати коди; порожній текст вилучає код.",
+                "replace - Визначити мітку заново, відкинувши старе визначення.");
         AdvancedHelpUk.registerOptions("encode",
                 "generate(newvar) - Назва числової змінної, яку буде створено (обов’язкова).");
         AdvancedHelpUk.registerOptions("ttest",

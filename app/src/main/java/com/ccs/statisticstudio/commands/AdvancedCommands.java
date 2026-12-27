@@ -18,6 +18,7 @@ import com.ccs.statisticstudio.graph.TwowayBuilder;
 import com.ccs.statisticstudio.model.DataFrame;
 import com.ccs.statisticstudio.model.Series;
 import com.ccs.statisticstudio.parser.ExpressionEvaluator;
+import com.ccs.statisticstudio.parser.StatFormat;
 import com.ccs.statisticstudio.parser.ParsedCommand;
 import com.ccs.statisticstudio.project.ProjectManager;
 import com.ccs.statisticstudio.ui.AdvancedOutputFormatter;
@@ -778,54 +779,77 @@ public final class AdvancedCommands {
             return;
         }
 
+        // Quoted text, formats and expressions follow each other, with or without gaps.
         StringBuilder out = new StringBuilder();
-        // display takes a sequence of quoted strings and expressions separated by spaces.
-        for (String piece : splitDisplayArguments(body)) {
-            String p = piece.trim();
-            if (p.isEmpty()) continue;
-            if (p.startsWith("\"") && p.endsWith("\"") && p.length() >= 2) {
-                out.append(p, 1, p.length() - 1);
+        String format = null;
+        List<String> pieces = splitDisplayArguments(body);
+        for (int i = 0; i < pieces.size(); i++) {
+            String piece = pieces.get(i);
+            if (piece.startsWith("%")) {
+                if (!StatFormat.isValid(piece)) {
+                    context.error(piece + " invalid format\nr(120);");
+                    return;
+                }
+                format = piece;
+            } else if (piece.equalsIgnoreCase("as") && i + 1 < pieces.size()
+                    && DISPLAY_STYLES.contains(pieces.get(i + 1).toLowerCase(Locale.US))) {
+                i++; // the console has one colour for output
             } else {
-                double v = ExpressionEvaluator.evaluateScalar(p, context.getActiveDataFrame(),
-                        context.getReturns());
-                out.append(com.ccs.statisticstudio.parser.MacroManager.formatMacroNumber(v));
+                out.append(displayed(piece, format, context));
+                format = null;
             }
         }
         context.log(out.toString());
     }
 
-    private static List<String> splitDisplayArguments(String s) {
-        List<String> out = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
+    private static final java.util.Set<String> DISPLAY_STYLES = new java.util.HashSet<>(
+            java.util.Arrays.asList("text", "txt", "result", "res", "error", "err", "input", "inp"));
+
+    private static String displayed(String piece, String format, ExecutionContext context) {
+        DataFrame df = context.getActiveDataFrame();
+        if (df == null) df = new DataFrame("empty");
+        if (isText(piece, df)) {
+            String text = ExpressionEvaluator.evaluateStringForRow(piece, df, 0,
+                    context.getReturns(), context.getObsContext());
+            if (text == null) text = ".";
+            return format == null ? text : StatFormat.applyString(format, text);
+        }
+        double value = ExpressionEvaluator.evaluateScalar(piece, df, context.getReturns());
+        return format == null ? com.ccs.statisticstudio.parser.MacroManager.formatMacroNumber(value)
+                : StatFormat.apply(format, value);
+    }
+
+    /** Whether the piece gives text; comparing two texts gives a number. */
+    private static boolean isText(String piece, DataFrame df) {
         boolean inQuotes = false;
         int depth = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '"') {
-                inQuotes = !inQuotes;
-                current.append(c);
-                if (!inQuotes) {
-                    out.add(current.toString());
-                    current.setLength(0);
-                }
-                continue;
-            }
-            if (inQuotes) {
-                current.append(c);
-                continue;
-            }
-            if (c == '(') depth++;
-            if (c == ')') depth--;
-            if (Character.isWhitespace(c) && depth == 0) {
-                if (current.length() > 0) {
-                    out.add(current.toString());
-                    current.setLength(0);
-                }
-                continue;
-            }
-            current.append(c);
+        for (char c : piece.toCharArray()) {
+            if (c == '"') inQuotes = !inQuotes;
+            else if (inQuotes) continue;
+            else if (c == '(' || c == '[') depth++;
+            else if (c == ')' || c == ']') depth--;
+            else if (depth == 0 && "=<>&|".indexOf(c) >= 0) return false;
         }
-        if (current.length() > 0) out.add(current.toString());
+        return CommandDispatcher.producesString(piece, df);
+    }
+
+    private static List<String> splitDisplayArguments(String s) {
+        List<String> out = new ArrayList<>();
+        int i = 0;
+        while (i < s.length()) {
+            int end = i;
+            if (Character.isWhitespace(s.charAt(i))) {
+                i++;
+                continue;
+            }
+            if (s.charAt(i) == '%') {
+                while (end < s.length() && !Character.isWhitespace(s.charAt(end)) && s.charAt(end) != '"') end++;
+            } else {
+                end = CommandSupport.expressionEnd(s, i);
+            }
+            out.add(s.substring(i, end));
+            i = end;
+        }
         return out;
     }
 

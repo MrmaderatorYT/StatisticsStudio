@@ -174,8 +174,11 @@ public final class DtaWriter {
             map[6] = out.position;
             ascii(out, "<value_label_names>");
             for (ColumnPlan p : plans) {
-                String vl = p.series.getMeta().getValueLabels().isEmpty()
-                        ? "" : valueLabelSetName(p.series.getMeta());
+                VariableMeta labelled = p.series.getMeta();
+                // A name whose set is not defined yet is kept, as Stata does.
+                String vl = labelled.getValueLabels().isEmpty()
+                        ? labelled.getValueLabelName() : valueLabelSetName(labelled);
+                if (vl == null) vl = "";
                 fixed(out, vl, NAME_WIDTH);
             }
             ascii(out, "</value_label_names>");
@@ -221,7 +224,7 @@ public final class DtaWriter {
 
             map[11] = out.position;
             ascii(out, "<value_labels>");
-            writeValueLabels(out, plans);
+            writeValueLabels(out, plans, df);
             ascii(out, "</value_labels>");
 
             map[12] = out.position;
@@ -414,13 +417,17 @@ public final class DtaWriter {
         return missingBase + (letter < 0 ? 0 : letter + 1);
     }
 
-    private static void writeValueLabels(Counting out, List<ColumnPlan> plans) throws IOException {
+    private static void writeValueLabels(Counting out, List<ColumnPlan> plans, DataFrame df) throws IOException {
         // One <lbl> table per distinct label set; variables sharing a set share the table.
         Map<String, Map<Long, String>> sets = new LinkedHashMap<>();
         for (ColumnPlan p : plans) {
             VariableMeta meta = p.series.getMeta();
             if (meta.getValueLabels().isEmpty()) continue;
             sets.putIfAbsent(valueLabelSetName(meta), meta.getValueLabels());
+        }
+
+        for (Map.Entry<String, Map<Long, String>> e : df.valueLabelSets().entrySet()) {
+            if (!e.getValue().isEmpty()) sets.putIfAbsent(e.getKey(), e.getValue());
         }
 
         for (Map.Entry<String, Map<Long, String>> entry : sets.entrySet()) {

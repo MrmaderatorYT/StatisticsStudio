@@ -43,15 +43,15 @@ public final class HelpCatalog {
                 "format", "notes", "duplicates", "assert", "preserve", "merge", "append",
                 "reshape", "collapse", "clear", "list", "browse");
         file(HelpCategory.DESCRIPTIVE, "describe", "summarize", "codebook", "inspect", "count",
-                "tabulate", "correlate", "tabstat", "table", "pwcorr", "misstable");
+                "tabulate", "correlate", "tabstat", "table", "pwcorr", "misstable", "mi");
         file(HelpCategory.TESTS, "ttest", "test", "oneway", "anova", "ranksum", "signrank",
                 "kwallis", "spearman", "ktau", "ksmirnov", "swilk", "prtest", "sdtest",
-                "bootstrap", "jackknife", "esize", "explain");
+                "bootstrap", "jackknife", "esize", "pwmean", "dunntest", "explain");
         file(HelpCategory.REGRESSION, "regress", "logit", "probit", "poisson", "nbreg", "tobit",
                 "ologit", "oprobit", "mlogit", "ivregress", "areg", "qreg", "heckman", "cloglog",
                 "zip", "zinb");
         file(HelpCategory.PANEL, "xtset", "xtreg", "xtdescribe", "hausman", "xtlogit",
-                "xtprobit", "xtpoisson");
+                "xtprobit", "xtpoisson", "mixed");
         file(HelpCategory.TIME_SERIES, "tsset", "tsoperators", "dfuller", "pperron", "corrgram",
                 "ac", "pac", "arima", "var", "irf", "tsappend", "fcast");
         file(HelpCategory.GRAPHS, "scatter", "histogram", "line", "box", "twoway", "graph",
@@ -63,7 +63,7 @@ public final class HelpCatalog {
         file(HelpCategory.POSTESTIMATION, "predict", "margins", "lincom", "nlcom", "estat",
                 "estimates", "esttab", "vce");
         file(HelpCategory.PROGRAMMING, "local", "global", "foreach", "forvalues", "while",
-                "quietly", "program", "matrix", "tempfile", "set", "return", "display", "log",
+                "quietly", "confirm", "program", "matrix", "tempfile", "set", "return", "display", "log",
                 "do", "help", "project", "theme");
         file(HelpCategory.IMPORT_EXPORT, "sysuse", "use", "save", "import", "export", "cd",
                 "putdocx");

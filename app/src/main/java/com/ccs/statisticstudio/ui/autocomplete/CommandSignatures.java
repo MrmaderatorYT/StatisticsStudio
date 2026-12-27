@@ -231,7 +231,7 @@ public final class CommandSignatures {
         def("replace", data, "Change the contents of a variable", "Змінити значення змінної")
                 .syntax("varname = exp [if] [in]");
         def("list", data, "List observations", "Показати спостереження")
-                .alias("l", "li").syntax("[varlist] [if] [in]");
+                .alias("l", "li").syntax("[varlist] [if] [in] [, nolabel]");
         def("correlate", stats, "Correlation matrix", "Кореляційна матриця")
                 .alias("corr", "cor").syntax("[varlist] [if] [in]");
         def("sysuse", files, "Load a bundled example dataset", "Завантажити вбудований приклад даних")
@@ -284,8 +284,12 @@ public final class CommandSignatures {
         def("encode", data, "Turn a string variable into a labelled numeric one",
                 "Перетворити текстову змінну на числову з мітками")
                 .syntax("varname [if] [in], generate(newvar)");
-        def("label", data, "Attach a label to a variable", "Призначити змінній мітку")
-                .alias("la").syntax("variable varname \"label\"");
+        def("label", data, "Label variables and their values", "Мітки змінних та їхніх значень")
+                .alias("la").syntax("variable varname \"label\"",
+                        "define name # \"text\" [# \"text\" ...] [, add modify replace]",
+                        "values varlist name",
+                        "list [names]",
+                        "drop names");
         def("clear", data, "Remove the dataset from memory", "Очистити дані з пам’яті");
         def("browse", data, "Open the data browser", "Відкрити переглядач даних")
                 .alias("br").syntax("[varlist] [if] [in]");
@@ -328,7 +332,8 @@ public final class CommandSignatures {
         def("ttest", stats, "Mean-comparison t test", "t-тест порівняння середніх")
                 .alias("tt").syntax("varname == exp [if] [in]", "varname [if] [in], by(groupvar) [unequal welch level(#)]",
                         "varname1 == varname2 [if] [in] [, unpaired unequal welch level(#)]");
-        def("oneway", stats, "One-way analysis of variance", "Однофакторний дисперсійний аналіз");
+        def("oneway", stats, "One-way analysis of variance", "Однофакторний дисперсійний аналіз")
+                .options("tukey", "bonferroni", "holm", "sidak", "scheffe", "unequal");
         def("anova", stats, "Analysis of variance", "Дисперсійний аналіз").alias("an");
         def("scatter", graph, "Scatter plot", "Діаграма розсіювання")
                 .alias("scat").syntax("yvar xvar [if] [in] [, over(varname) by(varname) lfit nofit title(\"text\")]");
@@ -401,7 +406,7 @@ public final class CommandSignatures {
 
         // ---- postestimation ----
         def("predict", post, "Predictions and diagnostics after estimation", "Прогнози та діагностика після оцінювання")
-                .syntax("newvar [if] [in] [, options]").options("outcome(#)");
+                .syntax("newvar [if] [in] [, options]").options("outcome(#)", "reffects", "fitted");
         def("margins", post, "Marginal effects and predictive margins", "Граничні ефекти та прогнозні маржі")
                 .alias("mfx").syntax("[varlist] [if] [in] [, options]")
                 .options("dydx(varlist)", "atmeans", "at(varname = #)", "over(varname)", "outcome(#)", "predict(pr)");
@@ -412,7 +417,7 @@ public final class CommandSignatures {
                 .syntax("exp");
         def("estat", post, "Statistics after estimation", "Статистики після оцінювання")
                 .syntax("{ic|vce|summarize|hettest|ovtest|vif|imtest|dwatson|durbinalt|bgodfrey|archlm} [, lags(numlist)]",
-                        "classification [, cutoff(#)]", "phtest [, rank log]", "concordance");
+                        "classification [, cutoff(#)]", "phtest [, rank log]", "concordance", "icc");
         def("estimates", post, "Store and manage estimation results", "Зберігати й керувати результатами оцінювання")
                 .alias("est", "ests")
                 .syntax("store name", "restore estname", "drop estname", "dir", "clear");
@@ -447,6 +452,13 @@ public final class CommandSignatures {
                 .alias("qui", "quie", "quiet").syntax("command");
         def("capture", prog, "Run a command and carry on if it fails", "Виконати команду й продовжити в разі помилки")
                 .alias("cap", "capt").syntax("command");
+        def("confirm", prog, "Check that a variable, file or number is there", "Перевірити, чи є змінна, файл або число")
+                .alias("conf").syntax("[numeric|string|new] variable varlist [, exact]",
+                        "[new] file \"filename\"",
+                        "[integer] number text",
+                        "names names",
+                        "matrix name",
+                        "existence [text]");
         def("noisily", prog, "Show output inside a quietly block", "Показувати вивід усередині quietly")
                 .alias("noi").syntax("command");
         def("by", prog, "Repeat a command for each group (data sorted)", "Повторити команду для кожної групи (дані впорядковані)")
@@ -576,6 +588,18 @@ public final class CommandSignatures {
                         "paired varname1 == varname2 [if] [in] [, level(#)]",
                         "anova varname [if] [in], by(groupvar) [level(#)]",
                         "table rowvar colvar [if] [in] [, level(#)]");
+        def("pwmean", stats, "Pairwise comparisons of means", "Попарні порівняння середніх")
+                .syntax("varname [if] [in], over(groupvar) [mcompare(method) unequal graph level(#)]");
+        def("dunntest", stats, "Pairs of groups by ranks", "Пари груп за рангами")
+                .syntax("varname [if] [in], by(groupvar) [ma(method)]");
+        def("mixed", models, "Mixed-effects linear regression", "Регресія зі змішаними ефектами")
+                .syntax("depvar [indepvars] [if] [in] [, reml covariance(type) noconstant level(#)]");
+        def("mi", stats, "Multiple imputation", "Множинне заповнення пропусків")
+                .syntax("impute chained varlist [, add(#) rseed(#) burnin(#) knn(#) replace]",
+                        "impute pmm varname [varlist] [, add(#) rseed(#) knn(#) replace]",
+                        "impute regress varname [varlist] [, add(#) rseed(#) replace]",
+                        "impute logit varname [varlist] [, add(#) rseed(#) replace]",
+                        "estimate", "describe", "extract # [, clear]", "unset");
         def("power", stats, "Sample size and power", "Обсяг вибірки й потужність")
                 .syntax("twomeans # # [, options]", "onemean # # [, options]", "pairedmeans # # [, options]",
                         "twoproportions # # [, options]", "oneproportion # # [, options]",
@@ -627,7 +651,7 @@ public final class CommandSignatures {
 
         // ---- session ----
         def("set", session, "Change a session setting", "Змінити налаштування сеансу")
-                .syntax("seed #", "obs #", "{more|varabbrev|rmsg} {on|off}", "linesize #", "type {float|double}");
+                .syntax("seed #", "obs #", "graphlang {en|uk|auto}", "{more|varabbrev|rmsg} {on|off}", "linesize #", "type {float|double}");
         def("log", session, "Record the session in a log file", "Записувати сеанс у журнал")
                 .syntax("using \"filename\" [, replace append smcl]", "{close|on|off}")
                 .files("log", "smcl", "txt");

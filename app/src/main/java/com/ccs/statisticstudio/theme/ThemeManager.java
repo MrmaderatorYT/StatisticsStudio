@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
@@ -108,10 +110,14 @@ public class ThemeManager {
         SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         prefs.edit().putString(KEY_THEME, theme.getCode()).apply();
 
-        // Apply night mode setting
-        applyNightMode(theme);
+        // The theme command runs off the main thread, and only that one may touch the screens.
+        if (Looper.myLooper() == Looper.getMainLooper()) tellScreens(theme);
+        else new Handler(Looper.getMainLooper()).post(() -> tellScreens(theme));
+    }
 
-        for (OnThemeChangeListener l : listeners) {
+    private static void tellScreens(AppTheme theme) {
+        applyNightMode(theme);
+        for (OnThemeChangeListener l : new ArrayList<>(listeners)) {
             try {
                 l.onThemeChanged(theme);
             } catch (Exception ignored) {}

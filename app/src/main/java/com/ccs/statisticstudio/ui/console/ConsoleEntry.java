@@ -37,6 +37,8 @@ public class ConsoleEntry {
      * styled coefficient table instead of fixed-width text.
      */
     private RegressionResult estimation;
+    /** What the result means in plain words; null when the command has no such explanation. */
+    private com.ccs.statisticstudio.commands.Explain.Words words;
     private boolean hasGraph;
     /** A multi-layer graph, when the command produced one. */
     private com.ccs.statisticstudio.graph.GraphSpec graphSpec;
@@ -84,6 +86,14 @@ public class ConsoleEntry {
 
     public void setEstimation(RegressionResult estimation) {
         this.estimation = estimation;
+    }
+
+    public com.ccs.statisticstudio.commands.Explain.Words getWords() {
+        return words;
+    }
+
+    public void setWords(com.ccs.statisticstudio.commands.Explain.Words words) {
+        this.words = words;
     }
 
     public boolean hasGraph() {

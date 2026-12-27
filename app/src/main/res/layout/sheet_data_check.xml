@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceContainerLowest"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="32dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/space_2"
+        android:background="@drawable/bg_m3_drag_handle" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/space_6"
+            android:paddingEnd="@dimen/space_6"
+            android:paddingTop="@dimen/space_3"
+            android:paddingBottom="@dimen/space_4">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="@dimen/text_dialog_title"
+                android:accessibilityHeading="true"
+                android:text="@string/check_title" />
+            <TextView
+                android:id="@+id/tvCheckSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+                android:text="@string/check_subtitle"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/tvCheckState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="@dimen/text_body"
+                android:text="@string/check_working"
+                android:layout_marginTop="@dimen/space_4"
+                android:accessibilityLiveRegion="polite" />
+            <TextView
+                android:id="@+id/tvCheckChange"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+                android:text="@string/check_to_change"
+                android:layout_marginTop="@dimen/space_4"
+                android:accessibilityHeading="true"
+                android:visibility="gone" />
+            <LinearLayout
+                android:id="@+id/listCheckChange"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+            <TextView
+                android:id="@+id/tvCheckLook"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.StatisticStudio.Caption"
+                android:text="@string/check_to_look"
+                android:layout_marginTop="@dimen/space_4"
+                android:accessibilityHeading="true"
+                android:visibility="gone" />
+            <LinearLayout
+                android:id="@+id/listCheckLook"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/space_6"
+        android:paddingEnd="@dimen/space_6"
+        android:paddingTop="@dimen/space_2"
+        android:paddingBottom="@dimen/space_4">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCheckRun"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/check_run"
+            app:cornerRadius="@dimen/radius_control"
+            android:enabled="false" />
+    </LinearLayout>
+</LinearLayout>

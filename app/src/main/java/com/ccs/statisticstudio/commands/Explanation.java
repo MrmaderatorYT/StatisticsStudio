@@ -38,6 +38,7 @@ final class Explanation {
             case ROC: roc(); break;
             case SAMPLE_SIZE: sampleSize(); break;
             case MISSING: missing(); break;
+            case PAIRS: pairs(); break;
         }
     }
 
@@ -316,14 +317,63 @@ final class Explanation {
                 "Група пояснює приблизно " + percent(share) + " мінливості " + (means ? "" : "рангів ") + var
                         + ". Зазвичай таку частку називають " + difference(EffectSizes.ofShare(share)) + "."));
         limits.add(t("A small p-value says that some groups differ, not which ones. Comparing every pair raises the "
-                        + "risk of a false find, so adjust for the number of pairs.",
+                        + "risk of a false find, so adjust for the number of pairs: see "
+                        + (means ? "pwmean" : "dunntest") + ".",
                 "Мале p-значення каже, що якісь групи відрізняються, але не які саме. Що більше пар порівнювати, "
-                        + "то більший ризик хибної знахідки, тож робіть поправку на кількість пар."));
+                        + "то більший ризик хибної знахідки, тож робіть поправку на кількість пар: "
+                        + "для цього є команда " + (means ? "pwmean" : "dunntest") + "."));
         if (means && f.num("bartlett") < 0.05) {
             limits.add(t("The groups differ in spread, which this test assumes they do not. Check with kwallis.",
                     "Розкид у групах різний, а тест припускає однаковий. Перевірте результат командою kwallis."));
         }
         verdict();
+    }
+
+    /** Which groups differ once the number of comparisons is allowed for. */
+    private void pairs() {
+        boolean ranks = f.has("ranks");
+        String var = f.word("var");
+        int differ = (int) f.num("differ");
+        int pairs = (int) f.num("pairs");
+        found.add(t("Pairs compared: " + pairs + ", of them clearly different: " + differ + ".",
+                "Порівняно пар: " + pairs + ", з них помітно різних: " + differ + "."));
+        for (int i = 0; i < Math.min(4, differ); i++) {
+            String high = group(f.word("high" + i));
+            String low = group(f.word("low" + i));
+            String p = f.num("p" + i) < 0.001 ? "p < 0.001" : "p = " + String.format(Locale.US, "%.3f", f.num("p" + i));
+            found.add(ranks
+                    ? t("Values of " + var + " in " + high + " tend to be higher than in " + low + " (" + p + ").",
+                    "Значення " + var + " у групі " + high + " здебільшого більші, ніж у групі " + low + " (" + p + ").")
+                    : t("Mean " + var + " in " + high + " is " + n("d" + i) + " higher than in " + low + " (" + p + ").",
+                    "Середнє " + var + " у групі " + high + " більше на " + n("d" + i) + ", ніж у групі " + low
+                            + " (" + p + ")."));
+        }
+        if (differ > 4) {
+            found.add(t("The table lists the other " + (differ - 4) + ".", "Решта таких пар (" + (differ - 4)
+                    + ") є в таблиці."));
+        }
+        if (f.num("adjusted") == 1) {
+            limits.add(t("The p-values already allow for the number of pairs (" + f.word("method")
+                            + "), so compare them with " + general(alpha()) + " as usual.",
+                    "P-значення вже враховують кількість пар (" + f.word("method") + "), тож порівнюйте їх із "
+                            + general(alpha()) + ", як звичайно."));
+        } else {
+            double chance = 1 - Math.pow(1 - alpha(), pairs);
+            limits.add(t("No correction was made. With " + pairs + " comparisons and no real differences, a false find "
+                            + "somewhere has a chance of up to about " + percent(chance, 0) + ".",
+                    "Поправки не зроблено. Якби справжніх відмінностей не було, за такої кількості порівнянь ("
+                            + pairs + ") хоч одна хибна знахідка трапилася б з імовірністю приблизно до "
+                            + percent(chance, 0) + "."));
+        }
+        if (differ < pairs) {
+            limits.add(t("A pair without a clear difference is not a pair proven equal: there may be too few "
+                            + "observations to tell.",
+                    "Якщо різниці не видно, це ще не доводить, що групи однакові: спостережень могло забракнути."));
+        }
+        if (f.num("bartlett") < 0.05) {
+            limits.add(t("The groups differ in spread. Repeat with the option unequal, which takes each pair's own spread.",
+                    "Розкид у групах різний. Повторіть з опцією unequal: вона бере власний розкид кожної пари."));
+        }
     }
 
     // ------------------------------------------------------------------ tables and shares
@@ -475,6 +525,34 @@ final class Explanation {
 
     // ------------------------------------------------------------------ models
 
+    /** What the groups of a mixed model account for. */
+    private void grouped() {
+        String group = f.word("group");
+        if (f.has("icc")) {
+            double icc = f.num("icc");
+            String names = f.word("groupNames").replace(" ", ", ");
+            size.add(t("Of the variation the predictors leave unexplained, " + percent(icc) + " lies between groups ("
+                            + names + ") and the rest within them.",
+                    "З мінливості, яку не пояснили предиктори, " + percent(icc) + " припадає на відмінності між групами ("
+                            + names + "), решта — на розкид усередині груп."));
+            if (icc < 0.01) {
+                size.add(t("The groups hardly differ, so an ordinary regress would say nearly the same.",
+                        "Групи майже не відрізняються, тож звичайний regress дав би майже те саме."));
+            }
+        } else {
+            size.add(t("The effect of some predictors is allowed to differ from one " + group + " to another; the table "
+                            + "of random effects shows by how much.",
+                    "Вплив деяких предикторів може бути різним у різних групах " + group
+                            + "; наскільки саме, показує таблиця випадкових ефектів."));
+        }
+        if (f.num("groupCount") < 10) {
+            limits.add(t("There are only " + n("groupCount") + " groups of " + group + ". With fewer than about ten, the "
+                            + "variance between them and the p-values are rough.",
+                    "Груп " + group + " лише " + n("groupCount") + ". Коли їх менш як десять, розкид між групами й "
+                            + "p-значення дуже приблизні."));
+        }
+    }
+
     private void model() {
         String kind = f.word("model");
         String y = kind.equals("cox") ? t("the time to the event", "час до події") : f.word("outcome");
@@ -540,6 +618,19 @@ final class Explanation {
         if (f.num("more") > 0) {
             found.add(t("Other terms in the table: " + n("more") + ". They read the same way.",
                     "Інших рядків у таблиці: " + n("more") + ". Читаються так само."));
+        }
+        if (f.has("group")) grouped();
+        if (f.has("imputations")) {
+            limits.add(t("Missing values were filled " + n("imputations") + " times and the results combined. That is fair "
+                            + "only if the variables used for filling explain why values are missing.",
+                    "Пропуски заповнено " + n("imputations") + " разів, а результати зведено. Це чесно лише тоді, коли "
+                            + "змінні, за якими заповнювали, пояснюють, чому значень бракує."));
+            if (f.num("lost") > 0.3) {
+                limits.add(t("Up to " + percent(f.num("lost"), 0) + " of the information was lost with the missing values, "
+                                + "so the answer leans heavily on the filling.",
+                        "Разом із пропусками втрачено до " + percent(f.num("lost"), 0) + " інформації, тож відповідь дуже "
+                                + "залежить від способу заповнення."));
+            }
         }
         double r2 = f.num("r2");
         if (kind.equals("linear") && !Double.isNaN(r2)) {

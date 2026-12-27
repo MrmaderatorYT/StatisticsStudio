@@ -172,4 +172,22 @@ public class ExpressionFunctionsTest extends CommandTestBase {
         run("display chi2tail(3, 7.8147)");
         assertTrue(allOutput(), allOutput().contains(".05"));
     }
+
+    /** The result of a text function is compared as text, on either side of the sign. */
+    @Test
+    public void textFunctionsInComparisons() {
+        run("generate s = \" Kyiv\" if foreign == 1");
+        run("replace s = \"Lviv\" if foreign == 0");
+        run("count if foreign == 1");
+        double n = context().getReturns().getR("N");
+        for (String c : new String[]{"lower(strtrim(s)) == \"kyiv\"", "\"kyiv\" == lower(strtrim(s))",
+                "strtrim(s) == strtrim(\"Kyiv \")", "substr(s, 2, 2) == \"Ky\"", "lower(s) != \"lviv\"",
+                "strtrim(s) + \"!\" == \"Kyiv!\""}) {
+            run("count if " + c);
+            org.junit.Assert.assertEquals(c, n, context().getReturns().getR("N"), 0);
+        }
+        run("count if length(s) == 4 & lower(s) == \"nobody\"");
+        org.junit.Assert.assertEquals(0, context().getReturns().getR("N"), 0);
+        assertNoErrors();
+    }
 }

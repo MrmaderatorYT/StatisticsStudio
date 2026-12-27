@@ -206,8 +206,8 @@ public class NativeStatEngine implements StatEngine {
     }
 
     @Override
-    public TabulateResult tabulate(DataFrame df, String rowVar, String colVar) {
-        return new JavaStatEngine().tabulate(df, rowVar, colVar);
+    public TabulateResult tabulate(DataFrame df, String rowVar, String colVar, boolean missing) {
+        return new JavaStatEngine().tabulate(df, rowVar, colVar, missing);
     }
 
     @Override

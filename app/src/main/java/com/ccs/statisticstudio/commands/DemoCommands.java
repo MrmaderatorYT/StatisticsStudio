@@ -13,6 +13,7 @@ import com.ccs.statisticstudio.engine.JavaStatEngine;
 import com.ccs.statisticstudio.engine.PowerAnalysis;
 import com.ccs.statisticstudio.graph.GraphLayer;
 import com.ccs.statisticstudio.graph.GraphSpec;
+import com.ccs.statisticstudio.graph.GraphText;
 import com.ccs.statisticstudio.graph.StudyPainters;
 import com.ccs.statisticstudio.parser.ParsedCommand;
 
@@ -88,6 +89,8 @@ public final class DemoCommands {
     /** What samples are drawn from. */
     private abstract static class Population {
         String name;
+        /** The same, as the subtitle of a graph. */
+        String drawnName;
         double mean;
         double sd;
 
@@ -106,6 +109,7 @@ public final class DemoCommands {
                 }
             };
             p.name = "the " + v.length + " values of " + var;
+            p.drawnName = GraphText.format("from the %d values of %s", v.length, var);
             for (double x : v) p.mean += x / v.length;
             for (double x : v) p.sd += (x - p.mean) * (x - p.mean) / v.length;
             p.sd = Math.sqrt(p.sd);
@@ -119,6 +123,8 @@ public final class DemoCommands {
             }
         };
         p.name = skewed ? "a skewed population (exponential, mean 1)" : "a normal population (mean 0, SD 1)";
+        p.drawnName = GraphText.of(skewed ? "from a skewed population (exponential, mean 1)"
+                : "from a normal population (mean 0, SD 1)");
         p.mean = skewed ? 1 : 0;
         p.sd = 1;
         return p;
@@ -175,10 +181,11 @@ public final class DemoCommands {
         ret.setR("covered", hits);
         ret.setR("coverage", (double) hits / reps);
         ret.setR("width", width);
-        GraphSpec spec = new GraphSpec().setTitle(CI_TITLE).setXTitle("Mean, with its " + percent + "% interval")
-                .setYTitle("Sample").setSubtitle(reps + " samples of " + n);
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(CI_TITLE)).setXTitle(GraphText.format("Mean, with its %s%% interval", percent))
+                .setYTitle(GraphText.of("Sample")).setSubtitle(GraphText.format("%d samples of %d", reps, n));
         spec.setPainter(new StudyPainters.Intervals(mean, low, high, p.mean,
-                new String[]{"contains the population mean: " + hits, "misses it: " + (reps - hits)}));
+                new String[]{GraphText.format("contains the population mean: %d", hits),
+                        GraphText.format("misses it: %d", reps - hits)}));
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);
     }
@@ -225,7 +232,7 @@ public final class DemoCommands {
             low[i] = p.mean - half;
             high[i] = p.mean + half;
         }
-        GraphSpec spec = new GraphSpec().setTitle(SIZE_TITLE).setXTitle(SAMPLE_SIZE).setYTitle("Mean");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(SIZE_TITLE)).setXTitle(GraphText.of(SAMPLE_SIZE)).setYTitle(GraphText.of("Mean"));
         GraphLayer band = new GraphLayer(GraphLayer.Kind.LFITCI, "mean", "");
         band.setData(new double[0], new double[0]);
         band.setFit(x, y);
@@ -233,12 +240,12 @@ public final class DemoCommands {
         band.setColorIndex(0);
         spec.addLayer(band);
         String percent = NonparamCommands.fmtLevel(Math.round(1e6 * level) / 1e4);
-        band.setLegendLabel("population mean and expected " + percent + "% margin");
+        band.setLegendLabel(GraphText.format("population mean and expected %s%% margin", percent));
         GraphLayer dots = new GraphLayer(GraphLayer.Kind.SCATTER, "means", "");
         dots.setData(at, mean);
         dots.setColorIndex(1);
         spec.addLayer(dots);
-        dots.setLegendLabel("means of samples");
+        dots.setLegendLabel(GraphText.of("means of samples"));
         double lo = low[0];
         double hi = high[0];
         for (double m : mean) {
@@ -277,7 +284,7 @@ public final class DemoCommands {
             double ss = 0;
             for (double m : means[k]) ss += (m - sum / reps) * (m - sum / reps);
             double sd = Math.sqrt(ss / (reps - 1));
-            names[k] = n == 1 ? "single values" : "means of " + n;
+            names[k] = n == 1 ? GraphText.of("single values") : GraphText.format("means of %d", n);
             rows.add(new String[]{String.valueOf(n), general(sum / reps), general(sd), general(p.sd / Math.sqrt(n))});
         }
         context.log("\n" + paragraph(context, reps + " samples of each size from " + p.name) + "\n"
@@ -289,7 +296,7 @@ public final class DemoCommands {
         Arrays.sort(first);
         double low = Math.max(lo, first[(int) (0.002 * reps)] - 0.2 * p.sd);
         double high = Math.min(hi, first[(int) (0.998 * reps) - 1] + 0.2 * p.sd);
-        GraphSpec spec = new GraphSpec().setTitle(CLT_TITLE).setSubtitle("from " + p.name).setXTitle("Average");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(CLT_TITLE)).setSubtitle(p.drawnName).setXTitle(GraphText.of("Average"));
         spec.setPainter(new StudyPainters.Stacked(names, means, new double[]{low, high}));
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);
@@ -303,7 +310,7 @@ public final class DemoCommands {
         if (!(p > 0 && p < 1)) throw new IllegalArgumentException("p() must be between 0 and 1\nr(198);");
         int paths = 3;
         int points = Math.min(n, 400);
-        GraphSpec spec = new GraphSpec().setTitle(LLN_TITLE).setXTitle("Trials").setYTitle("Share of successes");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(LLN_TITLE)).setXTitle(GraphText.of("Trials")).setYTitle(GraphText.of("Share of successes"));
         List<Integer> marks = new ArrayList<>();
         for (int m = 10; m < n; m *= 10) marks.add(m);
         marks.add(n);
@@ -330,14 +337,14 @@ public final class DemoCommands {
             line.setData(Arrays.copyOf(x, at), Arrays.copyOf(y, at));
             line.setColorIndex(k);
             spec.addLayer(line);
-            line.setLegendLabel("series " + (k + 1));
+            line.setLegendLabel(GraphText.format("series %d", k + 1));
         }
         GraphLayer truth = new GraphLayer(GraphLayer.Kind.LINE, "truth", "");
         truth.setData(new double[]{0, n}, new double[]{p, p});
         truth.setColorIndex(paths);
         truth.setLineWidth(truth.getLineWidth() * 0.6f);
         spec.addLayer(truth);
-        truth.setLegendLabel("probability " + general(p));
+        truth.setLegendLabel(GraphText.format("probability %s", general(p)));
         spec.setRanges(0, n, 0, 1);
         context.log("\n" + paragraph(context, "Share of successes when each trial succeeds with probability "
                 + general(p)) + "\n"
@@ -389,8 +396,9 @@ public final class DemoCommands {
         ret.clearR();
         ret.setR("reps", reps);
         ret.setR("share", share);
-        GraphSpec spec = new GraphSpec().setTitle(P_TITLE).setXTitle("p-value").setYTitle("Percent of studies")
-                .setSubtitle(effect == 0 ? "no true difference" : "true difference " + general(effect) + " SD");
+        GraphSpec spec = new GraphSpec().setTitle(GraphText.of(P_TITLE)).setXTitle(GraphText.of("p-value")).setYTitle(GraphText.of("Percent of studies"))
+                .setSubtitle(effect == 0 ? GraphText.of("no true difference")
+                        : GraphText.format("true difference %s SD", general(effect)));
         double[] x = new double[19];
         double[] y = new double[19];
         double most = 0;
@@ -402,8 +410,8 @@ public final class DemoCommands {
                 y[k - 1] = v;
             }
         }
-        addBars(spec, new double[]{0.025}, new double[]{100.0 * bins[0] / reps}, 1, "p < 0.05");
-        addBars(spec, x, y, 0, "p of 0.05 or more");
+        addBars(spec, new double[]{0.025}, new double[]{100.0 * bins[0] / reps}, 1, GraphText.of("p < 0.05"));
+        addBars(spec, x, y, 0, GraphText.of("p of 0.05 or more"));
         spec.setRanges(0, 1, 0, most * 1.08);
         GraphCommands.applyOptions(cmd, spec);
         GraphCommands.show(context, spec);

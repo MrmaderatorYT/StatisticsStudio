@@ -15,6 +15,8 @@ import com.ccs.statisticstudio.parser.MacroManager;
 import com.ccs.statisticstudio.project.Project;
 
 import java.io.File;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ExecutionContext {
     private DataFrame activeDataFrame;
@@ -39,6 +41,8 @@ public class ExecutionContext {
     private GraphSpec lastGraphSpec;
     /** Suppresses console output while a {@code quietly} prefix is in force. */
     private int quietDepth;
+    /** The innermost running {@code capture}, or null. */
+    private Capture capture;
     /** Lets a long-running command be stopped from the user interface. */
     private final Interrupt interrupt = new Interrupt();
     /** Observations left in the sample by an enclosing {@code by:} group, or null. */
@@ -75,6 +79,10 @@ public class ExecutionContext {
          * phone. Default no-op so a host that only wants text keeps working.
          */
         default void onEstimationResult(RegressionResult result) {
+        }
+
+        /** The running command left a result that can be told in plain words. */
+        default void onExplanationReady(Explain.Words words) {
         }
     }
 
@@ -160,7 +168,7 @@ public class ExecutionContext {
     }
 
     /** Whether the last command reported an error; {@code explain} itself does not count. */
-    boolean hasCommandFailed() {
+    public boolean hasCommandFailed() {
         return commandFailed;
     }
 
@@ -195,13 +203,89 @@ public class ExecutionContext {
     }
 
     public boolean isQuiet() {
-        return quietDepth > 0;
+        return quietDepth > 0 || isCaptureSilent();
+    }
+
+    /**
+     * A running {@code capture}: it keeps the code of the first failure and, unless
+     * {@code noisily} says otherwise, shows nothing of what it runs.
+     */
+    private static final class Capture {
+        final Capture outer;
+        boolean silent = true;
+        int code;
+
+        Capture(Capture outer) {
+            this.outer = outer;
+        }
+    }
+
+    /** What a {@code noisily} scope has to put back when it ends. */
+    static final class Noisy {
+        private final int quietDepth;
+        private final Capture capture;
+        private final boolean silent;
+
+        private Noisy(int quietDepth, Capture capture) {
+            this.quietDepth = quietDepth;
+            this.capture = capture;
+            this.silent = capture != null && capture.silent;
+        }
+    }
+
+    private static final Pattern RETURN_CODE = Pattern.compile("r\\((\\d+)\\);?\\s*$");
+    /** For a failure that names no code of its own. */
+    private static final int GENERAL_ERROR = 198;
+
+    void pushCapture() {
+        capture = new Capture(capture);
+    }
+
+    /** Ends the innermost {@code capture} and leaves its code in {@code _rc}. */
+    void popCapture() {
+        returns.setReturnCode(capture.code);
+        capture = capture.outer;
+        commandFailed = false;
+    }
+
+    /** Whether the running {@code capture} has caught a failure, so the rest of its block must not run. */
+    boolean hasCaptureFailed() {
+        return capture != null && capture.code != 0;
+    }
+
+    private boolean isCaptureSilent() {
+        return capture != null && capture.silent;
+    }
+
+    /** Shows again what an outer {@code quietly} or {@code capture} hides. */
+    Noisy pushNoisy() {
+        Noisy before = new Noisy(quietDepth, capture);
+        quietDepth = 0;
+        if (capture != null) capture.silent = false;
+        return before;
+    }
+
+    void popNoisy(Noisy before) {
+        quietDepth = before.quietDepth;
+        if (before.capture != null) before.capture.silent = before.silent;
+    }
+
+    private static int returnCode(String message) {
+        Matcher m = RETURN_CODE.matcher(message == null ? "" : message);
+        int code = 0;
+        try {
+            if (m.find()) code = Integer.parseInt(m.group(1));
+        } catch (NumberFormatException ignored) {
+            // Longer than any code there is.
+        }
+        return code != 0 ? code : GENERAL_ERROR;
     }
 
     /** Requests display of a multi-layer graph. */
     public void showGraph(GraphSpec spec) {
         this.lastGraphSpec = spec;
-        if (outputListener != null && !isQuiet()) {
+        // capture hides text only: a graph drawn under it is still wanted.
+        if (outputListener != null && quietDepth == 0) {
             outputListener.onGraphSpecRequested(spec);
         }
     }
@@ -324,7 +408,7 @@ public class ExecutionContext {
     }
 
     public void log(String text) {
-        if (logWriter != null) logWriter.write(text);
+        if (logWriter != null && !isCaptureSilent()) logWriter.write(text);
         if (outputListener != null && !isQuiet()) {
             outputListener.onOutput(text, false);
         }
@@ -340,8 +424,10 @@ public class ExecutionContext {
 
     public void error(String text) {
         commandFailed = true;
+        if (capture != null && capture.code == 0) capture.code = returnCode(text);
+        if (isCaptureSilent()) return;
         if (logWriter != null) logWriter.write(text);
-        // Errors are never suppressed: `quietly` hides results, not failures.
+        // Only capture hides a failure: `quietly` hides results, not failures.
         if (outputListener != null) {
             outputListener.onOutput(text, true);
         }

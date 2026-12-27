@@ -12,7 +12,8 @@ public interface StatEngine {
         return regress(df, depVar, indepVars, false);
     }
     CorrelationResult correlate(DataFrame df, List<String> varNames);
-    TabulateResult tabulate(DataFrame df, String rowVar, String colVar);
+    /** @param missing count missing values as values of their own instead of leaving them out */
+    TabulateResult tabulate(DataFrame df, String rowVar, String colVar, boolean missing);
     TTestResult ttestOneSample(DataFrame df, String varName, double mu0);
     TTestResult ttestTwoSample(DataFrame df, String varName, String groupVar, boolean unequalVar);
     double[] testHypothesis(RegressionResult reg, double[] R, double r0);
